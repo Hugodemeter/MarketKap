@@ -7,10 +7,9 @@ import { PremiumLock } from "@/components/PremiumLock";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { market } from "@/lib/market";
-import { compact, money, num, pct, tone } from "@/lib/format";
+import { money, num, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
 import { Holdings } from "@/components/Holdings";
-import { Donut, PALETTE } from "@/components/Viz";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 
@@ -53,24 +52,18 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <div className="dc-three two">
-        <section className="panel">
-          <div className="phd"><h2>Répartition</h2><span className="mute sm">par secteur</span></div>
-          {rows.length ? (
-            <div className="donut dc-donut">
-              <Donut parts={s.sectors} label={compact(total, base)} sub="investis" />
-              <div className="dleg">{s.sectors.slice(0, 4).map(([n, v], i) => <div key={n}><i style={{ background: PALETTE[i % PALETTE.length] }} /><span>{n}</span><b>{pct(v / total, 0, false)}</b></div>)}</div>
-            </div>
-          ) : <p className="mute">La répartition s&apos;affichera avec vos premières positions.</p>}
-        </section>
+      <div className="dc-three">
         <section className="panel dc-hold">
           <Holdings currency={base} limit={5}
             rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, quantity: r.quantity, value: r.value, dayEur: (r.value * r.day) / (1 + r.day) || 0, dayPct: r.day, totEur: r.gain, totPct: r.cost ? r.value / r.cost - 1 : null }))}
             total={{ dayEur: s.day, dayPct, totEur: gain + s.realized, totPct: cost ? (gain + s.realized) / cost : null, realized: s.realized }} />
         </section>
-      </div>
-
-      <div className="dash3 two">
+        <div className="panel">
+          <div className="phd"><h2>Top Pick de la semaine</h2>{premium && <Link href="/explorer">Découvrir</Link>}</div>
+          {premium
+            ? <Suspense fallback={<p className="mute">Sélection en cours…</p>}><DashPick /></Suspense>
+            : <PremiumLock compact title="Notre Top Pick de la semaine" text="Chaque semaine, l'action que nous préférons, avec sa thèse et son objectif." />}
+        </div>
         <div className="panel">
           <div className="phd"><h2>Nos calls</h2><Link href="/calls">Tous les calls</Link></div>
           {!premium && calls.some((c) => c.status === "open") && <PremiumLock compact title="Nos calls en direct" text="Chaque call en cours, avec l'action, la thèse et le prix cible." />}
@@ -89,12 +82,6 @@ export default async function Dashboard() {
             })}
             {!calls.length && <p className="mute">Aucun call publié pour le moment.</p>}
           </div>
-        </div>
-        <div className="panel">
-          <div className="phd"><h2>Top Pick de la semaine</h2>{premium && <Link href="/explorer">Découvrir</Link>}</div>
-          {premium
-            ? <Suspense fallback={<p className="mute">Sélection en cours…</p>}><DashPick /></Suspense>
-            : <PremiumLock compact title="Notre Top Pick de la semaine" text="Chaque semaine, l'action que nous préférons, avec sa thèse et son objectif." />}
         </div>
       </div>
     </div>

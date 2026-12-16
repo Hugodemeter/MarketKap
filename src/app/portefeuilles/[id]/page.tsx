@@ -5,13 +5,13 @@ import { requireMember } from "@/lib/billing";
 import { deletePosition, deleteTransaction } from "@/lib/actions";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
-import { money, num, pct, tone } from "@/lib/format";
+import { compact, money, num, pct, tone } from "@/lib/format";
 import { ValueChart } from "@/components/ValueChart";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { EditPositionDialog } from "@/components/EditPositionDialog";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
-import { Kpi, Spark } from "@/components/Viz";
+import { Donut, Kpi, PALETTE, Spark } from "@/components/Viz";
 
 export const metadata = { title: "Portefeuille" };
 
@@ -51,10 +51,21 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
 
       <div className="dash">
         <div className="panel"><div className="phd"><h2>Évolution sur un an</h2></div><ValueChart points={s.series} currency={base} /></div>
+        <div className="stackv">
+        <div className="panel">
+          <div className="phd"><h2>Répartition</h2><span className="mute sm">par secteur</span></div>
+          {rows.length ? (
+            <div className="donut dc-donut">
+              <Donut parts={s.sectors} label={compact(total, base)} sub="investis" />
+              <div className="dleg">{s.sectors.slice(0, 5).map(([n, v], i) => <div key={n}><i style={{ background: PALETTE[i % PALETTE.length] }} /><span>{n}</span><b>{pct(v / total, 0, false)}</b></div>)}</div>
+            </div>
+          ) : <p className="mute">La répartition s&apos;affichera avec vos premières positions.</p>}
+        </div>
         <div className="panel">
           <h2>Par ligne</h2>
           <div className="alloc">{rows.map((r) => <div className="r" key={r.symbol}><span>{r.symbol}</span><span className="t"><i style={{ width: `${(r.value / total) * 100}%` }} /></span><span>{pct(r.value / total, 0, false)}</span></div>)}</div>
           {!rows.length && <p className="mute">La répartition s&apos;affichera avec vos positions.</p>}
+        </div>
         </div>
       </div>
 
