@@ -8,6 +8,8 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { createSession, destroySession, requireUser } from "./auth";
 import { market } from "./market";
+import { getUser } from "./auth";
+import { isAdvisor } from "./roles";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
 
@@ -31,7 +33,7 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
     .returning({ id: schema.users.id });
   await db.insert(schema.portfolios).values({ userId: u.id, name: "Mon portefeuille" });
   await createSession(u.id);
-  redirect("/portefeuilles");
+  redirect("/tableau-de-bord");
 }
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
@@ -43,7 +45,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const valid = await bcrypt.compare(password, u?.passwordHash ?? "$2b$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinva");
   if (!u || !valid) return { error: "E-mail ou mot de passe incorrect." };
   await createSession(u.id);
-  redirect("/portefeuilles");
+  redirect("/tableau-de-bord");
 }
 
 export async function logout() {
@@ -107,6 +109,7 @@ export async function addTransaction(_: FormState, fd: FormData): Promise<FormSt
   if (!profile) return { error: `Action « ${p.data.symbol} » introuvable.` };
   await db.insert(schema.transactions).values({ ...p.data, currency: profile.currency });
   revalidatePath(`/portefeuilles/${p.data.portfolioId}`);
+  revalidatePath("/tableau-de-bord");
   return { ok: true };
 }
 
@@ -114,4 +117,63 @@ export async function deleteTransaction(portfolioId: string, txId: string) {
   const { db } = await ownPortfolio(portfolioId);
   await db.delete(schema.transactions).where(and(eq(schema.transactions.id, txId), eq(schema.transactions.portfolioId, portfolioId)));
   revalidatePath(`/portefeuilles/${portfolioId}`);
+}
+
+/** Retire complètement une action du portefeuille (toutes ses transactions). */
+export async function deletePosition(portfolioId: string, symbol: string) {
+  const { db } = await ownPortfolio(portfolioId);
+  await db.delete(schema.transactions).where(and(eq(schema.transactions.portfolioId, portfolioId), eq(schema.transactions.symbol, symbol)));
+  revalidatePath(`/portefeuilles/${portfolioId}`);
+  revalidatePath("/tableau-de-bord");
+}
+
+/* ---------- Calls (conseiller) ---------- */
+
+async function requireAdvisor() {
+  const user = await getUser();
+  if (!user || !isAdvisor(user)) throw new Error("Réservé au conseiller");
+  return user;
+}
+
+const callSchema = z.object({
+  symbol: z.string().trim().toUpperCase().min(1, "Choisissez une action").max(20),
+  title: z.string().trim().min(3, "Donnez un titre au call").max(120),
+  thesis: z.string().trim().min(10, "Expliquez la thèse en quelques lignes").max(4000),
+  targetPrice: z.union([z.literal(""), z.coerce.number().positive("Objectif invalide")]).optional(),
+  horizon: z.string().trim().max(40).optional(),
+});
+
+export async function createCall(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireAdvisor();
+  const p = callSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const [q] = await market.quotes([p.data.symbol]).catch(() => []);
+  if (!q) return { error: `Cours de « ${p.data.symbol} » introuvable.` };
+  if (typeof p.data.targetPrice === "number" && p.data.targetPrice <= q.price) return { error: `L'objectif doit être au-dessus du cours actuel (${q.price.toFixed(2)}).` };
+  const db = await getDb();
+  await db.insert(schema.calls).values({
+    authorId: user.id, symbol: p.data.symbol, name: q.name, title: p.data.title, thesis: p.data.thesis,
+    entryPrice: q.price, currency: q.currency, targetPrice: p.data.targetPrice === "" || p.data.targetPrice == null ? null : p.data.targetPrice,
+    horizon: p.data.horizon || null,
+  });
+  revalidatePath("/calls");
+  revalidatePath("/tableau-de-bord");
+  return { ok: true };
+}
+
+export async function closeCall(id: string) {
+  await requireAdvisor();
+  const db = await getDb();
+  const [c] = await db.select().from(schema.calls).where(eq(schema.calls.id, id));
+  if (!c || c.status === "closed") return;
+  const [q] = await market.quotes([c.symbol]).catch(() => []);
+  await db.update(schema.calls).set({ status: "closed", exitPrice: q?.price ?? c.entryPrice, closedAt: new Date() }).where(eq(schema.calls.id, id));
+  revalidatePath("/calls");
+}
+
+export async function deleteCall(id: string) {
+  await requireAdvisor();
+  const db = await getDb();
+  await db.delete(schema.calls).where(eq(schema.calls.id, id));
+  revalidatePath("/calls");
 }

@@ -36,7 +36,7 @@ export function PriceChart({ bars, currency }: { bars: Bar[]; currency: string }
       c.addSeries(CandlestickSeries, { upColor: col["--up"], downColor: col["--dn"], wickUpColor: col["--up"], wickDownColor: col["--dn"], borderVisible: false })
         .setData(bars.map((b) => ({ time: b.time as Time, open: b.open, high: b.high, low: b.low, close: b.close })));
     } else {
-      c.addSeries(AreaSeries, { lineColor: col["--acc"], topColor: col["--acc"].replace("rgb(", "rgba(").replace(")", ",.25)"), bottomColor: "rgba(0,0,0,0)", lineWidth: 2 })
+      c.addSeries(AreaSeries, { lineColor: col["--accl"], topColor: col["--accl"].replace("rgb(", "rgba(").replace(")", ",.25)"), bottomColor: "rgba(0,0,0,0)", lineWidth: 2 })
         .setData(bars.map((b) => ({ time: b.time as Time, value: b.close })));
     }
     const line = (vals: (number | null)[], color: string, pane = 0, style = 0) => {

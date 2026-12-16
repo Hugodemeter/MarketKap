@@ -47,3 +47,29 @@ export const transactions = pgTable(
 
 export type Transaction = typeof transactions.$inferSelect;
 export type Portfolio = typeof portfolios.$inferSelect;
+
+export const callStatus = pgEnum("call_status", ["open", "closed"]);
+
+/** « Calls » : actions présentées par le conseiller à ses clients, avec la thèse et le suivi de performance. */
+export const calls = pgTable(
+  "calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    symbol: text("symbol").notNull(),
+    name: text("name").notNull(),
+    title: text("title").notNull(),
+    thesis: text("thesis").notNull(),
+    entryPrice: numeric("entry_price", { precision: 20, scale: 6, mode: "number" }).notNull(),
+    targetPrice: numeric("target_price", { precision: 20, scale: 6, mode: "number" }),
+    currency: text("currency").notNull(),
+    horizon: text("horizon"),
+    status: callStatus("status").notNull().default("open"),
+    exitPrice: numeric("exit_price", { precision: 20, scale: 6, mode: "number" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [index("calls_created_idx").on(t.createdAt)],
+);
+
+export type Call = typeof calls.$inferSelect;

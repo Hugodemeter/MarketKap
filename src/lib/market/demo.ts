@@ -1,4 +1,4 @@
-import type { AnnualFinancials, Bar, MarketProvider, Profile, Quote } from "./types";
+import type { AnnualFinancials, Bar, MarketProvider, NewsItem, Profile, Quote } from "./types";
 
 /**
  * Fournisseur de démonstration : entreprises FICTIVES et chiffres générés
@@ -94,6 +94,29 @@ export const demoProvider: MarketProvider = {
   },
   async featured() {
     return CO.map((c) => c.t);
+  },
+  async universe() {
+    return CO.map((c) => c.t);
+  },
+  async news(symbol) {
+    const c = find(symbol);
+    if (!c) return [];
+    const r = rng(CO.indexOf(c) * 131 + 7);
+    const { fin } = gen(c);
+    const l = fin[9], p = fin[8];
+    const g = l.revenue / p.revenue - 1;
+    const items: [string, string][] = [
+      [`${c.n} publie un chiffre d'affaires annuel en hausse de ${(g * 100).toFixed(1).replace(".", ",")} %`, `Le groupe confirme ses objectifs à moyen terme et met en avant la solidité de sa marge opérationnelle dans l'activité ${c.i.toLowerCase()}.`],
+      [`${c.n} annonce un plan d'investissement de ${Math.round(l.revenue * 0.06 / 1e6)} M€ sur trois ans`, `Le projet vise à augmenter les capacités et à accélérer l'innovation. La direction attend les premiers effets sur les résultats dès l'an prochain.`],
+      [`Nouveau partenariat stratégique pour ${c.n}`, `L'accord, conclu pour cinq ans, doit ouvrir de nouveaux marchés en Europe du Nord et en Amérique du Nord.`],
+      [`${c.n} ${c.bb > 0 ? "prolonge son programme de rachat d'actions" : "maintient sa politique de dividende"}`, c.bb > 0 ? "Le conseil d'administration autorise de nouveaux rachats, signe de confiance dans la génération de trésorerie." : `Le dividende proposé représente environ ${Math.round(c.po * 100)} % du résultat net.`],
+      [`Journée investisseurs : ${c.n} détaille sa feuille de route`, "La société présente trois priorités : croissance organique, discipline sur les coûts et acquisitions ciblées."],
+    ];
+    const d = new Date();
+    return items.map(([title, summary], i) => {
+      d.setDate(d.getDate() - Math.round(4 + r() * 20));
+      return { title, summary, date: iso(d), source: "Démo (fictif)" } satisfies NewsItem;
+    });
   },
   async profile(symbol) {
     const c = find(symbol);

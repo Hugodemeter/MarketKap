@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { cagr, metricSeries, ratios } from "@/lib/analysis";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
@@ -11,8 +11,9 @@ import { Fundamentals } from "@/components/Fundamentals";
 import { Ratios } from "@/components/Ratios";
 import { Dcf } from "@/components/Dcf";
 import { TransactionForm } from "@/components/TransactionForm";
+import { evaluate, STRATEGY } from "@/lib/strategy";
 
-const TABS = [["graphique", "Graphique"], ["fondamentaux", "Fondamentaux"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["profil", "Profil"]] as const;
+const TABS = [["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string }> };
 
 export async function generateMetadata({ params }: P) {
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: P) {
 export default async function StockPage({ params, searchParams }: P) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
   const { onglet } = await searchParams;
-  const tab = TABS.find(([k]) => k === onglet)?.[0] ?? "graphique";
+  const tab = TABS.find(([k]) => k === onglet)?.[0] ?? "recap";
   const [profile, [quote], fin, user] = await Promise.all([
     market.profile(symbol).catch(() => null),
     market.quotes([symbol]).catch(() => []),
@@ -37,14 +38,28 @@ export default async function StockPage({ params, searchParams }: P) {
   const dy = last ? last.dividendsPaid / last.sharesOut / quote.price : null;
 
   let portfolios: { id: string; name: string }[] = [];
+  let calls: (typeof schema.calls.$inferSelect)[] = [];
   if (user) {
     const db = await getDb();
-    portfolios = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(and(eq(schema.portfolios.userId, user.id)));
+    [portfolios, calls] = await Promise.all([
+      db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(and(eq(schema.portfolios.userId, user.id))),
+      db.select().from(schema.calls).where(eq(schema.calls.symbol, symbol)).orderBy(desc(schema.calls.createdAt)),
+    ]);
   }
+  const ev = evaluate(quote, profile, fin);
+  const m = ev?.metrics;
+  const checks: [boolean, string, string][] = m ? [
+    [(m.growth ?? 0) > 0.15, "Croissance du chiffre d'affaires", `${pct(m.growth)} par an sur 3 ans (cible : plus de 15 %)`],
+    [(m.marginDelta ?? -1) > 0, "Marges", m.marginDelta == null ? "Historique insuffisant" : `Marge opérationnelle de ${pct(m.margin, 1, false)}, ${m.marginDelta >= 0 ? "en hausse" : "en baisse"} de ${num(Math.abs(m.marginDelta * 100), 1)} pts sur 3 ans`],
+    [(last?.freeCashFlow ?? 0) > 0 && m.fcfGrowth != null && m.fcfGrowth >= (m.growth ?? 0) * 0.5, "Free cash flow", `${compact(last?.freeCashFlow, cur)} au dernier exercice, ${pct(m.fcfGrowth)} par an sur 3 ans`],
+    [m.dilution != null && m.dilution < 0.02, "Dilution", m.dilution == null ? "Historique insuffisant" : `Nombre d'actions ${pct(m.dilution, 1)} par an sur 3 ans`],
+    [quote.marketCap >= 1e9 && quote.marketCap <= 20e9, "Taille", `Capitalisation de ${compact(quote.marketCap, cur)} (cible mid-cap : 1 à 20 Md)`],
+  ] : [];
+  const news = tab === "actualites" ? await market.news(symbol).catch(() => []) : [];
 
   return (
     <>
-      <section className="band">
+      <section>
         <div className="wrap">
           <div className="co-hd">
             <div>
@@ -79,15 +94,58 @@ export default async function StockPage({ params, searchParams }: P) {
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
-          {tab === "profil" && (
-            <div className="grid2">
-              <div className="panel"><h2>Activité</h2><p style={{ margin: 0, maxWidth: "70ch" }}>{profile.description || "Description indisponible."}</p></div>
+          {tab === "recap" && (
+            <div className="recap">
+              <div className="stackv">
+                <div className="panel">
+                  <h2>L&apos;entreprise en bref</h2>
+                  <p style={{ margin: 0, maxWidth: "75ch" }}>{profile.description || "Description indisponible."}</p>
+                  <div className="row" style={{ marginTop: 14, gap: 8 }}>
+                    {[profile.sector, profile.industry, profile.country, profile.exchange, cur].filter(Boolean).map((t) => <span className="tag" key={t}>{t}</span>)}
+                    {profile.website && <a className="tag" href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\//, "")}</a>}
+                  </div>
+                </div>
+                {calls.length > 0 && (
+                  <div className="panel">
+                    <div className="phd"><h2>Notre call</h2><Link href="/calls">Tous les calls</Link></div>
+                    {calls.slice(0, 1).map((c) => (
+                      <div className="callcard" key={c.id}>
+                        <p style={{ margin: 0, fontWeight: 600 }}>{c.title}</p>
+                        <blockquote>{c.thesis}</blockquote>
+                        <p className="mute sm" style={{ margin: 0 }}>Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(quote.price / c.entryPrice - 1)}>{pct(quote.price / c.entryPrice - 1)}</b></p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="panel">
-                <h2>Fiche</h2>
-                <table><tbody>
-                  {[["Secteur", profile.sector], ["Industrie", profile.industry], ["Pays", profile.country], ["Place de cotation", profile.exchange], ["Devise", cur]].map(([a, b]) => <tr key={a}><td className="mute">{a}</td><td>{b || "—"}</td></tr>)}
-                  {profile.website && <tr><td className="mute">Site</td><td><a href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\//, "")}</a></td></tr>}
-                </tbody></table>
+                <div className="phd"><h2>Au crible de la méthode</h2>{ev && <span className={`score${ev.score >= 70 ? " s-hi" : ""}`}>{ev.score}/100</span>}</div>
+                {checks.length ? (
+                  <ul className="points">{checks.map(([ok, t, d]) => <li key={t} className={ok ? "ok" : "ko"}><i>{ok ? "✓" : "✕"}</i><span><b>{t}</b><br /><span className="mute sm">{d}</span></span></li>)}</ul>
+                ) : <p className="mute">Données financières insuffisantes.</p>}
+                <p className="note">{STRATEGY.name} : critères chiffrés du pilier « entonnoir ». Le marché mère et la niche s&apos;apprécient dans l&apos;analyse.</p>
+              </div>
+            </div>
+          )}
+          {tab === "actualites" && (
+            <div className="grid2">
+              <div className="panel">
+                <h2>Actualités</h2>
+                <div className="news">
+                  {news.map((n, i) => (
+                    <article key={i}>
+                      <span className="mute sm">{new Date(n.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}{n.source ? ` · ${n.source}` : ""}</span>
+                      <h3 style={{ marginTop: 4 }}>{n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.title}</a> : n.title}</h3>
+                      {n.summary && <p>{n.summary.length > 280 ? n.summary.slice(0, 280) + "…" : n.summary}</p>}
+                    </article>
+                  ))}
+                  {!news.length && <p className="mute">Aucune actualité récente.</p>}
+                </div>
+              </div>
+              <div className="panel" style={{ alignSelf: "start" }}>
+                <h2>Projets et catalyseurs</h2>
+                {calls.length ? calls.map((c) => <div key={c.id} style={{ marginBottom: 12 }}><b>{c.title}</b><p className="mute sm" style={{ margin: "4px 0 0" }}>{c.thesis}</p></div>)
+                  : <p className="mute">Les projets suivis (lancements, investissements, acquisitions) ressortent dans les actualités ci-contre. Nos analyses détaillées apparaissent ici quand l&apos;action fait l&apos;objet d&apos;un call.</p>}
               </div>
             </div>
           )}

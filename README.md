@@ -32,6 +32,7 @@ Ouvrir http://localhost:3000. Sans configuration :
 | `EODHD_API_KEY` | Clé [EODHD](https://eodhd.com), recommandée pour l'Europe (symboles `MC.PA`, `SAP.XETRA`, `ASML.AS`…). Prioritaire sur FMP. |
 | `FMP_API_KEY` | Clé [Financial Modeling Prep](https://site.financialmodelingprep.com). Active les vraies cotations, l'historique et les états financiers. |
 | `DATABASE_URL` | URL PostgreSQL de production (Neon, Supabase…). Vide = PGlite local. |
+| `ADVISOR_EMAILS` | E-mails des conseillers, séparés par des virgules : ils publient et clôturent les calls. |
 | `BASE_CURRENCY` | Devise de référence des portefeuilles (défaut `EUR`). |
 
 ## Mise en ligne

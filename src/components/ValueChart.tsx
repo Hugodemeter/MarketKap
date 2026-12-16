@@ -18,7 +18,7 @@ export function ValueChart({ points, currency }: { points: { time: string; value
       localization: { locale: "fr-FR", priceFormatter: (p: number) => fmt.format(p) },
       handleScroll: false, handleScale: false,
     });
-    c.addSeries(AreaSeries, { lineColor: col["--acc"], topColor: col["--acc"].replace("rgb(", "rgba(").replace(")", ",.22)"), bottomColor: "rgba(0,0,0,0)", lineWidth: 2 })
+    c.addSeries(AreaSeries, { lineColor: col["--accl"], topColor: col["--accl"].replace("rgb(", "rgba(").replace(")", ",.22)"), bottomColor: "rgba(0,0,0,0)", lineWidth: 2 })
       .setData(points.map((p) => ({ time: p.time as Time, value: p.value })));
     c.addSeries(LineSeries, { color: col["--mute"], lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false })
       .setData(points.map((p) => ({ time: p.time as Time, value: p.invested })));

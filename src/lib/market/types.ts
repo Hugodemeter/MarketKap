@@ -47,10 +47,17 @@ export type AnnualFinancials = {
   totalEquity: number;
 };
 
+/** Article d'actualité lié à une entreprise. */
+export type NewsItem = { title: string; date: string; summary: string; url?: string; source?: string };
+
 export interface MarketProvider {
   readonly id: "eodhd" | "fmp" | "demo";
   search(query: string): Promise<SearchHit[]>;
   featured(): Promise<string[]>;
+  /** Univers analysé par l'Explorer (plus large que `featured`). */
+  universe(): Promise<string[]>;
+  /** Actualités récentes, de la plus récente à la plus ancienne. */
+  news(symbol: string): Promise<NewsItem[]>;
   profile(symbol: string): Promise<Profile | null>;
   quotes(symbols: string[]): Promise<Quote[]>;
   history(symbol: string, years?: number): Promise<Bar[]>;

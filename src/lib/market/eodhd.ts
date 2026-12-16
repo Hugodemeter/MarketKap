@@ -1,5 +1,5 @@
 import "server-only";
-import type { AnnualFinancials, Bar, MarketProvider, Profile, Quote, SearchHit } from "./types";
+import type { AnnualFinancials, Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
 /**
  * EODHD : meilleure couverture des Bourses européennes.
@@ -28,6 +28,14 @@ const enc = encodeURIComponent;
 /** Valeurs mises en avant sur la page « Actions » : grandes capitalisations européennes. */
 const FEATURED = ["MC.PA", "OR.PA", "RMS.PA", "TTE.PA", "AI.PA", "SU.PA", "SAN.PA", "ASML.AS", "SAP.XETRA", "SIE.XETRA", "NESN.SW", "NOVN.SW", "NOVO-B.CO", "ITX.MC", "ULVR.LSE"];
 
+/** Univers de l'Explorer : grandes et moyennes valeurs européennes (à ajuster selon la stratégie). */
+const UNIVERSE = [
+  ...FEATURED,
+  "DSY.PA", "CAP.PA", "SAF.PA", "DG.PA", "EL.PA", "KER.PA", "BN.PA", "RI.PA", "STMPA.PA", "SOI.PA", "TEP.PA", "VIRP.PA", "ERF.PA",
+  "ADYEN.AS", "BESI.AS", "WKL.AS", "PRX.AS", "IFX.XETRA", "RHM.XETRA", "MUV2.XETRA", "DB1.XETRA", "SY1.XETRA", "LONN.SW",
+  "SIKA.SW", "PGHN.SW", "DSV.CO", "ATCO-A.ST", "EVO.ST", "HEXA-B.ST", "REL.LSE", "LSEG.LSE", "EXPN.LSE", "RACE.MI", "MONC.MI",
+];
+
 const fundamentals = (symbol: string) => get<Row>(`fundamentals/${enc(symbol)}`, {}, DAY);
 /** Les tableaux annuels EODHD sont des objets indexés par date. */
 const yearly = (section: unknown) => Object.values(obj(obj(section).yearly)).map(obj);
@@ -45,6 +53,13 @@ export const eodhdProvider: MarketProvider = {
   },
   async featured() {
     return FEATURED;
+  },
+  async universe() {
+    return [...new Set(UNIVERSE)];
+  },
+  async news(symbol) {
+    const rows = await get<Row[]>("news", { s: symbol, limit: 20 }, HOUR).catch(() => []);
+    return rows.map((r): NewsItem => ({ title: str(r.title), date: str(r.date).slice(0, 10), summary: str(r.content).slice(0, 400), url: str(r.link) || undefined }));
   },
   async profile(symbol) {
     const f = await fundamentals(symbol).catch(() => null);

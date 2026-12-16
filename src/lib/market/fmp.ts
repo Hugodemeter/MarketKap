@@ -1,5 +1,5 @@
 import "server-only";
-import type { AnnualFinancials, Bar, MarketProvider, Profile, Quote, SearchHit } from "./types";
+import type { AnnualFinancials, Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
 /** Financial Modeling Prep, API « stable ». Doc : https://site.financialmodelingprep.com/developer/docs */
 const BASE = "https://financialmodelingprep.com/stable";
@@ -43,6 +43,13 @@ export const fmpProvider: MarketProvider = {
   },
   async featured() {
     return FEATURED;
+  },
+  async universe() {
+    return FEATURED;
+  },
+  async news(symbol) {
+    const rows = await get("news/stock", { symbols: symbol, limit: 20 }, HOUR).catch(() => [] as Row[]);
+    return rows.map((r): NewsItem => ({ title: str(r.title), date: str(r.publishedDate).slice(0, 10), summary: str(r.text), url: str(r.url) || undefined, source: str(r.site) || str(r.publisher) || undefined }));
   },
   async profile(symbol) {
     const [r] = await get("profile", { symbol }, DAY);
