@@ -601,3 +601,18 @@ table.stack tbody tr:hover{background:#fafbfc}
 .tile:hover{background:#eef0f3!important}
 .tile.acc{background:#f1fbe3!important;color:#2f5306!important}
 .ph-act .btn{flex:none}
+
+/* Liste des actifs : tri, Jour/Total, bascule €/% */
+.hold-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.hold-sort select{appearance:none;border:0;background:#f4f5f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 14px center;border-radius:999px;padding:9px 34px 9px 16px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer}
+.hold-dir{width:38px;height:38px;border-radius:50%;border:0;background:#f4f5f7;font-size:16px;cursor:pointer;color:var(--ink)}
+.hold-seg{margin-left:auto;display:inline-flex;background:#f4f5f7;border-radius:999px;padding:3px}
+.hold-seg button{border:0;background:none;border-radius:999px;padding:7px 16px;font:inherit;font-size:14px;color:var(--mute);cursor:pointer}
+.hold-seg button[aria-selected="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hold-add{border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:600;color:#3d6b0a;cursor:pointer;text-decoration:none}
+.hold-add:hover{text-decoration:underline}
+.h-pl{border:0;background:none;padding:2px 0 0;font:inherit;font-size:13px;font-weight:500;cursor:pointer;color:var(--mute);font-feature-settings:"tnum";display:inline-flex;gap:4px;align-items:center;justify-content:flex-end}
+.h-pl i{font-style:normal;font-size:10px}
+.h-pl.up{color:#22a06b}.h-pl.dn{color:#e5484d}
+.h-pl.big{font-size:18px;font-weight:600}.h-pl.big i{font-size:12px}
+.h-v{display:grid;justify-items:end}

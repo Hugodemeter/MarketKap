@@ -3,13 +3,12 @@ import { getUser } from "@/lib/auth";
 import { logout } from "@/lib/actions";
 import { isAdvisor } from "@/lib/roles";
 import { Icon } from "./Icon";
-import { SearchBox } from "./SearchBox";
 
 export async function Header() {
   const user = await getUser();
   return (
     <header className="topbar">
-      <SearchBox placeholder="Rechercher une action…" />
+      <span />
       <div className="tb-right">
         {user ? (
           <>

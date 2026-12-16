@@ -9,10 +9,10 @@ import { screen } from "@/lib/strategy";
 import { market } from "@/lib/market";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { PortfolioHero } from "@/components/PortfolioHero";
+import { Holdings } from "@/components/Holdings";
 import { Donut, PALETTE } from "@/components/Viz";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
-import { Icon } from "@/components/Icon";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -32,36 +32,12 @@ export default async function Dashboard() {
   const gain = total - cost, dayPct = total ? s.day / (total - s.day) : null;
   return (
     <div className="wrap">
-      <PortfolioHero points={s.holdings} total={total} currency={base} day={s.day} dayPct={dayPct}
-        actions={<>
-          {pfs.length ? <AddStockDialog portfolios={pfs} className="tile acc"><Icon name="plus" /><span>Ajouter</span></AddStockDialog> : <Link className="tile acc" href="/portefeuilles"><Icon name="plus" /><span>Portefeuille</span></Link>}
-          <Link className="tile" href="/explorer"><Icon name="search" /><span>Rechercher</span></Link>
-          <Link className="tile" href="/explorer"><Icon name="compass" /><span>Découvrir</span></Link>
-          <Link className="tile" href="/calls"><Icon name="megaphone" /><span>Nos calls</span></Link>
-        </>} />
+      <PortfolioHero points={s.holdings} total={total} currency={base} day={s.day} dayPct={dayPct} />
 
-      <section className="hold" aria-label="Mes actions">
-        <div className="hold-hd"><h2>Mes actions</h2>{pfs[0] && <Link href={`/portefeuilles/${pfs[0].id}`}>Gérer</Link>}</div>
-        {rows.length ? (
-          <>
-            <ul>
-              {rows.map((r) => (
-                <li key={r.symbol}>
-                  <Link href={`/actions/${encodeURIComponent(r.symbol)}`}>
-                    <Logo symbol={r.symbol} name={r.name} src={r.logo} />
-                    <span className="h-n"><b>{r.name}</b><small>{num(r.quantity, r.quantity % 1 ? 2 : 0)} action{r.quantity > 1 ? "s" : ""} · {money(r.price, r.currency)}</small></span>
-                    <span className="h-v"><b>{money(r.value, base)}</b><small className={tone(r.gain)}>{r.gain >= 0 ? "+" : "−"}{money(Math.abs(r.gain), base)} ({pct(r.cost ? r.value / r.cost - 1 : null)})</small></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="hold-tot">
-              <span>P&amp;L total{s.realized ? <small> dont {money(s.realized, base)} réalisés</small> : null}</span>
-              <b className={tone(gain + s.realized)}>{gain + s.realized >= 0 ? "+" : "−"}{money(Math.abs(gain + s.realized), base)} <small>({pct(cost ? (gain + s.realized) / cost : null)})</small></b>
-            </div>
-          </>
-        ) : <p className="mute">Aucune action pour l&apos;instant. Ajoutez votre premier achat avec le bouton ci-dessus.</p>}
-      </section>
+      <Holdings currency={base}
+        rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, quantity: r.quantity, value: r.value, dayEur: (r.value * r.day) / (1 + r.day) || 0, dayPct: r.day, totEur: r.gain, totPct: r.cost ? r.value / r.cost - 1 : null }))}
+        total={{ dayEur: s.day, dayPct, totEur: gain + s.realized, totPct: cost ? (gain + s.realized) / cost : null, realized: s.realized }}
+        add={pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>} />
 
       <div className="dash3">
         <div className="panel">
