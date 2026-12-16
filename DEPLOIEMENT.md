@@ -26,7 +26,7 @@ L'application sera hébergée à Francfort (région `fra1`, voir `vercel.json`),
    | `DATABASE_URL` | l'adresse copiée sur Neon |
    | `BASE_CURRENCY` | `EUR` |
    | `EODHD_API_KEY` | votre clé EODHD, recommandée pour les actions européennes (à ajouter plus tard si vous n'en avez pas encore) |
-| `FMP_API_KEY` | facultatif : clé Financial Modeling Prep, utilisée seulement si `EODHD_API_KEY` est vide |
+   | `FMP_API_KEY` | facultatif : clé Financial Modeling Prep, utilisée seulement si `EODHD_API_KEY` est vide |
 
 4. Cliquez sur **Deploy**. Au bout de 1 à 2 minutes, Vercel affiche l'adresse du site (`…vercel.app`).
    Les tables sont créées automatiquement pendant le déploiement (ligne « Migrations appliquées. » dans les logs).
@@ -38,7 +38,7 @@ L'application sera hébergée à Francfort (région `fra1`, voir `vercel.json`),
 
 ## Ajouter la clé de données réelles plus tard
 
-1. Abonnez-vous sur https://site.financialmodelingprep.com et copiez votre clé API.
+1. Abonnez-vous sur https://eodhd.com (plan All-in-One) et copiez votre clé API.
 2. Dans Vercel : **Settings → Environment Variables**, ajoutez `EODHD_API_KEY` (ou `FMP_API_KEY`).
 3. Onglet **Deployments** : sur le dernier déploiement, menu **⋯ → Redeploy**. Le bandeau disparaît.
 
