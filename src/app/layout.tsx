@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { getUser } from "@/lib/auth";
@@ -24,6 +25,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body>
+        {!user ? (
+          <div className="public">
+            <header className="pnav">
+              <Link className="pbrand" href="/"><span className="brand">M</span>MarketKap</Link>
+              <nav aria-label="Sections">
+                <a href="/#methode">La méthode</a><a href="/#offre">L&apos;offre</a><a href="/#calls">Nos calls</a><a href="/#questions">Questions</a>
+              </nav>
+              <div className="pcta"><Link href="/connexion">Connexion</Link><Link className="btn acc" href="/inscription">Commencer</Link></div>
+            </header>
+            <main>{children}</main>
+            <footer className="pfoot"><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span><span>Les informations publiées ne constituent pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital.</span></footer>
+          </div>
+        ) : (
         <div className="shell">
           <Sidebar loggedIn={!!user} />
           <div className="mainc">
@@ -35,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <footer>Les informations affichées ne constituent pas un conseil en investissement.</footer>
           </div>
         </div>
+        )}
       </body>
     </html>
   );
