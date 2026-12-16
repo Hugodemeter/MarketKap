@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {market.id === "demo" && (
-          <div className="banner">Mode démonstration : entreprises et chiffres fictifs. Ajoutez une clé FMP_API_KEY pour les données réelles.</div>
+          <div className="banner">Mode démonstration : entreprises et chiffres fictifs. Ajoutez une clé EODHD_API_KEY (ou FMP_API_KEY) pour les données réelles.</div>
         )}
         <Header />
         <main>{children}</main>
