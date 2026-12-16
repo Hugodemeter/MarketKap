@@ -27,8 +27,8 @@ export const asPeriod = (_p?: unknown): Period => "mensuel";
 /** Abonnement Stripe en cours (hors accès conseiller). */
 export const subscribed = (u: User | null) => !!u?.subStatus && ACTIVE.has(u.subStatus);
 
-/** Fonctionnalités Premium : conseiller (ADVISOR_EMAILS) ou abonnement actif. */
-export const isPremium = (u: User | null) => !!u && (isAdvisor(u) || subscribed(u));
+/** Fonctionnalités Premium : conseiller (ADVISOR_EMAILS), Premium offert par l'admin, ou abonnement actif. */
+export const isPremium = (u: User | null) => !!u && (isAdvisor(u) || u.premiumGranted || subscribed(u));
 /** @deprecated ancien nom */
 export const hasAccess = isPremium;
 

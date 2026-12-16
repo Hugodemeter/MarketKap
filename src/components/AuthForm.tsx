@@ -17,6 +17,7 @@ export function AuthForm({ mode, plan }: { mode: "login" | "signup"; plan?: { id
       )}
       {isUp && <label className="field">Nom<input name="name" id="au-name" autoComplete="name" required /></label>}
       <label className="field">E-mail<input name="email" id="au-email" type="email" autoComplete="email" required /></label>
+      {isUp && <label className="field">Téléphone <span className="mute sm">(facultatif)</span><input name="phone" id="au-phone" type="tel" autoComplete="tel" maxLength={30} /></label>}
       <label className="field">Mot de passe<input name="password" id="au-pw" type="password" autoComplete={isUp ? "new-password" : "current-password"} minLength={isUp ? 8 : undefined} required /></label>
       {state?.error && <p className="err" role="alert">{state.error}</p>}
       <button className="acc" disabled={pending}>{pending ? "Patientez…" : isUp ? (plan ? "Créer mon compte et passer Premium" : "Créer mon compte") : "Se connecter"}</button>

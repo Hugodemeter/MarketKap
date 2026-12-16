@@ -1,4 +1,4 @@
-import { integer, pgTable, text, timestamp, numeric, date, uuid, index, pgEnum } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text, timestamp, numeric, date, uuid, index, pgEnum } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -13,6 +13,9 @@ export const users = pgTable("users", {
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
   currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  phone: text("phone"),
+  /** Premium offert par l'admin, sans paiement Stripe. */
+  premiumGranted: boolean("premium_granted").notNull().default(false),
 });
 
 export const sessions = pgTable("sessions", {
@@ -82,3 +85,15 @@ export const calls = pgTable(
 );
 
 export type Call = typeof calls.$inferSelect;
+
+/** Top Pick de la semaine, choisi automatiquement chaque lundi par la méthode (cron). */
+export const weeklyPicks = pgTable("weekly_picks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  symbol: text("symbol").notNull(),
+  name: text("name").notNull(),
+  logo: text("logo"),
+  title: text("title").notNull(),
+  entryPrice: numeric("entry_price", { precision: 20, scale: 6, mode: "number" }).notNull(),
+  currency: text("currency").notNull(),
+  pickedAt: timestamp("picked_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("weekly_picks_at_idx").on(t.pickedAt)]);

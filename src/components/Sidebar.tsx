@@ -10,7 +10,7 @@ const LINKS: [string, string, string, boolean, string][] = [
   ["/calls", "Calls", "megaphone", true, "Calls"],
 ];
 
-export function Sidebar({ loggedIn, initials }: { loggedIn: boolean; initials?: string }) {
+export function Sidebar({ loggedIn, initials, admin }: { loggedIn: boolean; initials?: string; admin?: boolean }) {
   const path = usePathname();
   return (
     <nav className="side" aria-label="Navigation principale">
@@ -23,6 +23,13 @@ export function Sidebar({ loggedIn, initials }: { loggedIn: boolean; initials?: 
             </Link>
           </li>
         ))}
+        {admin && (
+          <li>
+            <Link href="/admin" aria-current={path.startsWith("/admin") ? "page" : undefined} title="Admin">
+              <Icon name="target" size={22} /><span>Admin</span><small>Admin</small>
+            </Link>
+          </li>
+        )}
         {loggedIn && initials && (
           <li className="me-m">
             <Link href="/parametres" aria-current={path.startsWith("/parametres") ? "page" : undefined} title="Paramètres du compte">

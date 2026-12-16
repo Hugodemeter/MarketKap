@@ -1,3 +1,4 @@
+import { isAdvisor } from "@/lib/roles";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Sidebar } from "@/components/Sidebar";
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </header>
           }
           foot={<footer className="pfoot"><span className="pbrand">Market<b>Kap</b></span><span className="pf-l">MarketKap est un outil pédagogique. Les contenus ne constituent pas un conseil en investissement personnalisé. Investir en Bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</span><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span></footer>}
-          side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} />}
+          side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} admin={isAdvisor(user)} />}
           top={null}
         >
           {children}

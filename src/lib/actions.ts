@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { findOffer } from "@/lib/billing";
 import { PICK_YEAR } from "@/lib/offers";
+import { pickWeekly } from "@/lib/toppick";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { createSession, destroySession, requireUser } from "./auth";
@@ -21,6 +22,7 @@ const signupSchema = z.object({
   name: z.string().trim().min(1, "Indiquez votre nom").max(80),
   email: z.email("Adresse e-mail invalide").trim().toLowerCase(),
   password: z.string().min(8, "Le mot de passe doit faire au moins 8 caractères").max(200),
+  phone: z.string().trim().max(30).regex(/^[+0-9 ().-]*$/, "Numéro de téléphone invalide").optional().default(""),
 });
 
 export async function signup(_: FormState, fd: FormData): Promise<FormState> {
@@ -31,7 +33,7 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   if (exists.length) return { error: "Un compte existe déjà avec cette adresse." };
   const [u] = await db
     .insert(schema.users)
-    .values({ name: p.data.name, email: p.data.email, passwordHash: await bcrypt.hash(p.data.password, 12) })
+    .values({ name: p.data.name, email: p.data.email, phone: p.data.phone || null, passwordHash: await bcrypt.hash(p.data.password, 12) })
     .returning({ id: schema.users.id });
   await db.insert(schema.portfolios).values({ userId: u.id, name: "Mon portefeuille" });
   await createSession(u.id);
@@ -257,6 +259,7 @@ export async function editPosition(portfolioId: string, symbol: string, _: FormS
 const profileSchema = z.object({
   name: z.string().trim().min(1, "Indiquez votre nom").max(80),
   email: z.email("Adresse e-mail invalide").trim().toLowerCase(),
+  phone: z.string().trim().max(30).regex(/^[+0-9 ().-]*$/, "Numéro de téléphone invalide").optional().default(""),
 });
 
 export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
@@ -268,7 +271,7 @@ export async function updateProfile(_: FormState, fd: FormData): Promise<FormSta
     const taken = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, p.data.email));
     if (taken.length) return { error: "Cette adresse est déjà utilisée par un autre compte." };
   }
-  await db.update(schema.users).set({ name: p.data.name, email: p.data.email }).where(eq(schema.users.id, user.id));
+  await db.update(schema.users).set({ name: p.data.name, email: p.data.email, phone: p.data.phone || null }).where(eq(schema.users.id, user.id));
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -291,4 +294,23 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   await db.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
   await createSession(user.id);
   return { ok: true };
+}
+
+/* ---------- Admin ---------- */
+
+/** Offre ou retire Premium à un compte, sans paiement. */
+export async function setPremiumGrant(userId: string, on: boolean) {
+  await requireAdvisor();
+  const db = await getDb();
+  await db.update(schema.users).set({ premiumGranted: on }).where(eq(schema.users.id, userId));
+  revalidatePath("/admin");
+}
+
+/** Relance le choix automatique du Top Pick (en plus du lundi). */
+export async function repickWeekly() {
+  await requireAdvisor();
+  await pickWeekly();
+  revalidatePath("/admin");
+  revalidatePath("/tableau-de-bord");
+  revalidatePath("/explorer");
 }

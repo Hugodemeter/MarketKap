@@ -26,7 +26,7 @@ export default async function Settings() {
         <section className="panel">
           <h2>Identifiants</h2>
           <p className="mute sm">Votre nom et l&apos;adresse e-mail qui sert à vous connecter.</p>
-          <ProfileForm name={user.name} email={user.email} />
+          <ProfileForm name={user.name} email={user.email} phone={user.phone} />
         </section>
 
         <section className="panel">
@@ -38,7 +38,7 @@ export default async function Settings() {
         <section className="panel">
           <h2>Abonnement</h2>
           <div className="set-plan">
-            <div><span className="mute sm">Formule actuelle</span><b>{paid ? `Premium · ${euro(PREMIUM.daily)} / jour` : premium ? "Premium (accès conseiller)" : "Gratuit"}</b></div>
+            <div><span className="mute sm">Formule actuelle</span><b>{paid ? `Premium · ${euro(PREMIUM.daily)} / jour` : user.premiumGranted ? "Premium offert" : premium ? "Premium (accès conseiller)" : "Gratuit"}</b></div>
             {user.subStatus && <span className="lc-pill" style={{ background: "#f1fbe3", color: "#2f5306" }}>{subLabel}</span>}
           </div>
           {user.currentPeriodEnd && paid && <p className="mute sm">Prochain renouvellement le {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}
