@@ -1,6 +1,6 @@
 # MarketKap
 
-Application **Boussole** : Application web pour aider des investisseurs particuliers à suivre leurs portefeuilles et à analyser les actions.
+Application **Boussole** : une web app pour aider des investisseurs particuliers à suivre leurs portefeuilles et à analyser les actions.
 
 - **Portefeuilles** : plusieurs portefeuilles par compte, saisie des achats et ventes (quantité, prix, frais, date). Positions, PRU, plus-values latentes et réalisées, dividendes estimés, répartition par secteur et par ligne, évolution de la valeur sur un an.
 - **Analyse d'une action** : graphique (ligne ou bougies, MM50, MM200, volume, RSI), 10 ans de fondamentaux en histogrammes, ratios (valorisation, rentabilité, croissance, bilan), calculateur DCF et fiche entreprise.
