@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { and, desc, eq, inArray, isNotNull, like } from "drizzle-orm";
+import { desc, eq, inArray, like } from "drizzle-orm";
 import { isPremium, requireMember } from "@/lib/billing";
 import { topPickOfWeek } from "@/lib/toppick";
 import { PremiumLock } from "@/components/PremiumLock";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
-import { allocationRules } from "@/lib/rules";
 import { market } from "@/lib/market";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
@@ -23,12 +22,11 @@ export default async function Dashboard() {
   const db = await getDb();
   const pfs = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(eq(schema.portfolios.userId, user.id));
   const txs = pfs.length ? await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, pfs.map((p) => p.id))) : [];
-  const [s, calls, openCalls] = await Promise.all([
+  const [s, calls] = await Promise.all([
     portfolioStats(txs),
     db.select().from(schema.calls).where(like(schema.calls.symbol, "%.%")).orderBy(desc(schema.calls.createdAt)).limit(3),
-    db.select().from(schema.calls).where(and(like(schema.calls.symbol, "%.%"), eq(schema.calls.status, "open"), isNotNull(schema.calls.targetPrice))).orderBy(desc(schema.calls.createdAt)).limit(20),
   ]);
-  const callQuotes = await market.quotes([...new Set([...calls, ...openCalls].map((c) => c.symbol))]).catch(() => []);
+  const callQuotes = await market.quotes([...new Set(calls.map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(callQuotes.map((q) => [q.symbol, q]));
   const { base, rows, total, cost } = s;
 
@@ -55,7 +53,7 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <div className="dc-three">
+      <div className="dc-three two">
         <section className="panel">
           <div className="phd"><h2>Répartition</h2><span className="mute sm">par secteur</span></div>
           {rows.length ? (
@@ -65,11 +63,6 @@ export default async function Dashboard() {
             </div>
           ) : <p className="mute">La répartition s&apos;affichera avec vos premières positions.</p>}
         </section>
-        <section className="panel">
-          <div className="phd"><h2>Vers l&apos;objectif</h2><span className="mute sm">prix cible des calls</span></div>
-          {premium ? <Targets calls={openCalls} prices={Object.fromEntries(callQuotes.map((q) => [q.symbol, q.price]))} held={new Set(rows.map((r) => r.symbol))} />
-            : <PremiumLock compact title="Nos calls en direct" text="Suis le chemin de chaque call en cours vers son prix cible." />}
-        </section>
         <section className="panel dc-hold">
           <Holdings currency={base} limit={5}
             rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, quantity: r.quantity, value: r.value, dayEur: (r.value * r.day) / (1 + r.day) || 0, dayPct: r.day, totEur: r.gain, totPct: r.cost ? r.value / r.cost - 1 : null }))}
@@ -77,18 +70,13 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <div className="dash3">
+      <div className="dash3 two">
         <div className="panel">
-          <div className="phd"><h2>Derniers calls</h2><Link href="/calls">Tous les calls</Link></div>
+          <div className="phd"><h2>Nos calls</h2><Link href="/calls">Tous les calls</Link></div>
+          {!premium && calls.some((c) => c.status === "open") && <PremiumLock compact title="Nos calls en direct" text="Chaque call en cours, avec l'action, la thèse et le prix cible." />}
           <div className="list">
             {calls.map((c) => {
-              if (!premium && c.status === "open") return (
-                <Link className="li locked" key={c.id} href="/abonnement">
-                  <span className="withlogo"><span className="lk-ic" aria-hidden="true">🔒</span><span><b>Call en cours</b><small>Publié le {c.createdAt.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · réservé Premium</small></span></span>
-                  <span />
-                  <span className="r"><b>Débloquer</b><small>en direct</small></span>
-                </Link>
-              );
+              if (!premium && c.status === "open") return null;
               const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
               const perf = now / c.entryPrice - 1;
               return (
@@ -101,10 +89,6 @@ export default async function Dashboard() {
             })}
             {!calls.length && <p className="mute">Aucun call publié pour le moment.</p>}
           </div>
-        </div>
-        <div className="panel">
-          <div className="phd"><h2>Règles de la méthode</h2></div>
-          <div className="rules">{allocationRules(rows, total).map((r) => <div key={r.text} className={r.ok ? "ok" : "warn"}><i>{r.ok ? "✓" : "!"}</i><span>{r.text}</span></div>)}</div>
         </div>
         <div className="panel">
           <div className="phd"><h2>Top Pick de la semaine</h2>{premium && <Link href="/explorer">Découvrir</Link>}</div>
@@ -130,29 +114,5 @@ async function DashPick() {
         {t.targetPrice && <small>Objectif {money(t.targetPrice, t.currency)}</small>}
       </span>
     </Link>
-  );
-}
-
-type CallRow = { id: string | number; symbol: string; name: string; entryPrice: number; targetPrice: number | null };
-
-/** Progression des calls en cours vers leur prix cible (les lignes détenues d'abord). */
-function Targets({ calls, prices, held }: { calls: CallRow[]; prices: Record<string, number>; held: Set<string> }) {
-  const seen = new Set<string>();
-  const list = [...calls].sort((a, b) => Number(held.has(b.symbol)) - Number(held.has(a.symbol)))
-    .filter((c) => c.targetPrice && c.targetPrice !== c.entryPrice && !seen.has(c.symbol) && seen.add(c.symbol)).slice(0, 5);
-  if (!list.length) return <p className="mute">Les calls en cours avec un prix cible s&apos;afficheront ici, avec leur chemin vers l&apos;objectif.</p>;
-  return (
-    <div className="prog">
-      {list.map((c) => {
-        const now = prices[c.symbol] ?? c.entryPrice;
-        const p = Math.max(0, Math.min(1, (now - c.entryPrice) / (c.targetPrice! - c.entryPrice)));
-        return (
-          <Link key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}`}>
-            <p><b>{c.name}</b>{held.has(c.symbol) && <em>en portefeuille</em>}<span className="mute">{Math.round(p * 100)} %</span></p>
-            <i style={{ ["--w" as string]: `${p * 100}%` }} />
-          </Link>
-        );
-      })}
-    </div>
   );
 }

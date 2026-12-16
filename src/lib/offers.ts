@@ -20,3 +20,6 @@ export const FREE = {
 export const OFFERS: Offer[] = [PREMIUM];
 
 export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+
+/** Année de « Notre #1 stock pick » affichée dans Découvrir. */
+export const PICK_YEAR = 2027;

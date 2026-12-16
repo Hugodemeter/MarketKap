@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, numeric, date, uuid, index, pgEnum } from "drizzle-orm/pg-core";
+import { integer, pgTable, text, timestamp, numeric, date, uuid, index, pgEnum } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -75,6 +75,8 @@ export const calls = pgTable(
     exitPrice: numeric("exit_price", { precision: 20, scale: 6, mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    /** Année pour laquelle ce call est « notre #1 stock pick » (un seul par année). */
+    pickYear: integer("pick_year"),
   },
   (t) => [index("calls_created_idx").on(t.createdAt)],
 );

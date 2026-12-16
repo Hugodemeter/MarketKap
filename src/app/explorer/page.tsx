@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { isPremium, requireMember } from "@/lib/billing";
 import { PremiumLock } from "@/components/PremiumLock";
+import { PickFeature } from "@/components/PickCard";
+import { hasYearPick, topPickOfWeek, yearPick } from "@/lib/toppick";
+import { PICK_YEAR } from "@/lib/offers";
 import { cache, Suspense } from "react";
 import { desc, eq, like, and } from "drizzle-orm";
 import { evaluate, screen, STRATEGY, type Pick } from "@/lib/strategy";
@@ -78,6 +81,8 @@ export default async function Explorer({ searchParams }: P) {
         </section>
       )}
 
+      <Suspense fallback={<section className="block picks"><p className="mute">Chargement de nos picks…</p></section>}><Picks premium={premium} /></Suspense>
+
       <Suspense fallback={<section className="block"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks premium={premium} /></Suspense>
 
       {lq.length > 0 && (
@@ -101,6 +106,22 @@ export default async function Explorer({ searchParams }: P) {
 
       <Suspense fallback={<section className="block"><div className="phd" id="univers"><h2>Toutes les entreprises analysées</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><Univers secteur={secteur} tout={tout} /></Suspense>
     </div>
+  );
+}
+
+/** En haut de Découvrir : notre #1 stock pick de l'année, puis le stock pick de la semaine. Floutés (sans données) pour les comptes gratuits. */
+async function Picks({ premium }: { premium: boolean }) {
+  const title = `Notre #1 stock pick for ${PICK_YEAR}`;
+  const [year, week, exists] = premium
+    ? await Promise.all([yearPick(), topPickOfWeek(), Promise.resolve(true)])
+    : [null, null, await hasYearPick()];
+  return (
+    <section className="block picks">
+      {premium && !year || !premium && !exists
+        ? <div className="pf big soon"><span className="pf-k">{title}</span><b>Dévoilé très bientôt.</b><p className="mute">Notre plus forte conviction pour {PICK_YEAR}, avec sa thèse complète et son objectif de cours.</p></div>
+        : <PickFeature big kicker={title} pick={year} locked={!premium} />}
+      <PickFeature kicker="Le stock pick de la semaine" pick={week} locked={!premium} />
+    </section>
   );
 }
 
@@ -132,10 +153,10 @@ async function TopPicks({ premium }: { premium: boolean }) {
       <section className="block">
       <div className="phd"><h2>Nos top picks</h2><Link href="/calls">Tous nos calls</Link></div>
       <div className="hscroll">
-        {!premium && <div className="tp tp-lock"><PremiumLock compact title="Top Pick de la semaine" text="Nos calls en direct, avec thèse et objectif." /></div>}
-        {selections.map(({ c, p }, i) => (
+        {!premium && <div className="tp tp-lock"><PremiumLock compact title="Nos calls en direct" text="Chaque call en cours, avec thèse et objectif." /></div>}
+        {selections.map(({ c, p }) => (
           <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
-            <span className="tp-tag">{i === 0 ? "Top Pick de la semaine" : now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
+            <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
             <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
             <p>{c.title}</p>
             <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.price / c.entryPrice - 1)}>{pct(p.price / c.entryPrice - 1)}</em><small> depuis le call</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>

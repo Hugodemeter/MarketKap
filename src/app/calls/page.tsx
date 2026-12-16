@@ -3,7 +3,8 @@ import { desc, like } from "drizzle-orm";
 import { isPremium, requireMember } from "@/lib/billing";
 import { PremiumLock } from "@/components/PremiumLock";
 import { isAdvisor } from "@/lib/roles";
-import { closeCall, deleteCall } from "@/lib/actions";
+import { closeCall, deleteCall, setYearPick } from "@/lib/actions";
+import { PICK_YEAR } from "@/lib/offers";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { money, pct, tone } from "@/lib/format";
@@ -62,7 +63,7 @@ export default async function CallsPage() {
               <div className="top">
                 <div>
                   <div className="row" style={{ alignItems: "center", gap: 8 }}>
-                    <span className={`pill${c.status === "open" ? " acc" : ""}`}>{c.status === "open" ? "En cours" : "Clôturé"}</span>
+                    <span className={`pill${c.status === "open" ? " acc" : ""}`}>{c.status === "open" ? "En cours" : "Clôturé"}</span>{c.pickYear && <span className="pill dark">#1 stock pick {c.pickYear}</span>}
                     <span className="mute sm">Publié le {date(c.createdAt)}{c.horizon ? ` · horizon ${c.horizon}` : ""}</span>
                   </div>
                   <h2 style={{ margin: "10px 0 2px" }}><Link href={`/actions/${encodeURIComponent(c.symbol)}`} style={{ textDecoration: "none" }}>{c.name}</Link> <span className="mute sm">{c.symbol}</span></h2>
@@ -82,6 +83,7 @@ export default async function CallsPage() {
               <div className="row" style={{ alignItems: "center" }}>
                 <Link className="btn ghost" href={`/actions/${encodeURIComponent(c.symbol)}`}>Voir l&apos;analyse</Link>
                 {advisor && c.status === "open" && <form action={closeCall.bind(null, c.id)}><button className="ghost">Clôturer au cours actuel</button></form>}
+                {advisor && c.status === "open" && <form action={setYearPick.bind(null, c.id, c.pickYear !== PICK_YEAR)}><button className="ghost">{c.pickYear === PICK_YEAR ? `Retirer le #1 ${PICK_YEAR}` : `En faire le #1 ${PICK_YEAR}`}</button></form>}
                 {advisor && <form action={deleteCall.bind(null, c.id)}><button className="x">Supprimer</button></form>}
               </div>
             </article>

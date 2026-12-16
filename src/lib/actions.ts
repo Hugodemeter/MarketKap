@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { findOffer } from "@/lib/billing";
+import { PICK_YEAR } from "@/lib/offers";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { createSession, destroySession, requireUser } from "./auth";
@@ -168,14 +169,27 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
   if (!q) return { error: `Cours de « ${p.data.symbol} » introuvable.` };
   if (typeof p.data.targetPrice === "number" && p.data.targetPrice <= q.price) return { error: `L'objectif doit être au-dessus du cours actuel (${q.price.toFixed(2)}).` };
   const db = await getDb();
+  if (fd.get("pickYear")) await db.update(schema.calls).set({ pickYear: null }).where(eq(schema.calls.pickYear, PICK_YEAR));
   await db.insert(schema.calls).values({
     authorId: user.id, symbol: p.data.symbol, name: q.name, title: p.data.title, thesis: p.data.thesis,
     entryPrice: q.price, currency: q.currency, targetPrice: p.data.targetPrice === "" || p.data.targetPrice == null ? null : p.data.targetPrice,
     horizon: p.data.horizon || null,
+    pickYear: fd.get("pickYear") ? PICK_YEAR : null,
   });
+  revalidatePath("/explorer");
   revalidatePath("/calls");
   revalidatePath("/tableau-de-bord");
   return { ok: true };
+}
+
+/** Désigne (ou retire) un call comme « Notre #1 stock pick » de l'année ; un seul à la fois. */
+export async function setYearPick(id: string, on: boolean) {
+  await requireAdvisor();
+  const db = await getDb();
+  if (on) await db.update(schema.calls).set({ pickYear: null }).where(eq(schema.calls.pickYear, PICK_YEAR));
+  await db.update(schema.calls).set({ pickYear: on ? PICK_YEAR : null }).where(eq(schema.calls.id, id));
+  revalidatePath("/calls");
+  revalidatePath("/explorer");
 }
 
 export async function closeCall(id: string) {

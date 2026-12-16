@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createCall, type FormState } from "@/lib/actions";
 import { SearchBox } from "./SearchBox";
+import { PICK_YEAR } from "@/lib/offers";
 
 /** Publication d'un call par le conseiller : action, thèse en une phrase, prix cible (méthode T.O.B.O.). */
 export function CallForm() {
@@ -20,6 +21,7 @@ export function CallForm() {
         <label>Prix cible<input name="targetPrice" id="call-target" type="number" min="0" step="any" required /></label>
         <label>Horizon<select name="horizon" id="call-horizon" defaultValue="12 mois"><option>6 mois</option><option>12 mois</option><option>18 mois</option><option>24 mois</option></select></label>
       </div>
+      <label className="row sm" style={{ alignItems: "center", gap: 8 }}><input type="checkbox" name="pickYear" value="1" style={{ width: "auto" }} />En faire notre #1 stock pick pour {PICK_YEAR}</label>
       <button className="acc" disabled={pending || !sym}>{pending ? "Publication…" : "Publier le call"}</button>
       {state?.error && <p className="err" role="alert">{state.error}</p>}
       {state?.ok && <p className="sm up" role="status">Call publié : vos clients le voient maintenant.</p>}

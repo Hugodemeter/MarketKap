@@ -807,3 +807,31 @@ main{padding-top:24px}
 .tpk-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px}
 .tpk-f em{font-style:normal;font-size:12.5px}
 .tpk-f small{color:var(--mute,#6b6b6b)}
+
+/* Découvrir : #1 stock pick de l'année et pick de la semaine */
+.picks{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+@media(max-width:860px){.picks{grid-template-columns:1fr}}
+.pf{position:relative;display:grid;gap:12px;align-content:start;border:1px solid var(--line);border-radius:20px;padding:22px;background:#fff;color:inherit;text-decoration:none;overflow:hidden}
+.pf.big{background:#161616;color:#fff;border-color:#161616}
+.pf.big .pf-h small,.pf.big .pf-n small,.pf.big blockquote{color:#b9bdb4}
+.pf.big .pf-k{background:#CEFD85;color:#161616}
+.pf-k{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#f1fbe3;color:#2f5306;border-radius:999px;padding:4px 10px}
+.pf-h{display:flex;align-items:center;gap:12px}
+.pf-h b{display:block;font-size:18px}.pf.big .pf-h b{font-size:24px}
+.pf-h small{color:var(--mute,#6b6b6b)}
+.pf p{margin:0;font-weight:600;font-size:15px;line-height:1.4}
+.pf blockquote{margin:0;font-size:13.5px;line-height:1.5;border-left:2px solid #CEFD85;padding-left:12px}
+.pf-n{display:flex;flex-wrap:wrap;gap:22px}
+.pf-n span{display:grid;gap:2px}.pf-n small{font-size:12px;color:var(--mute,#6b6b6b)}.pf-n b{font-size:18px}
+.pf-logo{width:44px;height:44px;border-radius:50%;background:#CEFD85;display:block}
+.pf.locked{min-height:230px}
+.pf-blur{display:grid;gap:12px;filter:blur(9px);user-select:none;pointer-events:none}
+.pf-over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px;background:rgba(255,255,255,.35)}
+.pf.big .pf-over{background:rgba(22,22,22,.35)}
+.pf-over b{font-size:18px}
+.pill-btn.lime{background:#CEFD85;color:#161616;border-color:#CEFD85}
+.pf.soon b{font-size:22px}.pf.soon p{font-weight:400}
+.pill.dark{background:#161616;color:#CEFD85}
+.dc-three.two,.dash3.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dc-three.two .dc-hold{grid-column:auto}
+@media(max-width:760px){.dc-three.two,.dash3.two{grid-template-columns:minmax(0,1fr)}}
