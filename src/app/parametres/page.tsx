@@ -1,4 +1,5 @@
 import { requireUser, getUser } from "@/lib/auth";
+import { billingEnabled, findOffer } from "@/lib/billing";
 import { logout } from "@/lib/actions";
 import { isAdvisor } from "@/lib/roles";
 import { market } from "@/lib/market";
@@ -9,6 +10,8 @@ export const metadata = { title: "Paramètres" };
 export default async function Settings() {
   await requireUser();
   const user = (await getUser())!;
+  const offer = findOffer(user.plan);
+  const subLabel = !billingEnabled() ? "Actif" : ({ active: "Actif", trialing: "Essai", past_due: "Paiement en retard", canceled: "Résilié" } as Record<string, string>)[user.subStatus ?? ""] ?? "Inactif";
   const parts = user.name.trim().split(/\s+/);
   const initials = ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toUpperCase();
   return (
@@ -34,10 +37,15 @@ export default async function Settings() {
         <section className="panel">
           <h2>Abonnement</h2>
           <div className="set-plan">
-            <div><span className="mute sm">Formule actuelle</span><b>Accès de lancement</b></div>
-            <span className="lc-pill" style={{ background: "#f1fbe3", color: "#2f5306" }}>Actif</span>
+            <div><span className="mute sm">Formule actuelle</span><b>{offer ? `${offer.name} · ${user.planPeriod ?? ""}` : billingEnabled() ? "Aucune" : "Accès de lancement"}</b></div>
+            {(offer || !billingEnabled()) && <span className="lc-pill" style={{ background: "#f1fbe3", color: "#2f5306" }}>{subLabel}</span>}
           </div>
-          <p className="mute sm">Le paiement en ligne et la gestion de l&apos;abonnement (changement de formule, factures, résiliation) arrivent avec l&apos;ouverture des inscriptions payantes.</p>
+          {user.currentPeriodEnd && offer && <p className="mute sm">Prochain renouvellement le {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}
+          <div className="sub-act">
+            {user.stripeCustomerId && <a className="pill-btn" href="/abonnement/portail">Gérer mon abonnement</a>}
+            {!offer && billingEnabled() && <a className="pill-btn dark" href="/abonnement">Choisir une formule</a>}
+          </div>
+          {!billingEnabled() && <p className="mute sm">Le paiement en ligne s&apos;ouvre dès que Stripe est configuré.</p>}
           {market.id === "catalog" && <p className="mute sm">Version de test : 6 000 vraies actions avec cours publics gratuits. Données complètes dès l&apos;ajout de la source de données EODHD.</p>}
         </section>
 

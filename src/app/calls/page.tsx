@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc, like } from "drizzle-orm";
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/billing";
 import { isAdvisor } from "@/lib/roles";
 import { closeCall, deleteCall } from "@/lib/actions";
 import { getDb, schema } from "@/db";
@@ -12,7 +12,7 @@ import { Kpi } from "@/components/Viz";
 export const metadata = { title: "Calls" };
 
 export default async function CallsPage() {
-  const user = await requireUser();
+  const user = await requireMember();
   const advisor = isAdvisor(user);
   const db = await getDb();
   const calls = await db.select().from(schema.calls).where(like(schema.calls.symbol, "%.%")).orderBy(desc(schema.calls.createdAt));

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, desc, eq } from "drizzle-orm";
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/billing";
 import { deletePosition, deleteTransaction } from "@/lib/actions";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
@@ -17,7 +17,7 @@ export const metadata = { title: "Portefeuille" };
 
 export default async function PortfolioPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const all = await db.select().from(schema.portfolios).where(eq(schema.portfolios.userId, user.id)).orderBy(asc(schema.portfolios.createdAt));
   const P = all.find((p) => p.id === id);

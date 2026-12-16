@@ -15,6 +15,13 @@
       "when": 1797417622006,
       "tag": "0001_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797461960203,
+      "tag": "0002_abonnements",
+      "breakpoints": true
     }
   ]
 }

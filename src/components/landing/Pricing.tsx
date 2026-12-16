@@ -6,7 +6,8 @@ import { OFFERS } from "@/lib/offers";
 const eur = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(0)} €`;
 
 /** Les trois formules, avec bascule mensuel / annuel (l'annuel offre 2 mois). */
-export function Pricing() {
+/** `to` : « inscription » depuis l'accueil, « paiement » depuis l'app (compte déjà créé). */
+export function Pricing({ to = "inscription", current }: { to?: "inscription" | "paiement"; current?: string | null }) {
   const [yearly, setYearly] = useState(true);
   return (
     <>
@@ -22,8 +23,8 @@ export function Pricing() {
             <p className="lh-d">{o.desc}</p>
             <div className="lh-price">{eur(yearly ? Math.round(o.yearly / 12) : o.monthly)}<small> / mois</small></div>
             <div className="lh-yr">{yearly ? `${o.yearly} € par an, ou ${o.monthly} € au mois` : `ou ${o.yearly} € par an, soit 2 mois offerts`}</div>
-            <Link className={`lh-btn ${o.popular ? "lime" : o.id === "cercle" ? "dark" : "ghost"}`} href={`/inscription?offre=${o.id}&periode=${yearly ? "annuel" : "mensuel"}`}>
-              {o.id === "cercle" ? "Rejoindre le Cercle" : `Choisir ${o.name}`}
+            <Link className={`lh-btn ${o.popular ? "lime" : o.id === "cercle" ? "dark" : "ghost"}`} href={`${to === "paiement" ? "/abonnement/paiement" : "/inscription"}?offre=${o.id}&periode=${yearly ? "annuel" : "mensuel"}`}>
+              {current === o.id ? "Ta formule actuelle" : o.id === "cercle" ? "Rejoindre le Cercle" : `Choisir ${o.name}`}
             </Link>
             {o.includes && <div className="lh-inc">{o.includes}</div>}
             <ul>

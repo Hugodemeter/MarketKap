@@ -772,3 +772,14 @@ main{padding-top:24px}
   .lh-pc .art{height:190px}.lh-end{padding:44px 22px;border-radius:26px;margin-top:56px}
   .pcta .ghost{display:none}
 }
+
+/* ===== Abonnement ===== */
+.sub-page{max-width:1100px}
+.sub-hd h1{font-size:34px;letter-spacing:-.03em;margin:0 0 6px}.sub-hd h1 em{font-size:1.1em}
+.sub-hd p{margin:0 0 16px}.sub-act{display:flex;gap:10px;flex-wrap:wrap}
+.sub-msg{background:#f1fbe3;color:#2f5306;border-radius:12px;padding:10px 14px;font-size:14px}.sub-msg.err{background:#fdecec;color:#a12}
+.sub-pr{padding:28px 24px;margin-top:10px}.sub-pr .lh-toggle{margin-top:0}
+.sub-foot{margin-top:16px;text-align:center}
+.sub-done{max-width:520px;margin:40px auto;text-align:center;padding:40px 28px}.sub-done h1{font-size:28px;margin:12px 0 8px}
+.sub-ok{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:99px;background:#CEFD85;font-size:26px;font-weight:800}
+.auth-plan{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f1fbe3;border-radius:12px;padding:10px 14px;font-size:14px}

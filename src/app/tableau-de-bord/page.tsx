@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { and, desc, eq, inArray, isNotNull, like } from "drizzle-orm";
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { allocationRules } from "@/lib/rules";
@@ -17,7 +17,7 @@ import { Logo } from "@/components/Logo";
 export const metadata = { title: "Tableau de bord" };
 
 export default async function Dashboard() {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const pfs = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(eq(schema.portfolios.userId, user.id));
   const txs = pfs.length ? await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, pfs.map((p) => p.id))) : [];

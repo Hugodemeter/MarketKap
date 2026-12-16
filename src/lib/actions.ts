@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { asPeriod, billingEnabled, findOffer } from "@/lib/billing";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { createSession, destroySession, requireUser } from "./auth";
@@ -33,7 +34,10 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
     .returning({ id: schema.users.id });
   await db.insert(schema.portfolios).values({ userId: u.id, name: "Mon portefeuille" });
   await createSession(u.id);
-  redirect("/tableau-de-bord");
+  // Formule choisie sur l'accueil : direction le paiement ; sinon le choix de formule (si le paiement est actif).
+  const offre = String(fd.get("offre") ?? "");
+  if (findOffer(offre)) redirect(`/abonnement/paiement?offre=${offre}&periode=${asPeriod(fd.get("periode"))}`);
+  redirect(billingEnabled() ? "/abonnement" : "/tableau-de-bord");
 }
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {

@@ -6,6 +6,13 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // Abonnement (Stripe) : formule, période, statut et fin de la période payée.
+  plan: text("plan"),
+  planPeriod: text("plan_period"),
+  subStatus: text("sub_status"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
 });
 
 export const sessions = pgTable("sessions", {

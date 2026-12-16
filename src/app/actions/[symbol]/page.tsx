@@ -5,7 +5,7 @@ import { cagr, finCharts, ratios } from "@/lib/analysis";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
-import { getUser } from "@/lib/auth";
+import { requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
 import { FinGrid } from "@/components/FinGrid";
@@ -32,7 +32,7 @@ export default async function StockPage({ params, searchParams }: P) {
     market.profile(symbol).catch(() => null),
     market.quotes([symbol]).catch(() => []),
     market.financials(symbol).catch(() => []),
-    getUser(),
+    requireMember(),
   ]);
   if (!profile || !quote) notFound();
   const cur = profile.currency;

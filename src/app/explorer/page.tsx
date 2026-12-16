@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireMember } from "@/lib/billing";
 import { cache, Suspense } from "react";
 import { desc, eq, like, and } from "drizzle-orm";
 import { evaluate, screen, STRATEGY, type Pick } from "@/lib/strategy";
@@ -47,6 +48,7 @@ function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
 }
 
 export default async function Explorer({ searchParams }: P) {
+  await requireMember();
   const { secteur, tout, theme } = await searchParams;
   const universe = [...new Set([...POPULAR, ...THEMES.flatMap((t) => t.symbols)])];
   const [idx, lq] = await Promise.all([
