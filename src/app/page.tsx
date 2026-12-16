@@ -9,9 +9,6 @@ import { TileLogo } from "@/components/landing/TileLogo";
 
 export const metadata = { title: "MarketKap · Trouve les pépites avant tout le monde" };
 
-/** Logos blancs sur fond transparent : pastille sombre pour qu'ils restent visibles. */
-const DARK_LOGOS = new Set(["AXON", "APP"]);
-
 const FEATURES: [string, string, string][] = [
   ["◎", "Pépites du moment", "Les mid-caps qui passent nos filtres : croissance > 15 %, marges en hausse, cash-flow positif."],
   ["▤", "Fiches entreprises", "Chiffres clés, comptes annuels et trimestriels, graphiques et actualités de 6 000 sociétés."],
@@ -63,7 +60,7 @@ async function Receipts() {
             {[...row, ...row].map((t, j) => (
               <div className="lh-tile" key={j} aria-hidden={j >= row.length}>
                 <span>{t.code}</span>
-                <TileLogo src={t.logo} label={t.code} dark={DARK_LOGOS.has(t.code)} />
+                <TileLogo src={t.logo} label={t.code} />
                 <b className={t.perf < 0 ? "dn" : ""}>{pct(t.perf)}</b>
               </div>
             ))}
