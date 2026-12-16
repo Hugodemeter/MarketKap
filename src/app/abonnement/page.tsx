@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { billingEnabled, subscribed } from "@/lib/billing";
 import { PREMIUM, euro } from "@/lib/offers";
+import { isAdvisor } from "@/lib/roles";
 import { Pricing } from "@/components/landing/Pricing";
 
 export const metadata = { title: "Premium" };
@@ -25,7 +26,8 @@ export default async function Abonnement({ searchParams }: P) {
       </header>
       {q.annule && <p className="sub-msg">Paiement annulé : aucun montant n&apos;a été prélevé.</p>}
       {q.erreur && <p className="sub-msg err">Le paiement n&apos;a pas pu démarrer. Réessaie dans un instant.</p>}
-      {(q.indispo || !billingEnabled()) && !paid && <p className="sub-msg">Le paiement en ligne ouvre très bientôt.</p>}
+      {q.indispo && !paid && <p className="sub-msg err" role="alert">Le paiement n&apos;est pas encore activé sur MarketKap : aucun montant n&apos;a été prélevé. Réessaie un peu plus tard.{isAdvisor(user) && <><br /><b>Conseiller :</b> ajoute STRIPE_SECRET_KEY dans Vercel (Settings, Environment Variables) puis redéploie.</>}</p>}
+      {!q.indispo && !billingEnabled() && !paid && <p className="sub-msg">Le paiement en ligne ouvre très bientôt.</p>}
       {!paid && <div className="lh-pr sub-pr"><Pricing to="paiement" current={user.plan} /></div>}
       <p className="sm mute sub-foot">Paiement sécurisé par Stripe. Résiliable à tout moment depuis tes paramètres.</p>
     </div>
