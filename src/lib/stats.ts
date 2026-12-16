@@ -22,11 +22,12 @@ export async function portfolioStats(txs: Transaction[]) {
     Promise.all(currencies.map(async (c) => [c, await market.fx(c, base).catch(() => NaN)] as const)),
     Promise.all(open.map((p) => market.profile(p.symbol).catch(() => null))),
     Promise.all(open.map((p) => market.financials(p.symbol).catch(() => []))),
-    Promise.all(symbols.map((s) => market.history(s, 1).catch(() => [] as Bar[]))),
+    Promise.all(symbols.map((s) => market.history(s, 10).catch(() => [] as Bar[]))),
   ]);
   const fx = Object.fromEntries(fxList);
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
   const histOf = Object.fromEntries(symbols.map((s, i) => [s, hists[i]]));
+  const yearAgo = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
 
   const rows: Row[] = open.map((p, i) => {
     const q = qOf[p.symbol], rate = fx[p.currency] ?? NaN;
@@ -35,7 +36,7 @@ export async function portfolioStats(txs: Transaction[]) {
     const f = fins[i].at(-1);
     const dps = f ? f.dividendsPaid / f.sharesOut : 0;
     const h = histOf[p.symbol] ?? [];
-    const spark = h.filter((_, k) => k % 5 === 0 || k === h.length - 1).slice(-52).map((b) => b.close);
+    const spark = h.filter((b) => b.time >= yearAgo).filter((_, k) => k % 5 === 0 || k === h.length - 1).slice(-52).map((b) => b.close);
     return {
       ...p, name: q?.name ?? p.symbol, sector: profiles[i]?.sector || "Autre", price, value, cost, gain: value - cost,
       gainPct: price / p.avgCost - 1, day: q && isFinite(q.changePct) ? q.changePct : 0, dividends: p.quantity * dps * rate, spark, logo: profiles[i]?.logo ?? market.logo(p.symbol),
@@ -53,7 +54,7 @@ export async function portfolioStats(txs: Transaction[]) {
   const sectors = [...bySector].sort((a, b) => b[1] - a[1]);
 
   // Historique sur un an : quantités détenues à chaque date × cours de clôture (taux de change actuel).
-  const dates = [...new Set(hists.flat().map((b) => b.time))].sort();
+  const dates = [...new Set(hists.flat().map((b) => b.time).filter((t) => t >= yearAgo))].sort();
   const points = dates.map((d) => ({ time: d, value: 0, invested: 0 }));
   symbols.forEach((s, k) => {
     const closes = new Map(hists[k].map((b) => [b.time, b.close]));
@@ -72,7 +73,24 @@ export async function portfolioStats(txs: Transaction[]) {
   const series = firstHeld < 0 ? [] : points.slice(firstHeld);
   const monthAgo = series.length > 22 ? series[series.length - 22].value : null;
 
+  // Valeur des positions actuelles dans le passé (quantités d'aujourd'hui × cours de chaque jour), jusqu'à 10 ans.
+  const allDates = [...new Set(rows.flatMap((r) => (histOf[r.symbol] ?? []).map((b) => b.time)))].sort();
+  const holdings = allDates.map((t) => ({ time: t, value: 0 }));
+  for (const r of rows) {
+    const h = histOf[r.symbol] ?? [], rate = fx[r.currency] ?? 1;
+    const m = new Map(h.map((b) => [b.time, b.close]));
+    let last = h.length ? NaN : r.price;
+    holdings.forEach((pt) => { last = m.get(pt.time) ?? last; if (Number.isFinite(last)) pt.value += r.quantity * last * rate; });
+  }
+  // Ne garde que les dates où toutes les lignes ont déjà un cours (évite une marche à l'introduction en Bourse d'une ligne).
+  const starts = rows.map((r) => histOf[r.symbol]?.[0]?.time).filter(Boolean) as string[];
+  const from = starts.length ? starts.sort().at(-1)! : "";
+  const hold = holdings.filter((pt) => pt.time >= from);
+  const today = new Date().toISOString().slice(0, 10);
+  if (total) { if (hold.at(-1)?.time === today) hold[hold.length - 1].value = total; else hold.push({ time: today, value: total }); }
+
   return {
+    holdings: hold,
     base, rows, total, cost, day, divs, realized, sectors, series, positions, currencies,
     month: monthAgo ? total / monthAgo - 1 : null,
   };

@@ -6,9 +6,22 @@ import { getDb, schema } from "@/db";
 import { compact, money, pct, tone } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
 import { Logo } from "@/components/Logo";
+import { Trending } from "@/components/Trending";
+import { indexQuotes, lightQuotes, type LightQuote } from "@/lib/market/catalog";
+import { POPULAR, THEMES } from "@/lib/discover";
 
-export const metadata = { title: "Explorer" };
-type P = { searchParams: Promise<{ secteur?: string; tout?: string }> };
+function QCard({ q }: { q: LightQuote }) {
+  return (
+    <Link href={`/actions/${encodeURIComponent(q.symbol)}`} className="qcard">
+      <Logo symbol={q.symbol} name={q.name} src={q.logo} size={40} />
+      <span className="q-n"><b>{q.name}</b><small>{q.symbol.split(".")[0]}</small></span>
+      <span className="q-p"><b>{money(q.price, q.currency)}</b><small className={tone(q.changePct)}>{q.changePct >= 0 ? "▲" : "▼"} {pct(Math.abs(q.changePct), 2, false)}</small></span>
+    </Link>
+  );
+}
+
+export const metadata = { title: "Découvrir" };
+type P = { searchParams: Promise<{ secteur?: string; tout?: string; theme?: string }> };
 
 const WEEK = 7 * 86400e3;
 
@@ -17,7 +30,6 @@ function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
     <Link href={`/actions/${encodeURIComponent(p.symbol)}`} className="panel pick">
       <div className="phd" style={{ margin: 0, alignItems: "center" }}>
         <span className="withlogo"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={42} /><span><h3>{p.name}</h3><span className="mute sm">{p.symbol} · {p.sector}</span></span></span>
-        <span className={`score${p.score >= 70 ? " s-hi" : ""}`} title="Score de la méthode, sur 100">{p.score}</span>
       </div>
       {badge}
       <div className="ratios" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
@@ -34,12 +46,17 @@ function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
 }
 
 export default async function Explorer({ searchParams }: P) {
-  const { secteur, tout } = await searchParams;
+  const { secteur, tout, theme } = await searchParams;
   const db = await getDb();
-  const [all, calls] = await Promise.all([
+  const universe = [...new Set([...POPULAR, ...THEMES.flatMap((t) => t.symbols)])];
+  const [all, calls, idx, lq] = await Promise.all([
     screen().catch(() => [] as Pick[]),
     db.select().from(schema.calls).where(eq(schema.calls.status, "open")).orderBy(desc(schema.calls.createdAt)),
+    indexQuotes().catch(() => []),
+    lightQuotes(universe).catch(() => [] as LightQuote[]),
   ]);
+  const lOf = new Map(lq.map((q) => [q.symbol, q]));
+  const th = THEMES.find((t) => t.key === theme);
 
   // Nos sélections : les calls de la semaine ; à défaut, les derniers calls en cours.
   const now = Date.now();
@@ -62,34 +79,70 @@ export default async function Explorer({ searchParams }: P) {
   const qs = (o: Record<string, string | undefined>) => "?" + new URLSearchParams(Object.entries({ secteur, tout, ...o }).filter(([, v]) => v != null && v !== "") as [string, string][]).toString();
 
   return (
-    <div className="wrap">
-      <div className="pagehd">
-        <div><h1>Explorer</h1><p className="mute">Nos sélections de la semaine, puis toutes les entreprises intéressantes selon la {STRATEGY.name}.</p></div>
-        <SearchBox id="search-explorer" placeholder="Chercher n'importe quelle action" />
+    <div className="wrap disc">
+      {idx.length > 0 && (
+        <div className="idx" aria-label="Indices">
+          {idx.map((i) => <span key={i.name}><b>{i.name}</b> {i.price.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} <em className={tone(i.changePct)}>{pct(i.changePct, 2)}</em></span>)}
+        </div>
+      )}
+      <div className="disc-hd">
+        <h1>Découvrir</h1>
+        <SearchBox id="search-explorer" placeholder="Rechercher parmi 6 000 actions" />
       </div>
 
-      <section className="block">
-        <div className="phd"><h2>Nos sélections de la semaine</h2><Link href="/calls">Tous nos calls</Link></div>
-        {selections.length ? (
-          <div className="cards">
-            {selections.map(({ c, p }) => (
-              <PickCard key={c.id} p={p} badge={
-                <div className="sel">
-                  <span className="tag acc">{now - c.createdAt.getTime() < WEEK ? "Nouveau cette semaine" : "Call en cours"}</span>
-                  <p>{c.title}</p>
-                  {c.targetPrice && <span className="mute sm">Objectif {money(c.targetPrice, c.currency)} · entrée {money(c.entryPrice, c.currency)}</span>}
-                </div>
-              } />
-            ))}
-          </div>
-        ) : <p className="panel mute">Pas encore de sélection publiée cette semaine. Elles apparaîtront ici dès le prochain call.</p>}
-      </section>
+      {th && (
+        <section className="block">
+          <div className="phd"><h2>Thème : {th.name}</h2><Link href="/explorer">Fermer</Link></div>
+          <div className="qgrid">{th.symbols.map((s) => lOf.get(s)).filter((q): q is LightQuote => !!q).map((q) => <QCard key={q.symbol} q={q} />)}</div>
+        </section>
+      )}
 
       <section className="block">
-        <div className="phd"><h2>Les autres actions intéressantes</h2><span className="mute sm">{interesting.length} entreprise{interesting.length > 1 ? "s" : ""} sur {all.length} analysées</span></div>
-        <nav className="seg" aria-label="Secteur" style={{ marginBottom: 20 }}>
-          <Link href={qs({ secteur: "" })} aria-current={!secteur ? "page" : undefined}>Tous les secteurs</Link>
-          {sectors.map((s) => <Link key={s} href={qs({ secteur: s })} aria-current={secteur === s ? "page" : undefined}>{s}</Link>)}
+        <div className="phd"><h2>Nos top picks</h2><Link href="/calls">Tous nos calls</Link></div>
+        <div className="hscroll">
+          {selections.map(({ c, p }) => (
+            <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
+              <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
+              <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
+              <p>{c.title}</p>
+              <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.price / c.entryPrice - 1)}>{pct(p.price / c.entryPrice - 1)}</em><small> depuis le call</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>
+            </Link>
+          ))}
+          {rest.filter((p) => (p.metrics.growth ?? 0) > 0.15).slice(0, 8).map((p) => (
+            <Link key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
+              <span className="tp-tag soft">Pépite de la méthode</span>
+              <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
+              <p>CA {pct(p.metrics.growth, 0)} par an sur 3 ans{p.metrics.marginDelta != null && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}</p>
+              <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.changePct)}>{pct(p.changePct, 2)}</em></span><small>{compact(p.marketCap, p.currency)}</small></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {lq.length > 0 && (
+        <section className="block">
+          <div className="phd"><h2>Tendances du jour</h2></div>
+          <Trending items={lq} />
+        </section>
+      )}
+
+      <section className="block">
+        <div className="phd"><h2>Thèmes d&apos;investissement</h2></div>
+        <nav className="chips">{THEMES.map((t) => <Link key={t.key} href={`/explorer?theme=${t.key}`} aria-current={theme === t.key ? "page" : undefined}>{t.name}</Link>)}</nav>
+      </section>
+
+      {lq.length > 0 && (
+        <section className="block">
+          <div className="phd"><h2>Les plus suivies</h2></div>
+          <div className="qgrid">{POPULAR.map((s) => lOf.get(s)).filter((q): q is LightQuote => !!q).map((q) => <QCard key={q.symbol} q={q} />)}</div>
+        </section>
+      )}
+
+      <section className="block">
+        <div className="phd" id="univers"><h2>Toutes les entreprises analysées</h2><span className="mute sm">{interesting.length} entreprise{interesting.length > 1 ? "s" : ""} sur {all.length} analysées</span></div>
+        <nav className="chips" aria-label="Secteur" style={{ marginBottom: 20 }}>
+          <Link href={qs({ secteur: "" }) + "#univers"} aria-current={!secteur ? "page" : undefined}>Tous les secteurs</Link>
+          {sectors.map((s) => <Link key={s} href={qs({ secteur: s }) + "#univers"} aria-current={secteur === s ? "page" : undefined}>{s}</Link>)}
         </nav>
         {interesting.length ? <div className="cards">{interesting.map((p) => <PickCard key={p.symbol} p={p} />)}</div>
           : <p className="panel mute">Aucune entreprise de ce secteur ne ressort de la méthode aujourd&apos;hui.</p>}

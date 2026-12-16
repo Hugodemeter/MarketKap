@@ -196,3 +196,36 @@ export const catalogProvider: MarketProvider = {
     return isFinite(v) && v > 0 ? v : demoProvider.fx(from, to);
   },
 };
+
+export type LightQuote = { symbol: string; name: string; price: number; changePct: number; currency: string; logo?: string };
+
+/** Cours et variation du jour, sans comptes (léger) : pour les listes de découverte. */
+export async function lightQuotes(symbols: string[]): Promise<LightQuote[]> {
+  const out = await Promise.all(symbols.map(async (s): Promise<LightQuote | null> => {
+    if (isDemo(s)) {
+      const [q] = await demoProvider.quotes([s]).catch(() => []);
+      return q ? { symbol: s, name: q.name, price: q.price, changePct: q.changePct, currency: q.currency } : null;
+    }
+    const r = BY_SYM.get(s);
+    const c = await chart(s, "5d", "1d", 300);
+    const price = Number(c?.meta.regularMarketPrice) / (c?.divisor ?? 1), prev = Number(c?.meta.chartPreviousClose) / (c?.divisor ?? 1);
+    if (!r || !Number.isFinite(price)) return null;
+    return { symbol: s, name: r[1], price, changePct: prev ? price / prev - 1 : 0, currency: r[3], logo: catalogProvider.logo(s) };
+  }));
+  return out.filter((x): x is LightQuote => !!x);
+}
+
+const INDICES: [string, string][] = [["^FCHI", "CAC 40"], ["^STOXX50E", "Euro Stoxx 50"], ["^GDAXI", "DAX"], ["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["BTC-EUR", "Bitcoin"]];
+
+/** Grands indices (cours public Yahoo). */
+export async function indexQuotes() {
+  const r = await Promise.all(INDICES.map(async ([y, name]) => {
+    try {
+      const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=5d&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MarketKap/1.0)" }, next: { revalidate: 300 }, signal: AbortSignal.timeout(5000) });
+      const m = (await res.json())?.chart?.result?.[0]?.meta;
+      const p = Number(m?.regularMarketPrice), prev = Number(m?.chartPreviousClose);
+      return Number.isFinite(p) ? { name, price: p, changePct: prev ? p / prev - 1 : 0 } : null;
+    } catch { return null; }
+  }));
+  return r.filter((x): x is { name: string; price: number; changePct: number } => !!x);
+}

@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 const LINKS: [string, string, string, boolean, string][] = [
   ["/tableau-de-bord", "Tableau de bord", "home", true, "Accueil"],
   ["/portefeuilles", "Portefeuilles", "wallet", true, "Portefeuille"],
-  ["/explorer", "Explorer", "compass", false, "Explorer"],
+  ["/explorer", "Découvrir", "compass", false, "Découvrir"],
   ["/calls", "Calls", "megaphone", true, "Calls"],
 ];
 

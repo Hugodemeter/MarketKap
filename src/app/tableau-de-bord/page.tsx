@@ -6,11 +6,12 @@ import { portfolioStats } from "@/lib/stats";
 import { allocationRules } from "@/lib/rules";
 import { screen } from "@/lib/strategy";
 import { market } from "@/lib/market";
-import { compact, money, pct, tone } from "@/lib/format";
-import { ValueChart } from "@/components/ValueChart";
-import { Donut, MiniBars, PALETTE, Spark } from "@/components/Viz";
+import { compact, money, num, pct, tone } from "@/lib/format";
+import { PortfolioHero } from "@/components/PortfolioHero";
+import { Donut, PALETTE } from "@/components/Viz";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
+import { Icon } from "@/components/Icon";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -27,69 +28,57 @@ export default async function Dashboard() {
   const callQuotes = await market.quotes([...new Set(calls.map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(callQuotes.map((q) => [q.symbol, q]));
   const { base, rows, total, cost } = s;
-  const monthly = s.series.filter((_, i) => i % 21 === 0 || i === s.series.length - 1).slice(-8).map((p) => p.value);
-  const first = user.name.split(" ")[0];
 
-  const gain = total - cost, gainPct = cost ? total / cost - 1 : null, dayPct = total ? s.day / (total - s.day) : null;
-  const w = (v: number | null, scale: number) => ({ "--w": `${Math.min(100, Math.max(6, Math.abs(v ?? 0) * scale))}%` }) as React.CSSProperties;
+  const gain = total - cost, dayPct = total ? s.day / (total - s.day) : null;
   return (
     <div className="wrap">
-      <div className="dashtop">
-        <section className="dhero" aria-label="Synthèse du patrimoine">
-          <div>
-            <span className="eyebrow">Bonjour {first} · Méthode Scale Investor</span>
-            <h1>Votre patrimoine investi</h1>
-            <div className="hv">{money(total, base, 0)}</div>
-            <div className="hs">{s.month != null ? <><b className={tone(s.month)}>{pct(s.month)}</b> sur un mois · </> : null}{rows.length} ligne{rows.length > 1 ? "s" : ""} en portefeuille</div>
-            <div className="cta">
-              {pfs.length ? <AddStockDialog portfolios={pfs} /> : <Link className="btn acc" href="/portefeuilles">+ Créer un portefeuille</Link>}
-              <Link className="btn light" href="/explorer">Explorer les pépites</Link>
-            </div>
-          </div>
-          <div className="strip">
-            <div><b className={tone(gain)}>{money(gain, base, 0)}</b><span>Plus-value latente {gainPct != null && <em className={tone(gainPct)}>{pct(gainPct)}</em>}</span><i style={w(gainPct, 200)} /></div>
-            <div><b>{money(s.day, base, 0)}</b><span>Aujourd&apos;hui {dayPct != null && <em className={tone(dayPct)}>{pct(dayPct, 2)}</em>}</span><i style={w(dayPct, 2000)} /></div>
-            <div><b>{money(s.divs, base, 0)}</b><span>Dividendes / an</span><i style={w(total ? s.divs / total : 0, 1500)} /></div>
-            <div><b>{money(s.realized, base, 0)}</b><span>Plus-values réalisées</span><i style={w(cost ? s.realized / cost : 0, 200)} /></div>
-          </div>
-        </section>
-        <div className="side2">
-          <div className="panel">
-            <div className="phd"><h2>Évolution sur un an</h2><MiniBars values={monthly} hi /></div>
-            <ValueChart points={s.series} currency={base} />
-          </div>
-          <div className="panel">
-            <div className="phd"><h2>Derniers calls</h2><Link href="/calls">Tous les calls</Link></div>
-            <div className="list">
-              {calls.map((c) => {
-                const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
-                const perf = now / c.entryPrice - 1;
-                return (
-                  <Link className="li" key={c.id} href="/calls">
-                    <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.title}</small></span></span>
-                    <span />
-                    <span className="r"><b className={tone(perf)}>{pct(perf)}</b><small>{c.status === "open" ? "en cours" : "clôturé"}</small></span>
+      <PortfolioHero points={s.holdings} total={total} currency={base} day={s.day} dayPct={dayPct}
+        actions={<>
+          {pfs.length ? <AddStockDialog portfolios={pfs} className="tile acc"><Icon name="plus" /><span>Ajouter</span></AddStockDialog> : <Link className="tile acc" href="/portefeuilles"><Icon name="plus" /><span>Portefeuille</span></Link>}
+          <Link className="tile" href="/explorer"><Icon name="search" /><span>Rechercher</span></Link>
+          <Link className="tile" href="/explorer"><Icon name="compass" /><span>Découvrir</span></Link>
+          <Link className="tile" href="/calls"><Icon name="megaphone" /><span>Nos calls</span></Link>
+        </>} />
+
+      <section className="hold" aria-label="Mes actions">
+        <div className="hold-hd"><h2>Mes actions</h2>{pfs[0] && <Link href={`/portefeuilles/${pfs[0].id}`}>Gérer</Link>}</div>
+        {rows.length ? (
+          <>
+            <ul>
+              {rows.map((r) => (
+                <li key={r.symbol}>
+                  <Link href={`/actions/${encodeURIComponent(r.symbol)}`}>
+                    <Logo symbol={r.symbol} name={r.name} src={r.logo} />
+                    <span className="h-n"><b>{r.name}</b><small>{num(r.quantity, r.quantity % 1 ? 2 : 0)} action{r.quantity > 1 ? "s" : ""} · {money(r.price, r.currency)}</small></span>
+                    <span className="h-v"><b>{money(r.value, base)}</b><small className={tone(r.gain)}>{r.gain >= 0 ? "+" : "−"}{money(Math.abs(r.gain), base)} ({pct(r.cost ? r.value / r.cost - 1 : null)})</small></span>
                   </Link>
-                );
-              })}
-              {!calls.length && <p className="mute">Aucun call publié pour le moment.</p>}
+                </li>
+              ))}
+            </ul>
+            <div className="hold-tot">
+              <span>P&amp;L total{s.realized ? <small> dont {money(s.realized, base)} réalisés</small> : null}</span>
+              <b className={tone(gain + s.realized)}>{gain + s.realized >= 0 ? "+" : "−"}{money(Math.abs(gain + s.realized), base)} <small>({pct(cost ? (gain + s.realized) / cost : null)})</small></b>
             </div>
-          </div>
-        </div>
-      </div>
+          </>
+        ) : <p className="mute">Aucune action pour l&apos;instant. Ajoutez votre premier achat avec le bouton ci-dessus.</p>}
+      </section>
 
       <div className="dash3">
         <div className="panel">
-          <div className="phd"><h2>Mes positions</h2>{pfs[0] && <Link href={`/portefeuilles/${pfs[0].id}`}>Gérer</Link>}</div>
+          <div className="phd"><h2>Derniers calls</h2><Link href="/calls">Tous les calls</Link></div>
           <div className="list">
-            {rows.slice(0, 6).map((r) => (
-              <Link className="li" key={r.symbol} href={`/actions/${encodeURIComponent(r.symbol)}`}>
-                <span className="withlogo"><Logo symbol={r.symbol} name={r.name} src={r.logo} /><span><b>{r.symbol}</b><small>{r.name}</small></span></span>
-                <Spark values={r.spark} color={r.gainPct >= 0 ? "var(--up)" : "var(--dn)"} />
-                <span className="r"><b>{money(r.value, base, 0)}</b><small className={tone(r.gainPct)}>{pct(r.gainPct)}</small></span>
-              </Link>
-            ))}
-            {!rows.length && <p className="mute">Aucune position. Ajoutez votre premier achat.</p>}
+            {calls.map((c) => {
+              const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
+              const perf = now / c.entryPrice - 1;
+              return (
+                <Link className="li" key={c.id} href="/calls">
+                  <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.title}</small></span></span>
+                  <span />
+                  <span className="r"><b className={tone(perf)}>{pct(perf)}</b><small>{c.status === "open" ? "en cours" : "clôturé"}</small></span>
+                </Link>
+              );
+            })}
+            {!calls.length && <p className="mute">Aucun call publié pour le moment.</p>}
           </div>
         </div>
         <div className="panel">
