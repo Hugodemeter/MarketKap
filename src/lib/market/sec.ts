@@ -73,6 +73,18 @@ async function load(cik: number): Promise<SecData | null> {
     };
   }).filter((x) => x.revenue > 0);
 
+  // Divisions d'actions : un saut quasi entier du nombre d'actions d'une année sur l'autre (4:1, 1:10…)
+  // est reporté sur les années antérieures pour garder des séries par action comparables.
+  let factor = 1;
+  for (let i = fin.length - 1; i > 0; i--) {
+    const cur = fin[i].sharesOut, prev = fin[i - 1].sharesOut;
+    if (cur > 0 && prev > 0) {
+      const r = cur / prev, k = r >= 1 ? Math.round(r) : 1 / Math.round(1 / r);
+      if ((r > 1.8 || r < 0.55) && Math.abs(r / k - 1) < 0.12) factor *= k;
+    }
+    if (factor !== 1) { fin[i - 1].sharesOut *= factor; fin[i - 1].eps /= factor; }
+  }
+
   // Actions en circulation à la dernière date publiée (somme des catégories d'actions).
   const so = (j.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) as Fact[];
   const lastEnd = so.reduce((m, x) => (x.end > m ? x.end : m), "");
