@@ -1,6 +1,7 @@
 import "server-only";
 import raw from "@/data/catalog.json";
 import { demoProvider } from "./demo";
+import { secData } from "./sec";
 import type { Bar, MarketProvider, Profile, Quote, SearchHit } from "./types";
 
 /**
@@ -11,12 +12,18 @@ import type { Bar, MarketProvider, Profile, Quote, SearchHit } from "./types";
  * Les symboles suivent le format EODHD (MC.PA, SAP.XETRA, VOD.LSE, AAPL.US) pour passer à EODHD sans migration.
  */
 
-// [symbole, nom, place, devise, secteur, industrie, pays, taille (5 = méga … 1 = micro), site, description]
-type Entry = [string, string, string, string, string, string, string, number, string, string];
+// [symbole, nom, place, devise, secteur, industrie, pays, taille (5 = méga … 1 = micro), site, description, CIK SEC, membre du S&P 500]
+type Entry = [string, string, string, string, string, string, string, number, string, string, number, number];
 const ROWS = raw as Entry[];
 const BY_SYM = new Map(ROWS.map((r) => [r[0], r]));
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 .&-]/g, " ").replace(/\s+/g, " ").trim();
-const INDEX = ROWS.map((r) => ({ r, t: norm(r[0].split(".")[0]), n: norm(r[1]) }));
+/** Noms d'usage qui ne figurent pas dans la raison sociale. */
+const ALIASES: Record<string, string> = {
+  "GOOGL.US": "google", "GOOG.US": "google", "META.US": "facebook instagram whatsapp", "MC.PA": "louis vuitton dior", "RMS.PA": "hermes",
+  "TTE.PA": "total", "OR.PA": "loreal", "BRK-B.US": "berkshire buffett", "KO.US": "coca cola coke", "PG.US": "procter gamble",
+  "AI.PA": "air liquide", "SU.PA": "schneider", "SAN.PA": "sanofi", "CDI.PA": "dior", "KER.PA": "gucci", "UBER.US": "uber", "RACE.MI": "ferrari",
+};
+const INDEX = ROWS.map((r) => ({ r, t: norm(r[0].split(".")[0]), n: norm(r[1] + (ALIASES[r[0]] ? " " + ALIASES[r[0]] : "")) }));
 
 /** Taille du référentiel, affichée dans l'interface. */
 export const CATALOG_SIZE = ROWS.length;
@@ -50,7 +57,10 @@ async function chart(symbol: string, range: string, interval: string, revalidate
       const o = q.open?.[i] ?? c, h = q.high?.[i] ?? c, l = q.low?.[i] ?? c;
       bars.push({ time: d.toISOString().slice(0, 10), open: o / divisor, high: h / divisor, low: l / divisor, close: c / divisor, volume: q.volume?.[i] ?? 0 });
     });
-    return { meta: r.meta, bars, divisor };
+    // Dates strictement croissantes et uniques (la barre du jour peut doubler la dernière clôture).
+    const uniq = new Map<string, Bar>();
+    for (const b of bars) if ([b.open, b.high, b.low, b.close].every(Number.isFinite)) uniq.set(b.time, b);
+    return { meta: r.meta, bars: [...uniq.values()].sort((x, y) => x.time.localeCompare(y.time)), divisor };
   } catch {
     return null;
   }
@@ -68,15 +78,16 @@ function noQuote(r: Entry): Quote {
 }
 
 async function realQuote(r: Entry): Promise<Quote> {
-  const c = await chart(r[0], "1y", "1d", 900);
+  const [c, sec] = await Promise.all([chart(r[0], "1y", "1d", 900), r[10] ? secData(r[10]) : null]);
   if (!c) return noQuote(r);
   const m = c.meta, d = c.divisor;
   const price = Number(m.regularMarketPrice) / d;
   const closes = c.bars.map((b) => b.close);
   const prev = closes.length > 1 ? closes[closes.length - 2] : Number(m.chartPreviousClose) / d;
   if (!isFinite(price)) return noQuote(r);
+  // capitalisation = cours × actions en circulation (SEC)
   return {
-    symbol: r[0], name: r[1], price, change: price - prev, changePct: prev ? price / prev - 1 : 0, marketCap: NaN,
+    symbol: r[0], name: r[1], price, change: price - prev, changePct: prev ? price / prev - 1 : 0, marketCap: sec?.shares ? sec.shares * price : NaN,
     yearHigh: Number(m.fiftyTwoWeekHigh) / d || Math.max(...closes), yearLow: Number(m.fiftyTwoWeekLow) / d || Math.min(...closes),
     currency: r[3],
   };
@@ -85,9 +96,8 @@ async function realQuote(r: Entry): Promise<Quote> {
 export const catalogProvider: MarketProvider = {
   id: "catalog",
   logo(symbol) {
-    const r = BY_SYM.get(symbol);
-    const host = r?.[8]?.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-    return host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128` : demoProvider.logo(symbol);
+    // Logos publics de FMP (sans clé), au format Yahoo : AAPL.png, MC.PA.png, SAP.DE.png
+    return BY_SYM.has(symbol) ? `https://financialmodelingprep.com/image-stock/${encodeURIComponent(yahoo(symbol))}.png` : demoProvider.logo(symbol);
   },
   async search(query) {
     const q = norm(query);
@@ -134,7 +144,9 @@ export const catalogProvider: MarketProvider = {
     return c?.bars ?? [];
   },
   async financials(symbol) {
-    return isDemo(symbol) ? demoProvider.financials(symbol) : [];
+    if (isDemo(symbol)) return demoProvider.financials(symbol);
+    const r = BY_SYM.get(symbol);
+    return r?.[10] ? (await secData(r[10]))?.fin ?? [] : [];
   },
   async fx(from, to) {
     if (from === to) return 1;

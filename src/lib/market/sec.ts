@@ -1,0 +1,96 @@
+import "server-only";
+import type { AnnualFinancials } from "./types";
+
+/**
+ * Comptes annuels des sociétés américaines depuis l'API publique XBRL de la SEC (EDGAR), gratuite et officielle.
+ * Doc : https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+ * La SEC demande un User-Agent identifiant l'application et un contact : SEC_USER_AGENT dans l'environnement.
+ */
+type Fact = { start?: string; end: string; val: number; form?: string; fp?: string; filed?: string };
+type Facts = Record<string, Record<string, { units?: Record<string, Fact[]> }>>;
+export type SecData = { fin: AnnualFinancials[]; shares: number | null };
+
+const UA = process.env.SEC_USER_AGENT || "MarketKap/1.0 (application d'analyse boursiere)";
+const memo = new Map<number, { at: number; p: Promise<SecData | null> }>();
+const DAY = 86400e3;
+
+const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / DAY;
+
+/** Valeurs annuelles d'un concept, indexées par année de clôture (dernier dépôt retenu). */
+function annual(facts: Facts, names: string[], unit = "USD", instant = false): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const name of names) {
+    const list = facts["us-gaap"]?.[name]?.units?.[unit];
+    if (!list) continue;
+    const best = new Map<number, Fact>();
+    for (const f of list) {
+      if (f.form !== "10-K" && f.form !== "10-K/A" && f.form !== "20-F" && f.form !== "40-F") continue;
+      if (!instant && (!f.start || Math.abs(days(f.start, f.end) - 365) > 40)) continue;
+      const y = Number(f.end.slice(0, 4)) - (Number(f.end.slice(5, 7)) <= 3 ? 1 : 0); // clôture en début d'année = exercice précédent
+      const cur = best.get(y);
+      if (!cur || f.end > cur.end || (f.end === cur.end && (f.filed ?? "") > (cur.filed ?? ""))) best.set(y, f);
+    }
+    // Un concept peut s'arrêter ou commencer en cours de route : on complète sans écraser.
+    for (const [y, f] of best) if (!out.has(y)) out.set(y, f.val);
+  }
+  return out;
+}
+
+async function load(cik: number): Promise<SecData | null> {
+  const url = `https://data.sec.gov/api/xbrl/companyfacts/CIK${String(cik).padStart(10, "0")}.json`;
+  const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(9000) });
+  if (!res.ok) return null;
+  const j = (await res.json()) as { facts?: Facts };
+  const f = j.facts;
+  if (!f) return null;
+
+  const rev = annual(f, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"]);
+  const gp = annual(f, ["GrossProfit"]);
+  const cogs = annual(f, ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]);
+  const op = annual(f, ["OperatingIncomeLoss"]);
+  const ni = annual(f, ["NetIncomeLoss", "ProfitLoss"]);
+  const eps = annual(f, ["EarningsPerShareDiluted", "EarningsPerShareBasic"], "USD/shares");
+  const sh = annual(f, ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"], "shares");
+  const ocf = annual(f, ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]);
+  const capex = annual(f, ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]);
+  const div = annual(f, ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"]);
+  const bb = annual(f, ["PaymentsForRepurchaseOfCommonStock"]);
+  const cash = annual(f, ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"], "USD", true);
+  const debt = annual(f, ["LongTermDebt", "LongTermDebtNoncurrent", "DebtInstrumentCarryingAmount"], "USD", true);
+  const debtCur = annual(f, ["LongTermDebtCurrent", "DebtCurrent"], "USD", true);
+  const eq = annual(f, ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "USD", true);
+
+  const last = new Date().getFullYear();
+  const years = [...rev.keys()].filter((y) => y >= last - 11).sort((a, b) => a - b).slice(-10);
+  const fin: AnnualFinancials[] = years.map((y) => {
+    const revenue = rev.get(y) ?? 0, netIncome = ni.get(y) ?? 0, shares = sh.get(y) ?? 0;
+    const o = ocf.get(y) ?? 0, c = -(capex.get(y) ?? 0);
+    return {
+      year: y, revenue, grossProfit: gp.get(y) ?? (cogs.has(y) ? revenue - cogs.get(y)! : 0), operatingIncome: op.get(y) ?? 0, netIncome,
+      eps: eps.get(y) ?? (shares ? netIncome / shares : 0), sharesOut: shares, operatingCashFlow: o, capex: c, freeCashFlow: o + c,
+      dividendsPaid: div.get(y) ?? 0, buybacks: bb.get(y) ?? 0, cash: cash.get(y) ?? 0,
+      totalDebt: debt.get(y) ?? debtCur.get(y) ?? 0, totalEquity: eq.get(y) ?? 0,
+    };
+  }).filter((x) => x.revenue > 0);
+
+  // Actions en circulation à la dernière date publiée (somme des catégories d'actions).
+  const so = (j.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) as Fact[];
+  const lastEnd = so.reduce((m, x) => (x.end > m ? x.end : m), "");
+  const byEnd = new Map<string, Fact>();
+  for (const x of so.filter((x) => x.end === lastEnd)) {
+    const k = `${x.val}`; // un même chiffre peut être déposé deux fois (10-K et 10-Q)
+    if (!byEnd.has(k)) byEnd.set(k, x);
+  }
+  const shares = byEnd.size ? [...byEnd.values()].reduce((s, x) => s + x.val, 0) : fin.at(-1)?.sharesOut ?? null;
+  return { fin, shares };
+}
+
+/** Données SEC mises en mémoire un jour par instance (le fichier source pèse plusieurs Mo). */
+export function secData(cik: number): Promise<SecData | null> {
+  const hit = memo.get(cik);
+  if (hit && Date.now() - hit.at < DAY) return hit.p;
+  const p = load(cik).catch(() => null);
+  memo.set(cik, { at: Date.now(), p });
+  p.then((v) => { if (!v) memo.delete(cik); });
+  return p;
+}

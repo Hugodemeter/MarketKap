@@ -12,7 +12,7 @@ export function ValueChart({ points, currency }: { points: { time: string; value
     const fmt = new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 });
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: col["--panel"] }, textColor: col["--mute"], fontFamily: "Inter, sans-serif" },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: col["--mute"], fontFamily: "Inter, sans-serif" },
       grid: { vertLines: { visible: false }, horzLines: { color: col["--line"] } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false },
       localization: { locale: "fr-FR", priceFormatter: (p: number) => fmt.format(p) },

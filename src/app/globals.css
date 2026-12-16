@@ -239,3 +239,85 @@ dialog.modal.wide{max-width:min(1100px,calc(100vw - 24px))}
 .fnav .btn{min-width:44px}
 .pagehd .srch{min-width:min(100%,320px)}
 .pagehd .srch input{width:100%}
+
+/* ───────── Thème « verre » : fond dégradé chaud, cartes translucides, grande typographie ───────── */
+:root{--bg:#141312;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.07);--line:rgba(255,255,255,.08);--glass-b:rgba(255,255,255,.09);--r:28px;--disp:"Unbounded","Plus Jakarta Sans",system-ui,sans-serif;--sel:#1d1c1a}
+:root[data-theme=light]{--bg:#efece6;--panel:rgba(255,255,255,.62);--panel2:rgba(255,255,255,.75);--line:rgba(20,20,20,.08);--glass-b:rgba(255,255,255,.8);--sel:#fff}
+body{background:
+  radial-gradient(1100px 700px at 78% -8%,rgba(196,128,84,.30),transparent 62%),
+  radial-gradient(900px 600px at 30% 18%,rgba(120,82,58,.22),transparent 60%),
+  radial-gradient(700px 500px at 8% 100%,rgba(206,253,133,.07),transparent 60%),
+  var(--bg);background-attachment:fixed}
+:root[data-theme=light] body{background:radial-gradient(1100px 700px at 78% -8%,rgba(214,160,120,.35),transparent 62%),radial-gradient(700px 500px at 8% 100%,rgba(206,253,133,.25),transparent 60%),var(--bg);background-attachment:fixed}
+h1{font-family:var(--disp);font-weight:500;letter-spacing:-.025em;font-size:clamp(28px,3.6vw,44px)}
+h2{font-weight:500;font-size:17px;letter-spacing:-.005em}
+.big,.kpi .k-v,.card .hd b,.hero .hv{font-family:var(--disp);font-weight:500;letter-spacing:-.03em}
+select option{background:var(--sel)}
+
+/* Coque : barre latérale flottante, en pilule */
+.shell{grid-template-columns:104px minmax(0,1fr)}
+.side{margin:16px 0 16px 16px;top:16px;height:calc(100vh - 32px);border-radius:30px;background:rgba(10,10,10,.72);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);padding:20px 0}
+.side a{background:transparent;color:#b9b6ae}
+.side a:hover{background:rgba(255,255,255,.08)}
+.side a[aria-current=page]{background:rgba(255,255,255,.1);color:var(--acc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.side .brand{border-radius:16px}
+.banner{margin:16px clamp(16px,3vw,36px) 0;border-radius:99px;background:rgba(206,253,133,.12);color:var(--acc);border:1px solid rgba(206,253,133,.22);font-weight:500}
+:root[data-theme=light] .banner{color:#4b6b10;background:rgba(206,253,133,.4)}
+.topbar .srch input,.iconbtn{background:var(--panel);border:1px solid var(--glass-b);backdrop-filter:blur(18px)}
+
+/* Cartes en verre */
+.panel,.kpi,.modal-in,.sug,.ratios>div,.callcard,.tag{border:1px solid var(--glass-b)}
+.panel,.kpi{background:var(--panel);backdrop-filter:blur(26px) saturate(140%);-webkit-backdrop-filter:blur(26px) saturate(140%);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 20px 50px -30px rgba(0,0,0,.6)}
+.modal-in{background:rgba(30,28,26,.86);backdrop-filter:blur(30px)}
+:root[data-theme=light] .modal-in{background:rgba(255,255,255,.92)}
+.sug{background:rgba(30,28,26,.94);backdrop-filter:blur(24px)}
+:root[data-theme=light] .sug{background:rgba(255,255,255,.97)}
+.kpi.hi{background:var(--panel);color:var(--ink)}
+.kpi.hi .k-v{color:var(--accl)}
+.kpi.hi .k-ic{background:var(--acc);color:var(--accink)}
+.kpi.hi .k-s{color:var(--mute)}
+.kpi.hi .up{color:var(--up)}.kpi.hi .dn{color:var(--dn)}
+.kpi .k-ic{background:rgba(255,255,255,.08);color:var(--ink)}
+:root[data-theme=light] .kpi .k-ic{background:rgba(0,0,0,.06)}
+.btn,button{border-radius:99px}
+.btn.acc,button.acc{box-shadow:0 8px 24px -10px rgba(206,253,133,.55)}
+.btn.light{background:#fff;color:#141312}
+.seg>*,.tabs a,.tabs button{background:var(--panel);border:1px solid var(--glass-b);backdrop-filter:blur(14px)}
+
+/* Listes aérées : chaque ligne est une pastille de verre */
+.list{gap:8px}
+.li{border-top:0;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.035);transition:background .15s}
+.li:hover{background:rgba(255,255,255,.08)}
+:root[data-theme=light] .li{background:rgba(255,255,255,.5)}
+table.stack tbody tr{transition:background .15s}
+table.stack tbody tr:hover{background:rgba(255,255,255,.04)}
+
+/* Carte héros du tableau de bord */
+.dhero{position:relative;overflow:hidden;border-radius:34px;border:1px solid var(--glass-b);min-height:520px;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,3vw,40px);background:#1a1817 center right/cover no-repeat;isolation:isolate}
+.dhero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(18,17,16,.92) 0%,rgba(18,17,16,.6) 45%,rgba(18,17,16,0) 75%)}
+.dhero .eyebrow{font-size:13px;color:#cfc9c0;letter-spacing:.02em}
+.dhero h1{color:#fff;max-width:13ch;margin:12px 0 0;font-size:clamp(30px,3.3vw,48px);line-height:1.05}
+.dhero .hv{font-size:clamp(30px,3.4vw,46px);color:var(--acc);margin-top:18px}
+.dhero .hs{color:#d8d3cb;font-size:14px}
+.dhero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:28px;padding:18px 22px;border-radius:24px;background:rgba(255,255,255,.08);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.12);max-width:760px;color:#fff}
+.strip>div{display:grid;gap:6px;padding:0 10px}
+.strip b{font-family:var(--disp);font-weight:500;font-size:clamp(18px,1.9vw,26px);letter-spacing:-.03em}
+.strip span{font-size:12px;color:#d0cbc2;display:flex;align-items:center;gap:6px}
+.strip i{display:block;height:2px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.strip i::after{content:"";display:block;height:100%;width:var(--w,50%);background:var(--acc)}
+.strip .up{color:var(--up)}.strip .dn{color:var(--dn)}
+.dashtop{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px}
+.dashtop .side2{display:grid;gap:18px;grid-template-rows:auto 1fr}
+@media(max-width:1100px){.dashtop{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}}
+.qty{background:transparent;color:var(--ink);padding:4px 10px;min-height:32px;border-radius:10px;border:1px dashed transparent;font:inherit}
+.qty span{opacity:.45;font-size:12px}
+.qty:hover{border-color:var(--glass-b);background:var(--panel2)}.qty:hover span{opacity:1}
+.qtyf{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.qtyf input{width:96px;padding:6px 10px;min-height:34px}
+.qtyf button{min-height:34px;padding:4px 12px}
+.strip em{font-style:normal;font-weight:600}
+.dash3{margin-top:18px;gap:18px}
+.dash3 .rules{gap:10px}
+.phd .minibars,.phd svg{opacity:.9}
+.dhero .btn.acc{padding-inline:22px}

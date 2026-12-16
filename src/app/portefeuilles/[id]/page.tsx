@@ -9,6 +9,7 @@ import { money, num, pct, tone } from "@/lib/format";
 import { ValueChart } from "@/components/ValueChart";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
+import { QtyEdit } from "@/components/QtyEdit";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
 import { Kpi, Spark } from "@/components/Viz";
 
@@ -68,7 +69,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
                   <tr key={r.symbol}>
                     <td><Link className="withlogo" href={`/actions/${encodeURIComponent(r.symbol)}`} style={{ textDecoration: "none" }}><Logo symbol={r.symbol} name={r.name} src={r.logo} size={32} /><span><b>{r.symbol}</b><span className="mute sm">{r.name}</span></span></Link></td>
                     <td><Spark values={r.spark} w={70} h={24} color={r.gainPct >= 0 ? "var(--up)" : "var(--dn)"} /></td>
-                    <td>{num(r.quantity, r.quantity % 1 ? 4 : 0)}</td>
+                    <td><QtyEdit portfolioId={P.id} symbol={r.symbol} quantity={r.quantity} label={num(r.quantity, r.quantity % 1 ? 4 : 0)} /></td>
                     <td>{money(r.avgCost, r.currency)}</td>
                     <td>{money(r.price, r.currency)} <span className={`sm ${tone(r.day)}`}>{pct(r.day, 2)}</span></td>
                     <td>{money(r.value, base, 0)}</td>

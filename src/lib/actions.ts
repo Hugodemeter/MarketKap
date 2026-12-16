@@ -190,3 +190,28 @@ export async function deleteCall(id: string) {
   await db.delete(schema.calls).where(eq(schema.calls.id, id));
   revalidatePath("/calls");
 }
+
+/** Modifie la quantité détenue : corrige l'achat s'il est unique, sinon enregistre un achat ou une vente d'ajustement au cours du jour. */
+export async function setQuantity(portfolioId: string, symbol: string, _: FormState, fd: FormData): Promise<FormState> {
+  const target = Number(String(fd.get("quantity") ?? "").replace(",", "."));
+  if (!isFinite(target) || target < 0) return { error: "Quantité invalide" };
+  const { db } = await ownPortfolio(portfolioId);
+  const txs = await db.select().from(schema.transactions).where(and(eq(schema.transactions.portfolioId, portfolioId), eq(schema.transactions.symbol, symbol)));
+  const held = txs.reduce((s, t) => s + (t.type === "buy" ? t.quantity : -t.quantity), 0);
+  const diff = target - held;
+  if (Math.abs(diff) < 1e-9) return { ok: true };
+  if (target === 0) {
+    await db.delete(schema.transactions).where(and(eq(schema.transactions.portfolioId, portfolioId), eq(schema.transactions.symbol, symbol)));
+  } else if (txs.length === 1 && txs[0].type === "buy") {
+    await db.update(schema.transactions).set({ quantity: target }).where(eq(schema.transactions.id, txs[0].id));
+  } else {
+    const [q] = await market.quotes([symbol]).catch(() => []);
+    const buys = txs.filter((t) => t.type === "buy");
+    const avg = buys.reduce((s, t) => s + t.price * t.quantity, 0) / (buys.reduce((s, t) => s + t.quantity, 0) || 1);
+    const price = q && isFinite(q.price) ? q.price : avg;
+    await db.insert(schema.transactions).values({ portfolioId, symbol, type: diff > 0 ? "buy" : "sell", quantity: Math.abs(diff), price, fees: 0, tradeDate: localToday(), currency: txs[0].currency });
+  }
+  revalidatePath(`/portefeuilles/${portfolioId}`);
+  revalidatePath("/tableau-de-bord");
+  return { ok: true };
+}

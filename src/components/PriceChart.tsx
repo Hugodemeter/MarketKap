@@ -23,7 +23,7 @@ export function PriceChart({ bars, currency }: { bars: Bar[]; currency: string }
     const fmt = new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 });
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: col["--panel"] }, textColor: col["--mute"], fontFamily: "Inter, sans-serif", panes: { separatorColor: col["--line"] } },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: col["--mute"], fontFamily: "Inter, sans-serif", panes: { separatorColor: col["--line"] } },
       grid: { vertLines: { visible: false }, horzLines: { color: col["--line"] } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false },
