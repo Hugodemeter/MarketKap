@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireMember } from "@/lib/billing";
+import { isPremium, requireMember } from "@/lib/billing";
+import { PremiumLock } from "@/components/PremiumLock";
 import { cache, Suspense } from "react";
 import { desc, eq, like, and } from "drizzle-orm";
 import { evaluate, screen, STRATEGY, type Pick } from "@/lib/strategy";
@@ -48,7 +49,7 @@ function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
 }
 
 export default async function Explorer({ searchParams }: P) {
-  await requireMember();
+  const premium = isPremium(await requireMember());
   const { secteur, tout, theme } = await searchParams;
   const universe = [...new Set([...POPULAR, ...THEMES.flatMap((t) => t.symbols)])];
   const [idx, lq] = await Promise.all([
@@ -77,7 +78,7 @@ export default async function Explorer({ searchParams }: P) {
         </section>
       )}
 
-      <Suspense fallback={<section className="block"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks /></Suspense>
+      <Suspense fallback={<section className="block"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks premium={premium} /></Suspense>
 
       {lq.length > 0 && (
         <section className="block">
@@ -105,7 +106,7 @@ export default async function Explorer({ searchParams }: P) {
 
 const screenOnce = cache(() => screen().catch(() => [] as Pick[]));
 
-async function TopPicks() {
+async function TopPicks({ premium }: { premium: boolean }) {
   const db = await getDb();
   const [all, calls] = await Promise.all([
     screenOnce(),
@@ -114,7 +115,8 @@ async function TopPicks() {
   // Nos sélections : les calls de la semaine ; à défaut, les derniers calls en cours.
   const now = Date.now();
   const recent = calls.filter((c) => now - c.createdAt.getTime() < WEEK);
-  const chosen = (recent.length ? recent : calls).slice(0, 6);
+  // Compte gratuit : aucun call en cours n'est envoyé au navigateur.
+  const chosen = premium ? (recent.length ? recent : calls).slice(0, 6) : [];
   const extraSyms = chosen.map((c) => c.symbol).filter((s) => !all.some((p) => p.symbol === s));
   const extra = extraSyms.length ? await Promise.all(extraSyms.map(async (s) => {
     const [[q], pr, f] = await Promise.all([market.quotes([s]).catch(() => []), market.profile(s).catch(() => null), market.financials(s).catch(() => [])]);
@@ -130,9 +132,10 @@ async function TopPicks() {
       <section className="block">
       <div className="phd"><h2>Nos top picks</h2><Link href="/calls">Tous nos calls</Link></div>
       <div className="hscroll">
-        {selections.map(({ c, p }) => (
+        {!premium && <div className="tp tp-lock"><PremiumLock compact title="Top Pick de la semaine" text="Nos calls en direct, avec thèse et objectif." /></div>}
+        {selections.map(({ c, p }, i) => (
           <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
-            <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
+            <span className="tp-tag">{i === 0 ? "Top Pick de la semaine" : now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
             <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
             <p>{c.title}</p>
             <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.price / c.entryPrice - 1)}>{pct(p.price / c.entryPrice - 1)}</em><small> depuis le call</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>

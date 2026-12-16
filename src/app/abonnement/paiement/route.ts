@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const to = (path: string) => NextResponse.redirect(new URL(path, req.url), 303);
   if (!offer) return to("/abonnement");
   const user = await getUser();
-  if (!user) return to(`/inscription?offre=${offer.id}&periode=${period}`);
+  if (!user) return to(`/inscription?offre=${offer.id}`);
   if (!billingEnabled()) return to("/abonnement?indispo=1");
   try {
     return NextResponse.redirect(await checkoutUrl(user, offer, period), 303);

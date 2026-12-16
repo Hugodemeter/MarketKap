@@ -21,19 +21,21 @@ export function stripe() {
 }
 
 export const findOffer = (id: unknown) => OFFERS.find((o) => o.id === id);
-export const asPeriod = (p: unknown): Period => (p === "mensuel" ? "mensuel" : "annuel");
+/** Offre unique : facturation mensuelle uniquement. */
+export const asPeriod = (_p?: unknown): Period => "mensuel";
 
-export function hasAccess(u: User | null) {
-  if (!u) return false;
-  if (!billingEnabled() || isAdvisor(u)) return true;
-  return !!u.subStatus && ACTIVE.has(u.subStatus);
-}
+/** Abonnement Stripe en cours (hors accès conseiller). */
+export const subscribed = (u: User | null) => !!u?.subStatus && ACTIVE.has(u.subStatus);
 
-/** Pages de l'application : connecté et abonné (ou conseiller). */
+/** Fonctionnalités Premium : conseiller (ADVISOR_EMAILS) ou abonnement actif. */
+export const isPremium = (u: User | null) => !!u && (isAdvisor(u) || subscribed(u));
+/** @deprecated ancien nom */
+export const hasAccess = isPremium;
+
+/** Pages de l'application : le compte gratuit suffit. */
 export async function requireMember() {
   const u = await getUser();
   if (!u) redirect("/connexion");
-  if (!hasAccess(u)) redirect("/abonnement");
   return u;
 }
 
@@ -59,7 +61,7 @@ async function priceId(o: Offer, period: Period) {
     const product = products?.data[0] ?? (await s.products.create({ name: `MarketKap ${o.name}`, metadata: { mk_offer: o.id } }));
     const price = await s.prices.create({
       product: product.id, currency: "eur", lookup_key: key,
-      unit_amount: (period === "annuel" ? o.yearly : o.monthly) * 100,
+      unit_amount: Math.round((period === "annuel" ? o.monthly * 12 : o.monthly) * 100),
       recurring: { interval: period === "annuel" ? "year" : "month" },
     });
     id = price.id;

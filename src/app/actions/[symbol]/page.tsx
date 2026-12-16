@@ -5,7 +5,7 @@ import { cagr, finCharts, ratios } from "@/lib/analysis";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
-import { requireMember } from "@/lib/billing";
+import { isPremium, requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
 import { FinGrid } from "@/components/FinGrid";
@@ -48,6 +48,8 @@ export default async function StockPage({ params, searchParams }: P) {
       db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(and(eq(schema.portfolios.userId, user.id))),
       db.select().from(schema.calls).where(eq(schema.calls.symbol, symbol)).orderBy(desc(schema.calls.createdAt)),
     ]);
+    // Compte gratuit : seuls les calls clôturés sont visibles, les calls en cours sont réservés à Premium.
+    if (!isPremium(user)) calls = calls.filter((c) => c.status === "closed");
   }
   const news = tab === "actualites" || tab === "recap" ? await market.news(symbol).catch(() => []) : [];
 

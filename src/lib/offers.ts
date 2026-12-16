@@ -1,18 +1,22 @@
-/** Formules d'abonnement affichées sur l'accueil (prix en euros TTC). Stripe se branchera sur les mêmes identifiants. */
-export type Offer = { id: "essentiel" | "investisseur" | "cercle"; name: string; desc: string; monthly: number; yearly: number; popular?: boolean; includes?: string; perks: string[]; missing?: string[] };
+/** Modèle freemium : un compte gratuit, et une seule offre payante (Premium). Prix en euros TTC. */
+export type Offer = { id: "premium"; name: string; desc: string; daily: number; monthly: number; perks: string[] };
 
-export const OFFERS: Offer[] = [
-  {
-    id: "essentiel", name: "Essentiel", desc: "Pour suivre ton portefeuille et apprendre la méthode.", monthly: 19, yearly: 190,
-    perks: ["Portefeuille et P&L en temps réel", "Fiches de 6 000 entreprises", "Calls publiés, avec 30 jours de décalage", "Règles et formation à la méthode"],
-    missing: ["Calls en temps réel", "Pépites du moment", "Assistant IA"],
-  },
-  {
-    id: "investisseur", name: "Investisseur", desc: "Pour investir avec la méthode, au moment où ça compte.", monthly: 39, yearly: 390, popular: true, includes: "Tout Essentiel, plus :",
-    perks: ["Calls en temps réel, avec thèse et objectif", "Alertes quand un objectif est proche", "Pépites du moment, chaque semaine", "Assistant IA, 50 questions par mois", "Comptes annuels et trimestriels complets"],
-  },
-  {
-    id: "cercle", name: "Cercle", desc: "Pour aller plus loin, en petit groupe.", monthly: 99, yearly: 990, includes: "Tout Investisseur, plus :",
-    perks: ["Live mensuel avec Hugo, questions-réponses", "Assistant IA, 200 questions par mois", "Communauté privée", "Accès anticipé aux nouveaux calls", "Places limitées"],
-  },
-];
+/** 0,99 € par jour, prélevé une fois par mois (30 jours) pour limiter les frais de carte. */
+export const PREMIUM: Offer = {
+  id: "premium", name: "Premium", desc: "La méthode complète, au moment où ça compte.", daily: 0.99, monthly: 29.7,
+  perks: [
+    "Notre Top Pick de la semaine",
+    "Nos calls en direct, avec thèse et objectif",
+    "Alertes sur nos meilleures actions en direct",
+    "Le conseiller IA branché à ton portefeuille",
+  ],
+};
+
+export const FREE = {
+  name: "Gratuit", desc: "Pour suivre ton portefeuille et découvrir la méthode.",
+  perks: ["Portefeuille et P&L en temps réel", "Fiches de 6 000 entreprises", "Explorer et filtres de la méthode", "Historique des calls clôturés"],
+};
+
+export const OFFERS: Offer[] = [PREMIUM];
+
+export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;

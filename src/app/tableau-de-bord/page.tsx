@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { and, desc, eq, inArray, isNotNull, like } from "drizzle-orm";
-import { requireMember } from "@/lib/billing";
+import { isPremium, requireMember } from "@/lib/billing";
+import { topPickOfWeek } from "@/lib/toppick";
+import { PremiumLock } from "@/components/PremiumLock";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { allocationRules } from "@/lib/rules";
-import { screen } from "@/lib/strategy";
 import { market } from "@/lib/market";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
@@ -18,6 +19,7 @@ export const metadata = { title: "Tableau de bord" };
 
 export default async function Dashboard() {
   const user = await requireMember();
+  const premium = isPremium(user);
   const db = await getDb();
   const pfs = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(eq(schema.portfolios.userId, user.id));
   const txs = pfs.length ? await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, pfs.map((p) => p.id))) : [];
@@ -65,7 +67,8 @@ export default async function Dashboard() {
         </section>
         <section className="panel">
           <div className="phd"><h2>Vers l&apos;objectif</h2><span className="mute sm">prix cible des calls</span></div>
-          <Targets calls={openCalls} prices={Object.fromEntries(callQuotes.map((q) => [q.symbol, q.price]))} held={new Set(rows.map((r) => r.symbol))} />
+          {premium ? <Targets calls={openCalls} prices={Object.fromEntries(callQuotes.map((q) => [q.symbol, q.price]))} held={new Set(rows.map((r) => r.symbol))} />
+            : <PremiumLock compact title="Nos calls en direct" text="Suis le chemin de chaque call en cours vers son prix cible." />}
         </section>
         <section className="panel dc-hold">
           <Holdings currency={base} limit={5}
@@ -79,6 +82,13 @@ export default async function Dashboard() {
           <div className="phd"><h2>Derniers calls</h2><Link href="/calls">Tous les calls</Link></div>
           <div className="list">
             {calls.map((c) => {
+              if (!premium && c.status === "open") return (
+                <Link className="li locked" key={c.id} href="/abonnement">
+                  <span className="withlogo"><span className="lk-ic" aria-hidden="true">🔒</span><span><b>Call en cours</b><small>Publié le {c.createdAt.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · réservé Premium</small></span></span>
+                  <span />
+                  <span className="r"><b>Débloquer</b><small>en direct</small></span>
+                </Link>
+              );
               const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
               const perf = now / c.entryPrice - 1;
               return (
@@ -97,27 +107,29 @@ export default async function Dashboard() {
           <div className="rules">{allocationRules(rows, total).map((r) => <div key={r.text} className={r.ok ? "ok" : "warn"}><i>{r.ok ? "✓" : "!"}</i><span>{r.text}</span></div>)}</div>
         </div>
         <div className="panel">
-          <div className="phd"><h2>Pépites du moment</h2><Link href="/explorer">Explorer</Link></div>
-          <Suspense fallback={<p className="mute">Analyse des comptes en cours…</p>}><DashPicks /></Suspense>
+          <div className="phd"><h2>Top Pick de la semaine</h2>{premium && <Link href="/explorer">Découvrir</Link>}</div>
+          {premium
+            ? <Suspense fallback={<p className="mute">Sélection en cours…</p>}><DashPick /></Suspense>
+            : <PremiumLock compact title="Notre Top Pick de la semaine" text="Chaque semaine, l'action que nous préférons, avec sa thèse et son objectif." />}
         </div>
       </div>
     </div>
   );
 }
 
-async function DashPicks() {
-  const picks = (await screen().catch(() => [])).filter((p) => (p.metrics.growth ?? 0) > 0.15).slice(0, 6);
+async function DashPick() {
+  const t = await topPickOfWeek();
+  if (!t) return <p className="mute">Le Top Pick de la semaine sera publié ici.</p>;
+  const perf = t.entryPrice ? t.price / t.entryPrice - 1 : null;
   return (
-    <div className="list">
-      {picks.map((p) => (
-        <Link className="li" key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`}>
-          <span className="withlogo"><Logo symbol={p.symbol} name={p.name} src={p.logo} /><span><b>{p.name}</b><small>{p.sector} · CA {pct(p.metrics.growth, 0)}/an</small></span></span>
-          <span />
-          <span className="r"><b>{money(p.price, p.currency)}</b><small className={tone(p.changePct)}>{pct(p.changePct, 2)}</small></span>
-        </Link>
-      ))}
-      {!picks.length && <p className="mute">Aucune entreprise ne passe le filtre de croissance aujourd&apos;hui.</p>}
-    </div>
+    <Link className="toppick" href={`/actions/${encodeURIComponent(t.symbol)}`}>
+      <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={t.logo} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
+      <p>{t.title}</p>
+      <span className="tpk-f">
+        <span><b>{money(t.price, t.currency)}</b>{perf != null && <em className={tone(perf)}> {pct(perf)} depuis le call</em>}</span>
+        {t.targetPrice && <small>Objectif {money(t.targetPrice, t.currency)}</small>}
+      </span>
+    </Link>
   );
 }
 

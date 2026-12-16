@@ -10,15 +10,16 @@ import { TileLogo } from "@/components/landing/TileLogo";
 export const metadata = { title: "MarketKap · Trouve les pépites avant tout le monde" };
 
 const FEATURES: [string, string, string][] = [
-  ["◎", "Pépites du moment", "Les mid-caps qui passent nos filtres : croissance > 15 %, marges en hausse, cash-flow positif."],
+  ["◎", "Top Pick de la semaine", "Chaque semaine, la mid-cap que nous préférons, avec sa thèse et son objectif. Premium."],
   ["▤", "Fiches entreprises", "Chiffres clés, comptes annuels et trimestriels, graphiques et actualités de 6 000 sociétés."],
   ["◔", "Ton portefeuille", "P&L du jour et total, répartition par secteur, réserve de 10 % : tout en un coup d'œil."],
-  ["✧", "Assistant IA", "Pose tes questions, il t'explique ton portefeuille au regard de la méthode."],
+  ["✧", "Conseiller IA", "Branché à ton portefeuille, il t'explique ta situation au regard de la méthode. Premium."],
 ];
 
 const FAQ: [string, string][] = [
   ["Est-ce un conseil en investissement ?", "Non. MarketKap est un outil pédagogique : il t'aide à appliquer une méthode et à comprendre ton portefeuille. Tu restes seul décideur, et investir en Bourse comporte un risque de perte en capital."],
-  ["Puis-je résilier à tout moment ?", "Oui. Les abonnements sont sans engagement : tu changes de formule ou tu résilies en un clic depuis tes paramètres."],
+  ["Qu'est-ce qui est gratuit ?", "Le compte gratuit donne accès à ton portefeuille, aux fiches de 6 000 entreprises, à l'explorateur et à l'historique des calls clôturés. Premium (0,99 € par jour) débloque le Top Pick de la semaine, nos calls et alertes en direct, et le conseiller IA."],
+  ["Pourquoi 29,70 € prélevés chaque mois ?", "Premium coûte 0,99 € par jour. Pour éviter un prélèvement quotidien, on regroupe 30 jours en un seul paiement mensuel. Sans engagement : tu résilies en un clic depuis tes paramètres."],
   ["Quels marchés sont couverts ?", "Plus de 6 000 actions européennes et américaines, avec un focus sur les moyennes capitalisations en forte croissance."],
   ["Comment fonctionne l'assistant IA ?", "Il lit uniquement ton portefeuille et les règles de la méthode, et t'explique ta situation : concentration, secteurs, réserve, objectifs. Il ne dit jamais « achète » ou « vends »."],
   ["Mes données sont-elles privées ?", "Oui. Ton portefeuille n'est visible que par toi. Les données ne sont ni revendues ni partagées."],
@@ -81,8 +82,8 @@ export default async function Home() {
         <div>
           <h1>Trouve les <em>pépites</em> avant tout le monde.</h1>
           <p className="lh-sub">MarketKap applique la méthode Scale Investor à ton portefeuille : mid-caps en forte croissance, 8 à 10 convictions, une thèse et un objectif pour chaque achat.</p>
-          <div className="lh-cta"><a className="lh-btn dark" href="#offres">Voir les abonnements →</a><a className="lh-btn ghost" href="#comment">Découvrir l&apos;app</a></div>
-          <div className="lh-trust"><span>Sans engagement</span><span>Résiliable en 1 clic</span><span>6 000 actions suivies</span></div>
+          <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Créer mon compte gratuit →</Link><a className="lh-btn ghost" href="#offres">Voir Premium</a></div>
+          <div className="lh-trust"><span>Inscription gratuite</span><span>Sans carte bancaire</span><span>6 000 actions suivies</span></div>
         </div>
         <div className="lh-shot" aria-hidden="true">
           <div className="row">
@@ -106,7 +107,7 @@ export default async function Home() {
         <p className="lh-lead">Seul, tu passes tes soirées dans les rapports annuels. En gestion privée, tu paies 1 à 2 % par an. Avec MarketKap, tu gardes la main et tu suis une méthode claire.</p>
         <div className="lh-three">
           <div className="lh-col"><h3>Seul</h3><div className="p">Gratuit, mais ton temps compte</div><ul><li>Des heures de recherche</li><li>Pas de méthode claire</li><li>Décisions sous le coup de l&apos;émotion</li><li className="ok">Tu gardes le contrôle</li></ul></div>
-          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">À partir de 16 € par mois</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Calls avec thèse et prix cible</li><li className="ok">Pépites repérées chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
+          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, puis 0,99 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Calls avec thèse et prix cible</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
           <div className="lh-col"><h3>Gestion privée</h3><div className="p">1 à 2 % de frais par an</div><ul><li>Frais élevés chaque année</li><li>Tu ne choisis rien</li><li>Peu de transparence</li><li className="ok">Zéro effort</li></ul></div>
         </div>
       </section>
@@ -122,9 +123,9 @@ export default async function Home() {
 
       <section id="offres" className="lh-w lh-sec">
         <div className="lh-pr">
-          <div className="lh-k">Abonnements</div>
-          <h2>Choisis ton <em>rythme</em>.</h2>
-          <p className="lh-lead c">Sans engagement. Change de formule ou résilie quand tu veux.</p>
+          <div className="lh-k">Tarif</div>
+          <h2>Gratuit pour commencer. <em>0,99 €</em> par jour pour tout.</h2>
+          <p className="lh-lead c">Un tarif unique, sans engagement. Résilie quand tu veux.</p>
           <Pricing />
           <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
         </div>
@@ -154,7 +155,7 @@ export default async function Home() {
             ))}
           </div>
         ) : (
-          <div className="lh-rv empty"><div className="st">★★★★★</div><p>Les premiers membres rejoignent MarketKap. Leurs avis s&apos;afficheront ici, publiés avec leur accord.</p><Link className="lh-btn ghost" href="#offres">Devenir membre</Link></div>
+          <div className="lh-rv empty"><div className="st">★★★★★</div><p>Les premiers membres rejoignent MarketKap. Leurs avis s&apos;afficheront ici, publiés avec leur accord.</p><Link className="lh-btn ghost" href="/inscription">Créer mon compte</Link></div>
         )}
       </section>
 
@@ -164,7 +165,7 @@ export default async function Home() {
       </section>
 
       <section className="lh-w">
-        <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Rejoins MarketKap dès aujourd&apos;hui. Sans engagement.</p><a className="lh-btn lime" href="#offres">Voir les abonnements →</a></div>
+        <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Crée ton compte gratuit dès aujourd&apos;hui.</p><Link className="lh-btn lime" href="/inscription">Commencer gratuitement →</Link></div>
       </section>
     </div>
   );

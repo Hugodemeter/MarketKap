@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { desc, like } from "drizzle-orm";
-import { requireMember } from "@/lib/billing";
+import { isPremium, requireMember } from "@/lib/billing";
+import { PremiumLock } from "@/components/PremiumLock";
 import { isAdvisor } from "@/lib/roles";
 import { closeCall, deleteCall } from "@/lib/actions";
 import { getDb, schema } from "@/db";
@@ -14,6 +15,7 @@ export const metadata = { title: "Calls" };
 export default async function CallsPage() {
   const user = await requireMember();
   const advisor = isAdvisor(user);
+  const premium = isPremium(user);
   const db = await getDb();
   const calls = await db.select().from(schema.calls).where(like(schema.calls.symbol, "%.%")).orderBy(desc(schema.calls.createdAt));
   const quotes = await market.quotes([...new Set(calls.filter((c) => c.status === "open").map((c) => c.symbol))]).catch(() => []);
@@ -44,7 +46,18 @@ export default async function CallsPage() {
 
       <div className={advisor ? "grid2" : ""}>
         <div className="stackv">
-          {rows.map((c) => (
+          {!premium && open.length > 0 && <PremiumLock title={`${open.length} call${open.length > 1 ? "s" : ""} en cours, en direct`} text="Les calls en cours (action, thèse, objectif) et les alertes en direct sont réservés aux membres Premium. L'historique des calls clôturés reste ouvert à tous." />}
+          {rows.map((c) => !premium && c.status === "open" ? (
+            <article className="panel callcard locked" key={c.id}>
+              <div className="top">
+                <div>
+                  <div className="row" style={{ alignItems: "center", gap: 8 }}><span className="pill acc">En cours</span><span className="mute sm">Publié le {date(c.createdAt)}</span></div>
+                  <h2 style={{ margin: "10px 0 2px" }}>🔒 Action réservée Premium</h2>
+                </div>
+                <div style={{ textAlign: "right" }}><div className={`big ${tone(c.perf)}`} style={{ fontSize: 30 }}>{pct(c.perf)}</div><span className="mute sm">depuis le call</span></div>
+              </div>
+            </article>
+          ) : (
             <article className="panel callcard" key={c.id}>
               <div className="top">
                 <div>

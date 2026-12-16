@@ -783,3 +783,27 @@ main{padding-top:24px}
 .sub-done{max-width:520px;margin:40px auto;text-align:center;padding:40px 28px}.sub-done h1{font-size:28px;margin:12px 0 8px}
 .sub-ok{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:99px;background:#CEFD85;font-size:26px;font-weight:800}
 .auth-plan{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f1fbe3;border-radius:12px;padding:10px 14px;font-size:14px}
+
+/* Freemium : deux cartes tarifaires et encarts Premium verrouillés */
+.lh-tiers.two{grid-template-columns:repeat(2,minmax(0,360px));justify-content:center}
+@media (max-width:760px){.lh-tiers.two{grid-template-columns:1fr}}
+.plock{position:relative;border:1px dashed #d9dcd3;border-radius:16px;padding:22px;background:linear-gradient(180deg,#fbfdf7,#fff);overflow:hidden;margin-bottom:14px}
+.plock.sm{padding:16px;margin:0}
+.plock-ghost{position:absolute;inset:0;display:grid;gap:10px;padding:18px;opacity:.5;filter:blur(3px);pointer-events:none}
+.plock-ghost i{display:block;height:14px;border-radius:7px;background:#e8ebe2}
+.plock-ghost i:nth-child(2){width:70%}.plock-ghost i:nth-child(3){width:45%}
+.plock-body{position:relative;display:grid;gap:6px;justify-items:start}
+.plock-body b{font-size:16px}
+.plock-body p{margin:0 0 6px;color:var(--mute,#6b6b6b);font-size:13.5px;line-height:1.45}
+.plock-tag{font-size:10.5px;font-weight:700;letter-spacing:.08em;background:#CEFD85;color:#161616;border-radius:999px;padding:3px 9px}
+.tp.tp-lock{padding:0;border:0;background:none;box-shadow:none}
+.tp.tp-lock .plock{height:100%;min-height:100%}
+.li.locked b,.li.locked small{color:var(--mute,#6b6b6b)}
+.lk-ic{width:32px;height:32px;border-radius:50%;background:#f3f4ef;display:grid;place-items:center;font-size:14px;flex:none}
+.callcard.locked h2{color:var(--mute,#6b6b6b);font-size:18px}
+.toppick{display:grid;gap:10px;text-decoration:none;color:inherit;border:1px solid var(--line,#ececec);border-radius:14px;padding:14px}
+.toppick:hover{border-color:#cfd3c6}
+.toppick p{margin:0;font-weight:600;font-size:14px}
+.tpk-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px}
+.tpk-f em{font-style:normal;font-size:12.5px}
+.tpk-f small{color:var(--mute,#6b6b6b)}
