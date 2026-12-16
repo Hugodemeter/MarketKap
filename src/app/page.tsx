@@ -1,143 +1,168 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { desc, eq, like, and } from "drizzle-orm";
+import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
-import { getDb, schema } from "@/db";
-import { market } from "@/lib/market";
-import { money, pct, tone } from "@/lib/format";
-import { Icon } from "@/components/Icon";
-import { Logo } from "@/components/Logo";
+import { receipts } from "@/lib/receipts";
+import { REVIEWS } from "@/lib/reviews";
+import { Pricing } from "@/components/landing/Pricing";
+import { TileLogo } from "@/components/landing/TileLogo";
 
-export const metadata = { title: "MarketKap · Les pépites de demain, sélectionnées et expliquées" };
+export const metadata = { title: "MarketKap · Trouve les pépites avant tout le monde" };
 
-const OFFER: [string, string, string][] = [
-  ["megaphone", "Des sélections d'actions argumentées", "Chaque call arrive avec sa thèse en une phrase, son prix d'entrée et son objectif. Vous savez pourquoi on achète, et quand on vendra."],
-  ["chart", "Une recherche approfondie", "Dix ans de comptes, marges, cash-flow, dilution, ratios et valorisation, pour plus de 6 000 entreprises européennes et américaines."],
-  ["compass", "Des analyses de marché suivies", "Un Explorer qui classe chaque jour les entreprises selon la méthode, et les actualités qui comptent sur vos positions."],
-  ["wallet", "Votre portefeuille au même endroit", "Saisissez vos achats et suivez la valeur, les plus-values, les dividendes et le respect des règles d'allocation."],
-];
+/** Logos blancs sur fond transparent : pastille sombre pour qu'ils restent visibles. */
+const DARK_LOGOS = new Set(["AXON", "APP"]);
 
-const FUNNEL: [string, string][] = [
-  ["Le marché mère", "Un secteur porteur, avec une demande de fond qui ne dépend pas d'une mode."],
-  ["La niche", "À l'intérieur, un segment qui grandit de plus de 10 à 20 % par an."],
-  ["Le pure player", "L'entreprise la mieux placée : chiffre d'affaires en hausse de plus de 15 % par an, marges qui s'améliorent, cash-flow qui suit, faible dilution."],
-];
-
-const TOBO: [string, string][] = [
-  ["T", "Thèse cassée"], ["O", "Opportunité meilleure"], ["B", "Besoin de liquidités"], ["O", "Objectif atteint"],
+const FEATURES: [string, string, string][] = [
+  ["◎", "Pépites du moment", "Les mid-caps qui passent nos filtres : croissance > 15 %, marges en hausse, cash-flow positif."],
+  ["▤", "Fiches entreprises", "Chiffres clés, comptes annuels et trimestriels, graphiques et actualités de 6 000 sociétés."],
+  ["◔", "Ton portefeuille", "P&L du jour et total, répartition par secteur, réserve de 10 % : tout en un coup d'œil."],
+  ["✧", "Assistant IA", "Pose tes questions, il t'explique ton portefeuille au regard de la méthode."],
 ];
 
 const FAQ: [string, string][] = [
-  ["À qui s'adresse MarketKap ?", "Aux investisseurs particuliers qui veulent construire un portefeuille d'actions concentré sur des entreprises de croissance, surtout des moyennes capitalisations européennes, avec une méthode claire et un accompagnement humain."],
-  ["Qu'est-ce qu'un call ?", "Une action que nous avons étudiée en détail et que nous présentons personnellement : la thèse, le prix d'entrée, l'objectif et l'horizon. Son suivi reste visible dans l'application, gagnant ou perdant."],
-  ["D'où viennent les données ?", "Les cours, comptes annuels et actualités proviennent de fournisseurs de données financières professionnels. Les analyses et les calls sont rédigés par l'équipe Scale Investor."],
-  ["Est-ce un conseil en investissement ?", "Non. MarketKap fournit de l'information et de la formation pour vous aider à décider. Chaque investisseur reste responsable de ses choix, et investir en Bourse comporte un risque de perte en capital."],
-  ["Dois-je ouvrir un compte chez un courtier ?", "Oui, vous gardez votre courtier habituel. Vous reportez vos achats dans MarketKap pour suivre votre portefeuille et vos règles d'allocation."],
+  ["Est-ce un conseil en investissement ?", "Non. MarketKap est un outil pédagogique : il t'aide à appliquer une méthode et à comprendre ton portefeuille. Tu restes seul décideur, et investir en Bourse comporte un risque de perte en capital."],
+  ["Puis-je résilier à tout moment ?", "Oui. Les abonnements sont sans engagement : tu changes de formule ou tu résilies en un clic depuis tes paramètres."],
+  ["Quels marchés sont couverts ?", "Plus de 6 000 actions européennes et américaines, avec un focus sur les moyennes capitalisations en forte croissance."],
+  ["Comment fonctionne l'assistant IA ?", "Il lit uniquement ton portefeuille et les règles de la méthode, et t'explique ta situation : concentration, secteurs, réserve, objectifs. Il ne dit jamais « achète » ou « vends »."],
+  ["Mes données sont-elles privées ?", "Oui. Ton portefeuille n'est visible que par toi. Les données ne sont ni revendues ni partagées."],
 ];
+
+function ArtAdd() {
+  return (
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270M150 20V160" strokeDasharray="3 6" opacity=".6" /><g transform="rotate(-6 150 93)"><rect x="100" y="38" width="100" height="110" rx="12" /><path d="M118 70h50M118 88h62M118 106h40" /></g><circle cx="198" cy="128" r="16" fill="#CEFD85" stroke="#161616" /><path d="M191 128h14M198 121v14" stroke="#161616" /></g></svg>
+  );
+}
+function ArtFunnel() {
+  return (
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><circle cx="150" cy="90" r="70" strokeDasharray="2 6" /><circle cx="150" cy="90" r="48" /><circle cx="150" cy="90" r="26" /><circle cx="150" cy="90" r="8" fill="#CEFD85" stroke="none" /><text x="150" y="30" fill="#fff" stroke="none" fontSize="10" textAnchor="middle">MARCHÉ</text><text x="150" y="52" fill="#fff" stroke="none" fontSize="9" textAnchor="middle">NICHE</text></g></svg>
+  );
+}
+function ArtTarget() {
+  return (
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#161616" strokeWidth="2"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><path d="M60 140 L100 118 L130 126 L170 92 L200 100 L240 52" /><path d="M60 52H250" strokeDasharray="6 6" /><text x="62" y="46" fill="#161616" stroke="none" fontSize="10">OBJECTIF</text><circle cx="240" cy="52" r="14" fill="#fff" stroke="none" /><path d="M233 52l5 5 9-10" /></g></svg>
+  );
+}
+
+async function Receipts() {
+  const r = await receipts();
+  if (r.items.length < 4) return <p className="lh-note">Les premiers résultats s&apos;afficheront ici.</p>;
+  const half = Math.ceil(r.items.length / 2);
+  const rows = [r.items.slice(0, half), r.items.slice(half)];
+  const pct = (p: number) => `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} %`;
+  return (
+    <>
+      <p className="lh-lead c">{r.mode === "calls" ? "La performance de nos calls, depuis le prix d'entrée publié." : "La performance sur un an des mid-caps qui passent nos filtres."}</p>
+      {rows.map((row, i) => (
+        <div className={`lh-mq${i ? " rev" : ""}`} key={i}>
+          <div className="lh-trk">
+            {[...row, ...row].map((t, j) => (
+              <div className="lh-tile" key={j} aria-hidden={j >= row.length}>
+                <span>{t.code}</span>
+                <TileLogo src={t.logo} label={t.code} dark={DARK_LOGOS.has(t.code)} />
+                <b className={t.perf < 0 ? "dn" : ""}>{pct(t.perf)}</b>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="lh-note">Les performances passées ne préjugent pas des performances futures.</p>
+    </>
+  );
+}
 
 export default async function Home() {
   if (await getUser()) redirect("/tableau-de-bord");
 
-  // Vrais calls publiés, avec leur performance depuis la publication (pas de chiffres inventés).
-  const db = await getDb();
-  const calls = await db.select().from(schema.calls).where(and(eq(schema.calls.status, "open"), like(schema.calls.symbol, "%.%"))).orderBy(desc(schema.calls.createdAt)).limit(3).catch(() => []);
-  const quotes = calls.length ? await market.quotes([...new Set(calls.map((c) => c.symbol))]).catch(() => []) : [];
-  const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
-
   return (
-    <div className="lp">
-      <section className="lp-hero">
-        <div className="lp-hero-in">
-          <span className="pill acc">Méthode Scale Investor</span>
-          <h1>Les pépites de demain, sélectionnées et expliquées.</h1>
-          <p className="lead">MarketKap réunit l&apos;expertise humaine et la donnée : des sélections d&apos;actions argumentées, une recherche approfondie sur chaque entreprise et le suivi de votre portefeuille. Investissez avec une méthode.</p>
-          <div className="lp-cta">
-            <Link className="btn acc lg" href="/inscription">Commencer maintenant</Link>
-            <a className="btn ghost lg" href="#methode">Découvrir la méthode</a>
+    <div className="lh">
+      <section className="lh-w lh-hero">
+        <div>
+          <h1>Trouve les <em>pépites</em> avant tout le monde.</h1>
+          <p className="lh-sub">MarketKap applique la méthode Scale Investor à ton portefeuille : mid-caps en forte croissance, 8 à 10 convictions, une thèse et un objectif pour chaque achat.</p>
+          <div className="lh-cta"><a className="lh-btn dark" href="#offres">Voir les abonnements →</a><a className="lh-btn ghost" href="#comment">Découvrir l&apos;app</a></div>
+          <div className="lh-trust"><span>Sans engagement</span><span>Résiliable en 1 clic</span><span>6 000 actions suivies</span></div>
+        </div>
+        <div className="lh-shot" aria-hidden="true">
+          <div className="row">
+            <div className="sc"><small>Mon portefeuille</small><b>27 296 €</b><span className="up">▲ +1,2 % aujourd&apos;hui</span>
+              <svg viewBox="0 0 200 70" preserveAspectRatio="none"><defs><linearGradient id="lhg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#CEFD85" /><stop offset="1" stopColor="#CEFD85" stopOpacity="0" /></linearGradient></defs><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10 L200 70 L0 70Z" fill="url(#lhg)" /><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10" fill="none" stroke="#161616" strokeWidth="2" /></svg>
+            </div>
+            <div className="sc l"><small>MÉTHODE ✦</small><b>+18,4 %</b><small>depuis l&apos;achat</small><div className="lh-six">6 lignes sur 8-10</div></div>
           </div>
-          <ul className="lp-proof">
-            <li><b>6 000+</b><span>entreprises analysables</span></li>
-            <li><b>10 ans</b><span>de comptes par entreprise</span></li>
-            <li><b>8 à 10</b><span>lignes, une par secteur</span></li>
-          </ul>
+          <div className="sc lst"><div><span>ASML Holding</span><b className="up">▲ 1,8 %</b></div><div><span>Schneider Electric</span><b className="up">▲ 0,9 %</b></div><div><span>Axon Enterprise</span><b className="dn">▼ 1,2 %</b></div></div>
         </div>
-        <div className="lp-visual" aria-hidden="true">
-          <div className="lp-glass c1">
-            <span className="mute sm">Chaque call</span>
-            <b style={{ display: "block", fontSize: 20, marginTop: 10 }}>Une thèse et un prix cible</b>
-            <p className="sm" style={{ margin: "12px 0 0" }}>Écrits dès l&apos;achat, suivis jusqu&apos;à la vente avec la règle T.O.B.O.</p>
+      </section>
+
+      <section id="actions" className="lh-rec">
+        <div className="lh-w c"><div className="lh-k">Notre recette</div><h2>Ne nous crois pas <em>sur parole</em>.</h2></div>
+        <Suspense fallback={<p className="lh-note">Chargement des performances…</p>}><Receipts /></Suspense>
+      </section>
+
+      <section className="lh-w lh-sec">
+        <div className="lh-k">Pourquoi MarketKap</div>
+        <h2>Trois façons d&apos;investir <em>en Bourse</em>.</h2>
+        <p className="lh-lead">Seul, tu passes tes soirées dans les rapports annuels. En gestion privée, tu paies 1 à 2 % par an. Avec MarketKap, tu gardes la main et tu suis une méthode claire.</p>
+        <div className="lh-three">
+          <div className="lh-col"><h3>Seul</h3><div className="p">Gratuit, mais ton temps compte</div><ul><li>Des heures de recherche</li><li>Pas de méthode claire</li><li>Décisions sous le coup de l&apos;émotion</li><li className="ok">Tu gardes le contrôle</li></ul></div>
+          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">À partir de 16 € par mois</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Calls avec thèse et prix cible</li><li className="ok">Pépites repérées chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
+          <div className="lh-col"><h3>Gestion privée</h3><div className="p">1 à 2 % de frais par an</div><ul><li>Frais élevés chaque année</li><li>Tu ne choisis rien</li><li>Peu de transparence</li><li className="ok">Zéro effort</li></ul></div>
+        </div>
+      </section>
+
+      <section className="lh-w lh-sec">
+        <div className="lh-k">L&apos;app</div>
+        <h2>Tout ce qu&apos;il faut, <em>rien de plus</em>.</h2>
+        <div className="lh-feat">
+          <div className="lh-f big"><div className="ic">✦</div><h3>Calls de la méthode</h3><p>Chaque achat est publié avec sa thèse, son prix d&apos;entrée et son objectif. Tu suis la progression vers l&apos;objectif en temps réel, et tu sais pourquoi on vend grâce à la grille T.O.B.O.</p></div>
+          {FEATURES.map(([ic, t, d]) => <div className="lh-f" key={t}><div className="ic">{ic}</div><h3>{t}</h3><p>{d}</p></div>)}
+        </div>
+      </section>
+
+      <section id="offres" className="lh-w lh-sec">
+        <div className="lh-pr">
+          <div className="lh-k">Abonnements</div>
+          <h2>Choisis ton <em>rythme</em>.</h2>
+          <p className="lh-lead c">Sans engagement. Change de formule ou résilie quand tu veux.</p>
+          <Pricing />
+          <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
+        </div>
+      </section>
+
+      <section id="comment" className="lh-w lh-sec c">
+        <h2>Un process <em>ultra simple</em>.</h2>
+        <div className="lh-pcards">
+          <div className="lh-pc"><div className="art a1"><ArtAdd /></div><h3>Ajoute ton portefeuille</h3><p>Saisis tes actions en quelques secondes. Le P&amp;L, la répartition et ta réserve se calculent tout seuls.</p></div>
+          <div className="lh-pc"><div className="art a2"><ArtFunnel /></div><h3>Reçois les pépites</h3><p>On part du marché, on isole la niche qui croît de plus de 15 % par an, puis le pure player qui la domine. Tu reçois le call avec sa thèse.</p></div>
+          <div className="lh-pc"><div className="art a3"><ArtTarget /></div><h3>Vise l&apos;objectif</h3><p>Chaque achat a un prix cible. Tu suis la progression, et la grille T.O.B.O. te dit quand vendre.</p></div>
+        </div>
+        <Link className="lh-btn dark big" href="/inscription">Commencer maintenant <span className="arr">→</span></Link>
+      </section>
+
+      <section id="avis" className="lh-w lh-sec">
+        <div className="lh-k">Avis</div>
+        <h2>Ce qu&apos;en disent <em>nos membres</em>.</h2>
+        {REVIEWS.length ? (
+          <div className="lh-revs">
+            {REVIEWS.map((r) => (
+              <div className="lh-rv" key={r.name + r.text}>
+                <div className="st">{"★".repeat(r.stars)}</div>
+                <p>« {r.text} »</p>
+                <div className="who"><i>{r.name[0]}</i><span><b>{r.name}</b><br />{r.plan}</span></div>
+              </div>
+            ))}
           </div>
-          <div className="lp-glass c2">
-            <span className="mute sm">Les critères de la méthode</span>
-            <ul className="lp-checks"><li>CA +15 % / an</li><li>Marges en hausse</li><li>FCF qui suit</li><li>Dilution faible</li></ul>
-          </div>
-        </div>
+        ) : (
+          <div className="lh-rv empty"><div className="st">★★★★★</div><p>Les premiers membres rejoignent MarketKap. Leurs avis s&apos;afficheront ici, publiés avec leur accord.</p><Link className="lh-btn ghost" href="#offres">Devenir membre</Link></div>
+        )}
       </section>
 
-      <section id="offre" className="lp-sec">
-        <div className="lp-hd"><span className="eyebrow">Ce que vous obtenez</span><h2>Tout pour investir avec conviction, au même endroit.</h2></div>
-        <div className="lp-grid4">
-          {OFFER.map(([ic, t, d]) => (
-            <article className="panel lp-card" key={t}>
-              <span className="k-ic lp-ic"><Icon name={ic} /></span>
-              <h3>{t}</h3>
-              <p className="mute">{d}</p>
-            </article>
-          ))}
-        </div>
+      <section className="lh-w lh-sec lh-faq">
+        <h2>Questions <em>fréquentes</em>.</h2>
+        <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       </section>
 
-      <section id="methode" className="lp-sec lp-method" style={{ backgroundImage: "url(/img/landing.webp)" }}>
-        <div className="lp-hd"><span className="eyebrow">La méthode</span><h2>Un entonnoir, des règles, et une discipline de vente.</h2></div>
-        <div className="lp-funnel">
-          {FUNNEL.map(([t, d], i) => (
-            <div className="lp-step" key={t}><span className="n">{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></div>
-          ))}
-        </div>
-        <div className="lp-rules">
-          <div className="lp-glass"><h3>Allocation</h3><p>90 % investis sur 8 à 10 lignes, une par secteur. 10 % de réserve pour renforcer après une baisse de 15 à 20 % sur un support.</p></div>
-          <div className="lp-glass"><h3>Vente T.O.B.O.</h3><div className="lp-tobo">{TOBO.map(([l, t], i) => <span key={i}><b>{l}</b>{t}</span>)}</div></div>
-        </div>
-      </section>
-
-      <section id="calls" className="lp-sec">
-        <div className="lp-hd"><span className="eyebrow">Nos calls</span><h2>Chaque sélection est publiée, datée et suivie.</h2><p className="mute">Prix d&apos;entrée, objectif et performance depuis la publication : rien n&apos;est effacé.</p></div>
-        {calls.length ? (
-          <div className="lp-grid3">
-            {calls.map((c) => {
-              const now = qOf[c.symbol]?.price;
-              const perf = now && isFinite(now) ? now / c.entryPrice - 1 : null;
-              return (
-                <article className="panel lp-call" key={c.id}>
-                  <div className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={40} /><span><b>{c.name}</b><small className="mute">Publié le {c.createdAt.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small></span></div>
-                  <p>{c.title}</p>
-                  <div className="lp-callf"><span className="mute sm">Entrée {money(c.entryPrice, c.currency)}{c.targetPrice ? ` · objectif ${money(c.targetPrice, c.currency)}` : ""}</span>{perf != null && <b className={tone(perf)}>{pct(perf)}</b>}</div>
-                </article>
-              );
-            })}
-          </div>
-        ) : <p className="panel mute">Les premiers calls seront publiés ici.</p>}
-        <p className="sm mute" style={{ marginTop: 14 }}>Les performances passées ne préjugent pas des performances futures.</p>
-      </section>
-
-      <section className="lp-sec">
-        <div className="lp-hd"><span className="eyebrow">Comment ça marche</span><h2>Trois étapes pour démarrer.</h2></div>
-        <div className="lp-grid3">
-          {[["Créez votre compte", "Quelques secondes, avec votre e-mail."], ["Reportez votre portefeuille", "Ajoutez vos actions : la valeur, les plus-values et les règles de la méthode se calculent seules."], ["Suivez nos sélections", "Recevez les calls, explorez les pépites et analysez chaque entreprise avant d'acheter."]].map(([t, d], i) => (
-            <div className="panel lp-how" key={t}><span className="n">{i + 1}</span><h3>{t}</h3><p className="mute">{d}</p></div>
-          ))}
-        </div>
-      </section>
-
-      <section id="questions" className="lp-sec lp-faq">
-        <div className="lp-hd"><span className="eyebrow">Questions</span><h2>Vos questions, nos réponses.</h2></div>
-        <div className="lp-qs">{FAQ.map(([q, a]) => <details className="panel" key={q}><summary>{q}</summary><p className="mute">{a}</p></details>)}</div>
-      </section>
-
-      <section className="lp-sec lp-final">
-        <h2>Prêt à investir avec une méthode ?</h2>
-        <p className="lead">Rejoignez les investisseurs Scale Investor et suivez nos prochaines sélections.</p>
-        <Link className="btn acc lg" href="/inscription">Créer mon compte</Link>
+      <section className="lh-w">
+        <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Rejoins MarketKap dès aujourd&apos;hui. Sans engagement.</p><a className="lh-btn lime" href="#offres">Voir les abonnements →</a></div>
       </section>
     </div>
   );

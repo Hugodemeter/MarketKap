@@ -27,21 +27,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
       </head>
       <body>
         <AppFrame
           loggedIn={!!user}
           nav={
             <header className="pnav">
-              <Link className="pbrand" href="/"><span className="brand">M</span>MarketKap</Link>
+              <Link className="pbrand" href="/">Market<b>Kap</b></Link>
               <nav aria-label="Sections">
-                <a href="/#methode">La méthode</a><a href="/#offre">L&apos;offre</a><a href="/#calls">Nos calls</a><a href="/#questions">Questions</a>
+                <a href="/#actions">Actions</a><a href="/#offres">Offres</a><a href="/#comment">Comment ça marche</a><a href="/#avis">Avis</a>
               </nav>
-              <div className="pcta"><Link href="/connexion">Connexion</Link><Link className="btn acc" href="/inscription">Commencer</Link></div>
+              <div className="pcta"><Link className="lh-btn ghost sm" href="/connexion">Connexion</Link><Link className="lh-btn dark sm" href="/inscription">Commencer</Link></div>
             </header>
           }
-          foot={<footer className="pfoot"><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span><span>Les informations publiées ne constituent pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital.</span></footer>}
+          foot={<footer className="pfoot"><span className="pbrand">Market<b>Kap</b></span><span className="pf-l">MarketKap est un outil pédagogique. Les contenus ne constituent pas un conseil en investissement personnalisé. Investir en Bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</span><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span></footer>}
           side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} />}
           top={null}
         >
