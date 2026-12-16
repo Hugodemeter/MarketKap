@@ -73,7 +73,7 @@ export default async function StockPage({ params, searchParams }: P) {
             </div>
           </div>
           <div className="ratios" style={{ marginTop: 22 }}>
-            {[["Capitalisation", compact(quote.marketCap, cur)], ["PER", num(pe, 1)], ["Rendement", dy == null ? "—" : pct(dy, 2, false)], ["Plus bas / haut 52 sem.", `${num(quote.yearLow, 2)} – ${num(quote.yearHigh, 2)}`], ["Croissance CA 5 ans", pct(cagr(fin.map((f) => f.revenue), 5))]].map(([a, b]) => (
+            {[["Capitalisation", compact(quote.marketCap, cur)], ["PER", num(pe, 1)], ["Rendement", dy == null ? "—" : pct(dy, 2, false)], ["Plus bas / haut 52 sem.", `${num(quote.yearLow, 2)} – ${num(quote.yearHigh, 2)}`], ["Croissance CA 5 ans", pct(cagr(fin.map((f) => f.revenue), 5))]].filter(([, b]) => b && b !== "—" && !b.includes("NaN")).map(([a, b]) => (
               <div key={a}><span className="mute sm">{a}</span><b>{b}</b></div>
             ))}
           </div>
@@ -155,6 +155,8 @@ async function FinData({ symbol, quarterly, currency }: { symbol: string; quarte
 
 type Row = [string, string, string?];
 function KV({ title, rows }: { title: string; rows: Row[] }) {
+  rows = rows.filter(([, v]) => v && v !== "—" && !v.includes("NaN"));
+  if (!rows.length) return <div className="kv"><h3>{title}</h3><p className="fw-empty">Données disponibles avec la source de données complète (EODHD).</p></div>;
   return (
     <div className="kv">
       <h3>{title}</h3>

@@ -68,13 +68,22 @@ async function chart(symbol: string, range: string, interval: string, revalidate
 
 const isDemo = (s: string) => !s.includes(".");
 
-/** Nom d'usage, sans forme juridique : « LVMH Moët Hennessy Louis Vuitton SE » → « LVMH Moët Hennessy Louis Vuitton ». */
-const shortName = (n: string) => n.replace(/[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|s\.?a|se|n\.?v|ag|s\.?p\.?a|a\/s|asa|ab|oyj|holdings?|group|class [a-z])\.?$/gi, "").replace(/[,.]?\s+(inc|corp|plc|sa|se|ag|nv)\.?$/gi, "").trim();
+const GENERIC = new Set(["societe", "compagnie", "groupe", "group", "the", "air", "bank", "banco", "banca", "general", "deutsche", "royal", "united", "american", "first", "national", "international", "credit", "standard"]);
+const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Nom d'usage pour la recherche d'actualités : « LVMH Moët Hennessy - Louis Vuitton, Societe Europeenne » → « LVMH ». */
+function brand(name: string) {
+  const base = name.split(/,| - /)[0].replace(/^the\s+/i, "").replace(/\b(inc|corp|corporation|co|company|ltd|limited|plc|s\.?a\.?|se|n\.?v\.?|ag|s\.?p\.?a\.?|a\/s|asa|ab|oyj|holdings?|class [a-z])\.?(?=\s|$)/gi, "").replace(/\s+/g, " ").trim();
+  const w = base.split(" ");
+  if (w.length === 1) return base;
+  const first = w[0];
+  return (first.length >= 4 || /^[A-Z0-9&]{2,}$/.test(first)) && !GENERIC.has(fold(first)) ? first : w.slice(0, 2).join(" ");
+}
 const unxml = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
 
 /** Dernières actualités via le flux RSS public de Google Actualités (en français, 30 derniers jours). */
 async function googleNews(name: string, country: string): Promise<NewsItem[]> {
-  const q = `"${shortName(name)}" when:30d`;
+  const term = brand(name);
+  const q = `"${term}" when:30d`;
   const fr = !/united states|états-unis/i.test(country);
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + (fr ? "" : " bourse OR action OR résultats"))}&hl=fr&gl=FR&ceid=FR:fr`;
   try {
@@ -89,7 +98,9 @@ async function googleNews(name: string, country: string): Promise<NewsItem[]> {
       const d = new Date(tag("pubDate"));
       return { title, url: tag("link") || undefined, source: source || undefined, summary: "", date: isNaN(+d) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10), t: +d || 0 };
     });
-    return items.sort((a, b) => b.t - a.t).slice(0, 12).map(({ t: _t, ...n }) => n);
+    const key = fold(term);
+    const junk = /warrant|optionsschein|turbo|zertifikat|\(\S+\.\S+\)|cours de l'action|stock price|share price|quote|profil/i;
+    return items.filter((n) => fold(n.title).includes(key) && !junk.test(n.title)).sort((a, b) => b.t - a.t).slice(0, 12).map(({ t: _t, ...n }) => n);
   } catch {
     return [];
   }
