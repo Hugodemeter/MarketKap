@@ -78,3 +78,58 @@ export function PortfolioHero({ points, total, currency, day, dayPct, actions }:
     </section>
   );
 }
+
+const SHORT: [string, string][] = [["1S", "1w"], ["1M", "1m"], ["1A", "1y"], ["5A", "5y"], ["YTD", "ytd"], ["Tout", "all"]];
+
+/** Carte « solde » compacte : valeur, variation du jour et de la période, petite courbe et actions. */
+export function BalanceCard({ points, total, currency, dayPct, actions }: {
+  points: Pt[]; total: number; currency: string; dayPct: number | null; actions?: React.ReactNode;
+}) {
+  const [per, setPer] = useState("1y");
+  const [hov, setHov] = useState<number | null>(null);
+  const data = useMemo(() => {
+    const s = since(per), d = points.filter((p) => p.time >= s);
+    const out = d.length >= 2 ? d : points.slice(-2);
+    const step = Math.max(1, Math.ceil(out.length / 60));
+    return out.filter((_, i) => i % step === 0 || i === out.length - 1);
+  }, [points, per]);
+  const W = 600, H = 120, PAD = 8;
+  const vals = data.map((p) => p.value);
+  const lo = Math.min(...vals), hi = Math.max(...vals), rg = hi - lo || Math.max(1, hi * 0.02);
+  const xy = data.map((p, i) => [(i / Math.max(1, data.length - 1)) * W, PAD + (H - 2 * PAD) * (1 - (p.value - lo) / rg)] as [number, number]);
+  const first = data[0]?.value ?? total, cur = hov != null ? data[hov] : null;
+  const shown = cur ? cur.value : total;
+  const chPct = first ? shown / first - 1 : null, up = (chPct ?? 0) >= 0, col = up ? "#22a06b" : "#e5484d";
+  const hasCurve = data.length >= 2 && total > 0;
+  const path = smooth(xy);
+  const label = cur ? new Date(cur.time + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : PERIODS.find(([, c]) => c === per)?.[2];
+  return (
+    <section className="bal" aria-label="Valeur du portefeuille">
+      <div className="bal-hd">
+        <span className="bal-l">Valeur du portefeuille</span>
+        <nav className="seg" aria-label="Période">{SHORT.map(([l, c]) => <button key={c} type="button" aria-pressed={per === c} onClick={() => { setPer(c); setHov(null); }}>{l}</button>)}</nav>
+      </div>
+      <div className="bal-v">{money(shown, currency)}</div>
+      <div className="bal-ch">
+        {dayPct != null && !cur && <span className={dayPct >= 0 ? "up" : "dn"}>{dayPct >= 0 ? "▲" : "▼"} {pct(Math.abs(dayPct), 2, false)} aujourd&apos;hui</span>}
+        {hasCurve && <span style={{ color: col }}>{up ? "+" : "−"}{pct(Math.abs(chPct ?? 0), 1, false)} {label}</span>}
+      </div>
+      <div className="bal-ft">
+        {actions && <div className="bal-act">{actions}</div>}
+        <div className="bal-cv">
+          {hasCurve ? (
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur du portefeuille"
+              onMouseLeave={() => setHov(null)} onTouchEnd={() => setHov(null)}
+              onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
+              <defs><linearGradient id="balg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={col} stopOpacity=".14" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
+              <path d={`${path}L${W},${H}L0,${H}Z`} fill="url(#balg)" />
+              <path d={path} fill="none" stroke={col} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+              {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d5d9df" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
+            </svg>
+          ) : <div className="ph-empty" style={{ height: 90 }}>La courbe apparaîtra avec votre première action.</div>}
+          {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: col }} />}
+        </div>
+      </div>
+    </section>
+  );
+}

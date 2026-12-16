@@ -13,8 +13,8 @@ const SORTS = [["value", "Valeur"], ["pnl", "P&L"], ["name", "Nom"]] as const;
 type SortKey = (typeof SORTS)[number][0];
 
 /** Liste des actifs : P&L du jour ou total, en € ou en % (un tap sur un chiffre bascule toute la liste). */
-export function Holdings({ rows, currency, total, add }: {
-  rows: HoldingRow[]; currency: string;
+export function Holdings({ rows, currency, total, add, limit }: {
+  rows: HoldingRow[]; currency: string; limit?: number;
   total: { dayEur: number; dayPct: number | null; totEur: number; totPct: number | null; realized: number };
   add?: React.ReactNode;
 }) {
@@ -22,6 +22,7 @@ export function Holdings({ rows, currency, total, add }: {
   const [unit, setUnit] = useState<"pct" | "eur">("pct");
   const [sort, setSort] = useState<SortKey>("value");
   const [desc, setDesc] = useState(true);
+  const [all, setAll] = useState(false);
 
   const pnl = (r: { dayEur: number; dayPct: number | null; totEur: number; totPct: number | null }) =>
     period === "day" ? { eur: r.dayEur, pct: r.dayPct } : { eur: r.totEur, pct: r.totPct };
@@ -42,21 +43,23 @@ export function Holdings({ rows, currency, total, add }: {
 
   return (
     <section className="hold" aria-label="Mes actions">
-      <div className="hold-bar">
-        <label className="hold-sort" aria-label="Trier par">
-          <select value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); setDesc(k !== "name"); }}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        </label>
-        <button type="button" className="hold-dir" onClick={() => setDesc((d) => !d)} aria-label={desc ? "Ordre décroissant" : "Ordre croissant"} title="Inverser l'ordre">⇅</button>
+      <div className="hold-hd"><h2>Mes actions</h2>
         <span className="hold-seg" role="tablist" aria-label="P&L">
           <button type="button" role="tab" aria-selected={period === "day"} onClick={() => setPeriod("day")}>Jour</button>
           <button type="button" role="tab" aria-selected={period === "all"} onClick={() => setPeriod("all")}>Total</button>
         </span>
       </div>
-      <div className="hold-hd"><h2>Mes actions</h2>{add}</div>
+      <div className="hold-bar">
+        <label className="hold-sort" aria-label="Trier par">
+          <select value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); setDesc(k !== "name"); }}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        </label>
+        <button type="button" className="hold-dir" onClick={() => setDesc((d) => !d)} aria-label={desc ? "Ordre décroissant" : "Ordre croissant"} title="Inverser l'ordre">⇅</button>
+        <span style={{ marginLeft: "auto" }}>{add}</span>
+      </div>
       {rows.length ? (
         <>
           <ul>
-            {sorted.map((r) => {
+            {(limit && !all ? sorted.slice(0, limit) : sorted).map((r) => {
               const v = pnl(r);
               return (
                 <li key={r.symbol}>
@@ -71,6 +74,7 @@ export function Holdings({ rows, currency, total, add }: {
               );
             })}
           </ul>
+          {limit && rows.length > limit && <button type="button" className="hold-more" onClick={() => setAll((a) => !a)}>{all ? "Réduire" : `Voir les ${rows.length} lignes`} →</button>}
           <div className="hold-tot">
             <span>{period === "day" ? "P&L du jour" : "P&L total"}{period === "all" && total.realized ? <small> dont {money(total.realized, currency)} réalisés</small> : null}</span>
             <button type="button" className={`h-pl big ${tone(unit === "eur" ? tot.eur : tot.pct)}`} onClick={flip} title="Afficher en € ou en %">{show(tot)}</button>
