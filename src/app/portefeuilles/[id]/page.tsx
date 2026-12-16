@@ -7,7 +7,8 @@ import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { money, num, pct, tone } from "@/lib/format";
 import { ValueChart } from "@/components/ValueChart";
-import { TransactionForm } from "@/components/TransactionForm";
+import { AddStockDialog } from "@/components/AddStockDialog";
+import { Logo } from "@/components/Logo";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
 import { Kpi, Spark } from "@/components/Viz";
 
@@ -37,7 +38,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
             <PortfolioMenu id={P.id} name={P.name} />
           </div>
         </div>
-        <a className="btn acc" href="#ajouter">+ Ajouter une action</a>
+        <AddStockDialog portfolios={[{ id: P.id, name: P.name }]} />
       </div>
 
       <div className="kpi4">
@@ -65,7 +66,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.symbol}>
-                    <td><Link href={`/actions/${encodeURIComponent(r.symbol)}`}>{r.symbol}</Link> <span className="mute sm">{r.name}</span></td>
+                    <td><Link className="withlogo" href={`/actions/${encodeURIComponent(r.symbol)}`} style={{ textDecoration: "none" }}><Logo symbol={r.symbol} name={r.name} src={r.logo} size={32} /><span><b>{r.symbol}</b><span className="mute sm">{r.name}</span></span></Link></td>
                     <td><Spark values={r.spark} w={70} h={24} color={r.gainPct >= 0 ? "var(--up)" : "var(--dn)"} /></td>
                     <td>{num(r.quantity, r.quantity % 1 ? 4 : 0)}</td>
                     <td>{money(r.avgCost, r.currency)}</td>
@@ -79,13 +80,8 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
               </tbody>
             </table>
           </div>
-        ) : <p className="mute">Aucune position ouverte. Ajoutez une première action ci-dessous.</p>}
+        ) : <p className="mute">Aucune position ouverte. Cliquez sur « Ajouter une action » pour enregistrer votre premier achat.</p>}
         {s.currencies.some((c) => c !== base) && <p className="note">Valeurs converties en {base} au taux de change actuel. « Retirer » efface l&apos;action et toutes ses transactions ; pour garder l&apos;historique, enregistrez plutôt une vente.</p>}
-      </div>
-
-      <div className="panel" style={{ marginTop: 16 }} id="ajouter">
-        <h2>Ajouter un achat ou une vente</h2>
-        <TransactionForm portfolios={[{ id: P.id, name: P.name }]} />
       </div>
 
       <div className="panel" style={{ marginTop: 16 }}>
@@ -93,7 +89,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         {txs.length ? (
           <div className="scroll">
             <table className="stack">
-              <thead><tr><th>Date</th><th>Opération</th><th>Action</th><th>Quantité</th><th>Prix</th><th>Frais</th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Opération</th><th>Action</th><th>Quantité</th><th>Prix</th><th></th></tr></thead>
               <tbody>
                 {txs.map((t) => (
                   <tr key={t.id}>
@@ -102,7 +98,6 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
                     <td><Link href={`/actions/${encodeURIComponent(t.symbol)}`}>{t.symbol}</Link></td>
                     <td>{num(t.quantity, t.quantity % 1 ? 4 : 0)}</td>
                     <td>{money(t.price, t.currency)}</td>
-                    <td>{money(t.fees, t.currency)}</td>
                     <td><form action={deleteTransaction.bind(null, P.id, t.id)}><button className="x" aria-label={`Supprimer la transaction ${t.symbol} du ${t.tradeDate}`}>Supprimer</button></form></td>
                   </tr>
                 ))}

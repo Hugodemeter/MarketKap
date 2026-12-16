@@ -20,7 +20,7 @@ export const STRATEGY = {
 } as const;
 
 export type Pick = {
-  symbol: string; name: string; sector: string; price: number; changePct: number; currency: string; marketCap: number;
+  symbol: string; name: string; sector: string; price: number; changePct: number; currency: string; marketCap: number; logo?: string;
   score: number; passed: string[];
   metrics: { growth: number | null; margin: number | null; marginDelta: number | null; fcfGrowth: number | null; dilution: number | null; pfcf: number | null; fromHigh: number };
 };
@@ -43,7 +43,7 @@ export function evaluate(q: Quote, p: Profile | null, f: AnnualFinancials[]): Pi
   };
   const passed = STRATEGY.criteria.filter((c) => ok[c.key]);
   return {
-    symbol: q.symbol, name: p?.name ?? q.name, sector: p?.sector || "Autre", price: q.price, changePct: q.changePct, currency: q.currency,
+    symbol: q.symbol, name: p?.name ?? q.name, sector: p?.sector || "Autre", price: q.price, changePct: q.changePct, currency: q.currency, logo: p?.logo ?? market.logo(q.symbol),
     marketCap: q.marketCap, score: ok.growth ? passed.reduce((s, c) => s + c.points, 0) : Math.min(40, passed.reduce((s, c) => s + c.points, 0)), passed: passed.map((c) => c.label),
     metrics: { growth, margin, marginDelta, fcfGrowth, dilution, pfcf, fromHigh: q.yearHigh ? q.price / q.yearHigh - 1 : 0 },
   };

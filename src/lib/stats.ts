@@ -6,7 +6,7 @@ import { positionsFrom, quantityAt } from "./portfolio";
 
 export type Row = {
   symbol: string; name: string; sector: string; currency: string; quantity: number; avgCost: number;
-  price: number; value: number; cost: number; gain: number; gainPct: number; day: number; dividends: number; spark: number[];
+  price: number; value: number; cost: number; gain: number; gainPct: number; day: number; dividends: number; spark: number[]; logo?: string;
 };
 
 /** Valorisation d'un ensemble de transactions (un portefeuille ou tous) dans la devise de référence. */
@@ -37,7 +37,7 @@ export async function portfolioStats(txs: Transaction[]) {
     const spark = h.filter((_, k) => k % 5 === 0 || k === h.length - 1).slice(-52).map((b) => b.close);
     return {
       ...p, name: q?.name ?? p.symbol, sector: profiles[i]?.sector || "Autre", price, value, cost, gain: value - cost,
-      gainPct: price / p.avgCost - 1, day: q?.changePct ?? 0, dividends: p.quantity * dps * rate, spark,
+      gainPct: price / p.avgCost - 1, day: q?.changePct ?? 0, dividends: p.quantity * dps * rate, spark, logo: profiles[i]?.logo ?? market.logo(p.symbol),
     };
   }).sort((a, b) => b.value - a.value);
 

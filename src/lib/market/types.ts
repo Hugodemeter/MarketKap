@@ -54,6 +54,8 @@ export interface MarketProvider {
   readonly id: "eodhd" | "fmp" | "demo";
   search(query: string): Promise<SearchHit[]>;
   featured(): Promise<string[]>;
+  /** URL du logo, sans appel réseau (l'interface retombe sur les initiales si l'image manque). */
+  logo(symbol: string): string | undefined;
   /** Univers analysé par l'Explorer (plus large que `featured`). */
   universe(): Promise<string[]>;
   /** Actualités récentes, de la plus récente à la plus ancienne. */

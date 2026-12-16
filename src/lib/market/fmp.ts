@@ -24,6 +24,9 @@ const FEATURED = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "MC.PA", "OR.
 
 export const fmpProvider: MarketProvider = {
   id: "fmp",
+  logo(symbol) {
+    return `https://financialmodelingprep.com/image-stock/${encodeURIComponent(symbol)}.png`;
+  },
   async search(query) {
     const q = query.trim();
     if (!q) return [];

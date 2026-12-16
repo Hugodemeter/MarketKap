@@ -57,11 +57,11 @@ button:disabled{opacity:.55;cursor:default}
 .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .acc{background:var(--acc);color:var(--accink)}
 .x{background:transparent;color:var(--mute);padding:6px 10px;min-height:36px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
 .row label,.field{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 130px}
 .stackv{display:grid;gap:18px}
 .scroll{overflow-x:auto}
-.pagehd{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:4px 0 18px}
+.pagehd{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin:4px 0 18px}
 .pagehd p{margin:6px 0 0}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--panel2);color:var(--mute)}
 .pill.acc{background:var(--acc);color:var(--accink)}
@@ -117,11 +117,12 @@ th:first-child,td:first-child{text-align:left}
 td a{font-weight:600;text-decoration:none}
 
 /* Onglets et boutons segmentés */
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
 .tabs a,.tabs button{background:var(--panel);color:var(--mute);border-radius:99px}
 .tabs [aria-current=page],.tabs [aria-selected=true]{background:var(--acc);color:var(--accink)}
-.seg{display:inline-flex;justify-self:start;flex-wrap:wrap;background:var(--panel2);border-radius:99px;padding:3px}
-.seg>*{text-decoration:none;background:transparent;color:var(--mute);border-radius:99px;padding:7px 14px;min-height:38px;font-size:13px}
+.seg{display:inline-flex;justify-self:start;flex-wrap:wrap;gap:8px;background:transparent;padding:0}
+.seg>*{text-decoration:none;background:var(--panel2);color:var(--mute);border-radius:99px;padding:8px 16px;min-height:38px;font-size:13px;display:inline-flex;align-items:center}
+.seg>:hover{color:var(--ink)}
 .seg>[aria-pressed=true],.seg>[aria-current=page]{background:var(--acc);color:var(--accink)}
 
 /* Fiche entreprise */
@@ -192,3 +193,49 @@ td a{font-weight:600;text-decoration:none}
 @media(max-width:860px){.hero,.dcf,.landing{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.bars i,.alloc i,.gauge i,.prog i{transition:height .3s,width .3s}}
+
+/* Logos d'entreprise */
+.logo{display:inline-grid;place-items:center;flex:0 0 auto;object-fit:contain;background:#fff;padding:3px;font-weight:700;letter-spacing:-.02em}
+.logo.ini{padding:0}
+.withlogo{display:flex;align-items:center;gap:12px;min-width:0}
+.withlogo>span{display:grid;min-width:0}
+
+/* Fenêtres (popup) */
+dialog.modal{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(640px,calc(100vw - 24px));width:100%;overflow:visible}
+dialog.modal::backdrop{background:#000a;backdrop-filter:blur(3px)}
+.modal-in{background:var(--panel);border-radius:22px;padding:24px;box-shadow:0 24px 60px #0009}
+.modal-in .row{gap:14px}
+dialog.modal.wide{max-width:min(1100px,calc(100vw - 24px))}
+
+/* Explorer */
+.block{margin-bottom:36px}
+.block>.phd{margin-bottom:16px}
+.pick{text-decoration:none;display:grid;gap:14px;align-content:start;transition:transform .15s}
+.pick:hover{transform:translateY(-2px)}
+.pick h3{margin:0;font-size:16px}
+.sel{display:grid;gap:6px;background:var(--panel2);border-radius:14px;padding:12px 14px}
+.sel p{margin:0;font-weight:600;font-size:14px}
+.tag.acc{background:var(--acc);color:var(--accink);justify-self:start;font-weight:600}
+
+/* Données financières interactives */
+.fbars .bars>div{cursor:crosshair}
+.fbars .bars>div.on i{background:var(--acc);filter:brightness(1.08)}
+.fbars .bars>div:hover i{opacity:1}
+.fbars .tip{position:absolute;bottom:calc(100% + 8px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 12px;display:grid;gap:2px;font-size:12px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 8px 24px #0006}
+.fbars .tip b{font-size:15px}
+.fbars .tip .mute{color:inherit;opacity:.7}
+.fbars .tip .up,.fbars .tip .dn{filter:brightness(.7)}
+.fbars{padding-top:58px;margin-top:-50px}
+.fbars.big{padding-top:76px;margin-top:0}
+.fbars.big .bars{height:340px;gap:10px;margin-bottom:24px}
+.fbars.big .yl{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);margin-top:6px}
+.card .hd .zoom{min-height:30px;padding:2px 8px;font-size:16px;border-radius:10px}
+.card .hd .zoom:hover{background:var(--panel2);color:var(--ink)}
+.ftab{width:100%;border-collapse:collapse;font-size:13px}
+.ftab th,.ftab td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.ftab tbody th{text-align:left}
+.fnav{display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
+.fnav select{width:auto;min-width:220px}
+.fnav .btn{min-width:44px}
+.pagehd .srch{min-width:min(100%,320px)}
+.pagehd .srch input{width:100%}

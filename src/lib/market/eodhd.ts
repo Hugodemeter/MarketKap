@@ -34,6 +34,9 @@ const UNIVERSE = [
   "DSY.PA", "CAP.PA", "SAF.PA", "DG.PA", "EL.PA", "KER.PA", "BN.PA", "RI.PA", "STMPA.PA", "SOI.PA", "TEP.PA", "VIRP.PA", "ERF.PA",
   "ADYEN.AS", "BESI.AS", "WKL.AS", "PRX.AS", "IFX.XETRA", "RHM.XETRA", "MUV2.XETRA", "DB1.XETRA", "SY1.XETRA", "LONN.SW",
   "SIKA.SW", "PGHN.SW", "DSV.CO", "ATCO-A.ST", "EVO.ST", "HEXA-B.ST", "REL.LSE", "LSEG.LSE", "EXPN.LSE", "RACE.MI", "MONC.MI",
+  // Moyennes valeurs, cœur de la méthode
+  "LSS.PA", "TRI.PA", "ELIS.PA", "IPS.PA", "WAVE.PA", "EXA.PA", "VU.PA", "NEX.PA", "SPIE.PA", "DIM.PA", "ATE.PA", "SOP.PA", "ITP.PA", "GTT.PA", "VLA.PA",
+  "NEM.XETRA", "HAG.XETRA", "EVD.XETRA", "AIXA.XETRA", "ASM.AS", "IMCD.AS", "REY.MI", "AMP.MI", "BC.MI", "NIBE-B.ST", "SECT-B.ST", "LAGR-B.ST", "INDT.ST", "MELE.BR",
 ];
 
 const fundamentals = (symbol: string) => get<Row>(`fundamentals/${enc(symbol)}`, {}, DAY);
@@ -46,10 +49,14 @@ export const eodhdProvider: MarketProvider = {
   async search(query) {
     const q = query.trim();
     if (!q) return [];
-    const rows = await get<Row[]>(`search/${enc(q)}`, { limit: 10, type: "stock" }, DAY).catch(() => []);
+    const rows = await get<Row[]>(`search/${enc(q)}`, { limit: 15, type: "stock" }, DAY).catch(() => []);
     return rows.map((r): SearchHit => ({
       symbol: `${str(r.Code)}.${str(r.Exchange)}`, name: str(r.Name), exchange: str(r.Exchange), currency: str(r.Currency),
     }));
+  },
+  logo(symbol) {
+    const [code, ex] = symbol.split(".");
+    return ex ? `https://eodhd.com/img/logos/${ex}/${code}.png` : undefined;
   },
   async featured() {
     return FEATURED;

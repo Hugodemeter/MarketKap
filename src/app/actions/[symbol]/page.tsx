@@ -10,7 +10,8 @@ import { PriceChart } from "@/components/PriceChart";
 import { Fundamentals } from "@/components/Fundamentals";
 import { Ratios } from "@/components/Ratios";
 import { Dcf } from "@/components/Dcf";
-import { TransactionForm } from "@/components/TransactionForm";
+import { AddStockDialog } from "@/components/AddStockDialog";
+import { Logo } from "@/components/Logo";
 import { evaluate, STRATEGY } from "@/lib/strategy";
 
 const TABS = [["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
@@ -64,8 +65,7 @@ export default async function StockPage({ params, searchParams }: P) {
           <div className="co-hd">
             <div>
               <div className="row" style={{ alignItems: "center", gap: 12 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {profile.logo && <img className="logoimg" src={profile.logo} alt="" />}
+                <Logo symbol={symbol} name={profile.name} src={profile.logo ?? market.logo(symbol)} size={52} />
                 {profile.sector && <span className="tag">{profile.sector}</span>}
                 <span className="tag">{profile.exchange}</span>
               </div>
@@ -74,6 +74,7 @@ export default async function StockPage({ params, searchParams }: P) {
             <div style={{ textAlign: "right" }}>
               <div className="big">{money(quote.price, cur)}</div>
               <span className={tone(quote.changePct)}>{money(quote.change, cur)} ({pct(quote.changePct, 2)}) aujourd&apos;hui</span>
+              {portfolios.length > 0 && <div style={{ marginTop: 12 }}><AddStockDialog portfolios={portfolios} symbol={symbol} name={profile.name} defaultPrice={+quote.price.toFixed(2)} label="+ Ajouter au portefeuille" /></div>}
             </div>
           </div>
           <div className="ratios" style={{ marginTop: 22 }}>
@@ -151,14 +152,6 @@ export default async function StockPage({ params, searchParams }: P) {
           )}
         </div>
       </section>
-      {portfolios.length > 0 && (
-        <section className="band" style={{ paddingTop: 0 }}>
-          <div className="wrap panel">
-            <h2>Ajouter à un portefeuille</h2>
-            <TransactionForm portfolios={portfolios} symbol={symbol} defaultPrice={+quote.price.toFixed(2)} />
-          </div>
-        </section>
-      )}
     </>
   );
 }

@@ -91,23 +91,36 @@ export async function deletePortfolio(id: string) {
 
 /* ---------- Transactions ---------- */
 
+const localToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); // AAAA-MM-JJ
+
 const txSchema = z.object({
   portfolioId: z.uuid(),
-  symbol: z.string().trim().toUpperCase().min(1, "Choisissez une action").max(20),
+  symbol: z.string().trim().toUpperCase().max(20).default(""),
   type: z.enum(["buy", "sell"]),
   quantity: z.coerce.number().positive("Quantité invalide"),
-  price: z.coerce.number().positive("Prix invalide"),
+  price: z.coerce.number().positive("Prix invalide").optional(),
   fees: z.coerce.number().min(0).default(0),
-  tradeDate: z.iso.date("Date invalide"),
+  tradeDate: z.iso.date("Date invalide").default(localToday),
 });
 
 export async function addTransaction(_: FormState, fd: FormData): Promise<FormState> {
-  const p = txSchema.safeParse(Object.fromEntries(fd));
+  const raw = Object.fromEntries([...fd].filter(([, v]) => v !== ""));
+  const p = txSchema.safeParse(raw);
   if (!p.success) return { error: p.error.issues[0].message };
+  // Action tapée sans être choisie dans la liste : on prend le premier résultat de la recherche.
+  if (!p.data.symbol) {
+    const q = String(fd.get("query") ?? "").trim();
+    const [hit] = q ? await market.search(q).catch(() => []) : [];
+    if (!hit) return { error: q ? `Aucune action trouvée pour « ${q} ».` : "Choisissez une action dans la liste." };
+    p.data.symbol = hit.symbol;
+  }
   const { db } = await ownPortfolio(p.data.portfolioId);
   const profile = await market.profile(p.data.symbol).catch(() => null);
   if (!profile) return { error: `Action « ${p.data.symbol} » introuvable.` };
-  await db.insert(schema.transactions).values({ ...p.data, currency: profile.currency });
+  // Prix laissé vide : cours du jour.
+  const price = p.data.price ?? (await market.quotes([p.data.symbol]).catch(() => []))[0]?.price;
+  if (!price) return { error: "Indiquez le prix unitaire." };
+  await db.insert(schema.transactions).values({ ...p.data, price, currency: profile.currency });
   revalidatePath(`/portefeuilles/${p.data.portfolioId}`);
   revalidatePath("/tableau-de-bord");
   return { ok: true };
