@@ -29,6 +29,7 @@ Ouvrir http://localhost:3000. Sans configuration :
 
 | Variable | Rôle |
 | --- | --- |
+| `EODHD_API_KEY` | Clé [EODHD](https://eodhd.com), recommandée pour l'Europe (symboles `MC.PA`, `SAP.XETRA`, `ASML.AS`…). Prioritaire sur FMP. |
 | `FMP_API_KEY` | Clé [Financial Modeling Prep](https://site.financialmodelingprep.com). Active les vraies cotations, l'historique et les états financiers. |
 | `DATABASE_URL` | URL PostgreSQL de production (Neon, Supabase…). Vide = PGlite local. |
 | `BASE_CURRENCY` | Devise de référence des portefeuilles (défaut `EUR`). |
@@ -44,7 +45,7 @@ src/
   app/                  pages (accueil, connexion, inscription, portefeuilles, actions) et routes API
   components/           graphiques, formulaires, onglets d'analyse
   db/                   schéma Drizzle et connexion (Postgres ou PGlite)
-  lib/market/           fournisseurs de données : fmp.ts (réel) et demo.ts (fictif), même interface
+  lib/market/           fournisseurs de données : eodhd.ts et fmp.ts (réels), demo.ts (fictif), même interface
   lib/analysis.ts       séries fondamentales, ratios, indicateurs techniques, DCF
   lib/portfolio.ts      calcul des positions à partir des transactions
   lib/actions.ts        server actions (comptes, portefeuilles, transactions)

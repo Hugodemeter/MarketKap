@@ -48,7 +48,7 @@ export type AnnualFinancials = {
 };
 
 export interface MarketProvider {
-  readonly id: "fmp" | "demo";
+  readonly id: "eodhd" | "fmp" | "demo";
   search(query: string): Promise<SearchHit[]>;
   featured(): Promise<string[]>;
   profile(symbol: string): Promise<Profile | null>;
