@@ -31,6 +31,8 @@ export type Bar = { time: string; open: number; high: number; low: number; close
 /** Un exercice annuel. Montants dans la devise de publication, en unités (pas en millions). */
 export type AnnualFinancials = {
   year: number;
+  /** Libellé de la période : « 2024 » ou « T3 2025 » en trimestriel. */
+  label?: string;
   revenue: number;
   grossProfit: number;
   operatingIncome: number;
@@ -50,6 +52,8 @@ export type AnnualFinancials = {
 /** Article d'actualité lié à une entreprise. */
 export type NewsItem = { title: string; date: string; summary: string; url?: string; source?: string };
 
+export type Period = "annual" | "quarter";
+
 export interface MarketProvider {
   readonly id: "eodhd" | "fmp" | "catalog" | "demo";
   search(query: string): Promise<SearchHit[]>;
@@ -63,7 +67,8 @@ export interface MarketProvider {
   profile(symbol: string): Promise<Profile | null>;
   quotes(symbols: string[]): Promise<Quote[]>;
   history(symbol: string, years?: number): Promise<Bar[]>;
-  financials(symbol: string): Promise<AnnualFinancials[]>; // du plus ancien au plus récent
+  /** Comptes du plus ancien au plus récent ; en trimestriel, montants du trimestre (pas cumulés). */
+  financials(symbol: string, period?: Period): Promise<AnnualFinancials[]>;
   /** Taux de change : 1 unité de `from` vaut N unités de `to`. */
   fx(from: string, to: string): Promise<number>;
 }

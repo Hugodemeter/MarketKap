@@ -8,7 +8,7 @@ import type { AnnualFinancials } from "./types";
  */
 type Fact = { start?: string; end: string; val: number; form?: string; fp?: string; filed?: string };
 type Facts = Record<string, Record<string, { units?: Record<string, Fact[]> }>>;
-export type SecData = { fin: AnnualFinancials[]; shares: number | null };
+export type SecData = { fin: AnnualFinancials[]; quarters: AnnualFinancials[]; shares: number | null };
 
 const UA = process.env.SEC_USER_AGENT || "MarketKap/1.0 (application d'analyse boursiere)";
 const memo = new Map<number, { at: number; p: Promise<SecData | null> }>();
@@ -32,6 +32,51 @@ function annual(facts: Facts, names: string[], unit = "USD", instant = false): M
     }
     // Un concept peut s'arrêter ou commencer en cours de route : on complète sans écraser.
     for (const [y, f] of best) if (!out.has(y)) out.set(y, f.val);
+  }
+  return out;
+}
+
+/**
+ * Valeurs trimestrielles d'un concept, indexées par date de clôture (AAAA-MM).
+ * Flux : périodes de ~3 mois des 10-Q ; le 4e trimestre = exercice annuel − 3 trimestres publiés.
+ * Stocks (bilan) : valeur à chaque date de clôture.
+ */
+function quarterly(facts: Facts, names: string[], unit = "USD", instant = false): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const name of names) {
+    const list = facts["us-gaap"]?.[name]?.units?.[unit];
+    if (!list) continue;
+    const q = new Map<string, number>();
+    const latest = new Map<string, Fact>(); // dernier dépôt par période (début → fin)
+    for (const f of list) {
+      if (!/^(10-Q|10-K)/.test(f.form ?? "")) continue;
+      const k = `${instant ? "" : f.start}>${f.end}`;
+      const c = latest.get(k);
+      if (!c || (f.filed ?? "") > (c.filed ?? "")) latest.set(k, f);
+    }
+    if (instant) {
+      for (const f of latest.values()) q.set(f.end.slice(0, 7), f.val);
+    } else {
+      // Les 10-Q publient souvent des cumuls depuis le début de l'exercice (3, 6, 9, 12 mois) :
+      // un trimestre = cumul − cumul précédent de même début.
+      const byStart = new Map<string, Fact[]>();
+      for (const f of latest.values()) if (f.start) byStart.set(f.start, [...(byStart.get(f.start) ?? []), f]);
+      const direct = new Map<string, number>(), derived = new Map<string, number>();
+      for (const group of byStart.values()) {
+        group.sort((a, b) => a.end.localeCompare(b.end));
+        group.forEach((f, n) => {
+          const d = days(f.start!, f.end), k = f.end.slice(0, 7);
+          if (Math.abs(d - 91) <= 15) direct.set(k, f.val);
+          else if (n > 0 && [182, 273, 365].some((t) => Math.abs(d - t) <= 20)) {
+            const p = group[n - 1];
+            if (Math.abs(days(p.start!, p.end) - (d - 91)) <= 25) derived.set(k, f.val - p.val);
+          }
+        });
+      }
+      for (const [k, v] of derived) q.set(k, v);
+      for (const [k, v] of direct) q.set(k, v);
+    }
+    for (const [k, v] of q) if (!out.has(k)) out.set(k, v);
   }
   return out;
 }
@@ -85,6 +130,27 @@ async function load(cik: number): Promise<SecData | null> {
     if (factor !== 1) { fin[i - 1].sharesOut *= factor; fin[i - 1].eps /= factor; }
   }
 
+  // Trimestres : mêmes concepts, montants du trimestre seul.
+  const qr = quarterly(f, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"]), qgp = quarterly(f, ["GrossProfit"]), qcogs = quarterly(f, ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]);
+  const qop = quarterly(f, ["OperatingIncomeLoss"]), qni = quarterly(f, ["NetIncomeLoss", "ProfitLoss"]);
+  const qeps = quarterly(f, ["EarningsPerShareDiluted", "EarningsPerShareBasic"], "USD/shares");
+  const qsh = quarterly(f, ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"], "shares");
+  const qocf = quarterly(f, ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]);
+  const qcap = quarterly(f, ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]);
+  const qdiv = quarterly(f, ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"]), qbb = quarterly(f, ["PaymentsForRepurchaseOfCommonStock"]);
+  const qcash = quarterly(f, ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"], "USD", true);
+  const qdebt = quarterly(f, ["LongTermDebt", "LongTermDebtNoncurrent", "DebtInstrumentCarryingAmount"], "USD", true);
+  const qeq = quarterly(f, ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "USD", true);
+  const quarters: AnnualFinancials[] = [...qr.keys()].sort().slice(-16).map((k) => {
+    const revenue = qr.get(k) ?? 0, netIncome = qni.get(k) ?? 0, shares = qsh.get(k) ?? 0, o = qocf.get(k) ?? 0, c = -(qcap.get(k) ?? 0);
+    const y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7));
+    return {
+      year: y, label: `T${Math.ceil(m / 3)} ${y}`, revenue, grossProfit: qgp.get(k) ?? (qcogs.has(k) ? revenue - qcogs.get(k)! : 0), operatingIncome: qop.get(k) ?? 0,
+      netIncome, eps: qeps.get(k) ?? (shares ? netIncome / shares : 0), sharesOut: shares, operatingCashFlow: o, capex: c, freeCashFlow: o + c,
+      dividendsPaid: qdiv.get(k) ?? 0, buybacks: qbb.get(k) ?? 0, cash: qcash.get(k) ?? 0, totalDebt: qdebt.get(k) ?? 0, totalEquity: qeq.get(k) ?? 0,
+    };
+  }).filter((x) => x.revenue > 0);
+
   // Actions en circulation à la dernière date publiée (somme des catégories d'actions).
   const so = (j.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) as Fact[];
   const lastEnd = so.reduce((m, x) => (x.end > m ? x.end : m), "");
@@ -94,7 +160,7 @@ async function load(cik: number): Promise<SecData | null> {
     if (!byEnd.has(k)) byEnd.set(k, x);
   }
   const shares = byEnd.size ? [...byEnd.values()].reduce((s, x) => s + x.val, 0) : fin.at(-1)?.sharesOut ?? null;
-  return { fin, shares };
+  return { fin, quarters, shares };
 }
 
 /** Données SEC mises en mémoire un jour par instance (le fichier source pèse plusieurs Mo). */

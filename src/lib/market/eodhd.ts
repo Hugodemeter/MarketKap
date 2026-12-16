@@ -41,7 +41,9 @@ const UNIVERSE = [
 
 const fundamentals = (symbol: string) => get<Row>(`fundamentals/${enc(symbol)}`, {}, DAY);
 /** Les tableaux annuels EODHD sont des objets indexés par date. */
-const yearly = (section: unknown) => Object.values(obj(obj(section).yearly)).map(obj);
+const yearly = (section: unknown, key: "yearly" | "quarterly" = "yearly") => Object.values(obj(obj(section)[key])).map(obj);
+/** « 2025-09-30 » → « T3 2025 ». */
+const quarterOf = (d: string) => `T${Math.ceil(Number(d.slice(5, 7)) / 3)} ${d.slice(0, 4)}`;
 const yearOf = (r: Row) => Number(str(r.date).slice(0, 4));
 
 export const eodhdProvider: MarketProvider = {
@@ -104,23 +106,25 @@ export const eodhdProvider: MarketProvider = {
       .map((r): Bar => ({ time: str(r.date), open: num(r.open), high: num(r.high), low: num(r.low), close: num(r.close), volume: num(r.volume) }))
       .sort((a, b) => a.time.localeCompare(b.time));
   },
-  async financials(symbol) {
+  async financials(symbol, period = "annual") {
     const f = await fundamentals(symbol);
     const fin = obj(f.Financials);
-    const by = (rows: Row[]) => new Map(rows.map((r) => [yearOf(r), r]));
-    const B = by(yearly(fin.Balance_Sheet)), C = by(yearly(fin.Cash_Flow));
+    const q = period === "quarter", sec = q ? "quarterly" : "yearly";
+    const keyOf = (r: Row) => (q ? str(r.date) : yearOf(r));
+    const by = (rows: Row[]) => new Map(rows.map((r) => [keyOf(r), r]));
+    const B = by(yearly(fin.Balance_Sheet, sec)), C = by(yearly(fin.Cash_Flow, sec));
     const eps = new Map(Object.values(obj(obj(f.Earnings).Annual)).map(obj).map((e) => [yearOf(e), num(e.epsActual)]));
-    return yearly(fin.Income_Statement)
+    return yearly(fin.Income_Statement, sec)
       .map((i): AnnualFinancials => {
-        const y = yearOf(i);
-        const b = B.get(y) ?? {}, c = C.get(y) ?? {};
+        const y = yearOf(i), k = keyOf(i);
+        const b = B.get(k) ?? {}, c = C.get(k) ?? {};
         const ocf = num(c.totalCashFromOperatingActivities);
         const capex = -Math.abs(num(c.capitalExpenditures));
         const sharesOut = num(b.commonStockSharesOutstanding) || num(obj(f.SharesStats).SharesOutstanding);
         const netIncome = num(i.netIncome);
         return {
-          year: y, revenue: num(i.totalRevenue), grossProfit: num(i.grossProfit), operatingIncome: num(i.operatingIncome),
-          netIncome, eps: eps.get(y) || (sharesOut ? netIncome / sharesOut : 0), sharesOut,
+          year: y, label: q ? quarterOf(str(i.date)) : undefined, revenue: num(i.totalRevenue), grossProfit: num(i.grossProfit), operatingIncome: num(i.operatingIncome),
+          netIncome, eps: (!q && eps.get(y)) || (sharesOut ? netIncome / sharesOut : 0), sharesOut,
           operatingCashFlow: ocf, capex, freeCashFlow: num(c.freeCashFlow) || ocf + capex,
           dividendsPaid: Math.abs(num(c.dividendsPaid)),
           buybacks: Math.abs(Math.min(0, num(c.salePurchaseOfStock))),
@@ -129,8 +133,8 @@ export const eodhdProvider: MarketProvider = {
         };
       })
       .filter((x) => x.year > 0 && x.revenue > 0)
-      .sort((a, b) => a.year - b.year)
-      .slice(-15);
+      .sort((a, b) => a.year - b.year || (a.label ?? "").localeCompare(b.label ?? ""))
+      .slice(q ? -16 : -15);
   },
   async fx(from, to) {
     if (from === to) return 1;

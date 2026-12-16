@@ -4,6 +4,7 @@ import { market } from "@/lib/market";
 export async function GET(req: Request) {
   const s = new URL(req.url).searchParams.get("symbol")?.slice(0, 20);
   if (!s) return Response.json(null, { status: 400 });
-  const [fin, [q]] = await Promise.all([market.financials(s).catch(() => []), market.quotes([s]).catch(() => [])]);
-  return Response.json({ symbol: s, marketCap: q?.marketCap ?? null, years: fin.map((f) => ({ year: f.year, revenue: f.revenue, netIncome: f.netIncome, fcf: f.freeCashFlow, shares: f.sharesOut })) });
+  const period = new URL(req.url).searchParams.get("periode") === "trimestriel" ? "quarter" : "annual";
+  const [fin, [q]] = await Promise.all([market.financials(s, period).catch(() => []), market.quotes([s]).catch(() => [])]);
+  return Response.json({ symbol: s, marketCap: q?.marketCap ?? null, period, years: fin.map((f) => ({ year: f.year, label: f.label, revenue: f.revenue, netIncome: f.netIncome, fcf: f.freeCashFlow, shares: f.sharesOut })) });
 }

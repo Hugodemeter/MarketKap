@@ -169,9 +169,19 @@ export const demoProvider: MarketProvider = {
     const c = find(symbol);
     return c ? gen(c).bars.slice(-Math.round(years * 252)) : [];
   },
-  async financials(symbol) {
+  async financials(symbol, period = "annual") {
     const c = find(symbol);
-    return c ? gen(c).fin : [];
+    if (!c) return [];
+    const fin = gen(c).fin;
+    if (period === "annual") return fin;
+    // Trimestres fictifs : l'année répartie avec une légère saisonnalité, sur les 4 derniers exercices.
+    const W = [0.23, 0.245, 0.25, 0.275];
+    const flow = ["revenue", "grossProfit", "operatingIncome", "netIncome", "eps", "operatingCashFlow", "capex", "freeCashFlow", "dividendsPaid", "buybacks"] as const;
+    return fin.slice(-4).flatMap((f) => W.map((w, q) => {
+      const x = { ...f, year: f.year, label: `T${q + 1} ${f.year}` };
+      for (const k of flow) x[k] = f[k] * w;
+      return x;
+    }));
   },
   logo() {
     return undefined;

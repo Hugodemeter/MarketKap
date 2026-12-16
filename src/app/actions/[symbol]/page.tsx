@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
-import { cagr, metricSeries, ratios } from "@/lib/analysis";
+import { cagr, finCharts, ratios } from "@/lib/analysis";
+import type { AnnualFinancials, Bar } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
 import { getUser } from "@/lib/auth";
 import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
-import { Fundamentals } from "@/components/Fundamentals";
+import { FinGrid } from "@/components/FinGrid";
 import { Ratios } from "@/components/Ratios";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
@@ -15,7 +16,7 @@ import { Logo } from "@/components/Logo";
 import { evaluate, STRATEGY } from "@/lib/strategy";
 
 const TABS = [["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
-type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string }> };
+type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string }> };
 
 export async function generateMetadata({ params }: P) {
   const { symbol } = await params;
@@ -24,7 +25,8 @@ export async function generateMetadata({ params }: P) {
 
 export default async function StockPage({ params, searchParams }: P) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
-  const { onglet } = await searchParams;
+  const { onglet, periode } = await searchParams;
+  const quarterly = periode === "trimestriel";
   const tab = TABS.find(([k]) => k === onglet)?.[0] ?? "recap";
   const [profile, [quote], fin, user] = await Promise.all([
     market.profile(symbol).catch(() => null),
@@ -92,7 +94,7 @@ export default async function StockPage({ params, searchParams }: P) {
             {TABS.map(([k, l]) => <Link key={k} className="btn" href={`?onglet=${k}`} aria-current={k === tab ? "page" : undefined} scroll={false}>{l}</Link>)}
           </nav>
           {tab === "graphique" && <div className="panel"><PriceChart bars={await market.history(symbol, 10).catch(() => [])} currency={cur} /></div>}
-          {tab === "fondamentaux" && (fin.length ? <Fundamentals metrics={metricSeries(fin)} years={fin.map((f) => f.year)} currency={cur} /> : <p className="panel">États financiers indisponibles pour cette valeur.</p>)}
+          {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} />}
           {tab === "ratios" && (fin.length ? <Ratios groups={ratios(fin, quote)} currency={cur} /> : <p className="panel">Ratios indisponibles pour cette valeur.</p>)}
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
@@ -155,5 +157,39 @@ export default async function StockPage({ params, searchParams }: P) {
         </div>
       </section>
     </>
+  );
+}
+
+/** Cours de clôture à la fin de chaque période (dernier cours connu à cette date). */
+function periodPrices(f: AnnualFinancials[], bars: Bar[], quarterly: boolean) {
+  return f.map((x) => {
+    const q = quarterly ? Number(/T(\d)/.exec(x.label ?? "")?.[1]) : 4;
+    const end = `${x.year}-${String((q || 4) * 3).padStart(2, "0")}-31`;
+    let p: number | null = null;
+    for (const b of bars) { if (b.time <= end) p = b.close; else break; }
+    return bars.length && bars[0].time <= end ? p : null;
+  });
+}
+
+async function FinData({ symbol, quarterly, currency }: { symbol: string; quarterly: boolean; currency: string }) {
+  const [f, bars] = await Promise.all([
+    market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
+    market.history(symbol, 10).catch(() => [] as Bar[]),
+  ]);
+  const labels = f.map((x) => x.label ?? String(x.year));
+  return (
+    <div className="finwhite">
+      <div className="fw-top">
+        <div>
+          <h2>Données financières</h2>
+          <p>{f.length ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · montants en ${currency}` : "Aucune donnée pour cette période."}</p>
+        </div>
+        <nav className="fw-seg" aria-label="Période">
+          <Link href="?onglet=fondamentaux&periode=annuel" scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
+          <Link href="?onglet=fondamentaux&periode=trimestriel" scroll={false} aria-current={quarterly ? "page" : undefined}>Trimestriel</Link>
+        </nav>
+      </div>
+      {f.length ? <FinGrid charts={finCharts(f, periodPrices(f, bars, quarterly), quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>}
+    </div>
   );
 }

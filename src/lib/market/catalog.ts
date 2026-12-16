@@ -143,10 +143,11 @@ export const catalogProvider: MarketProvider = {
     const c = await chart(symbol, years > 5 ? "10y" : `${Math.max(1, Math.round(years))}y`, "1d", 3600);
     return c?.bars ?? [];
   },
-  async financials(symbol) {
-    if (isDemo(symbol)) return demoProvider.financials(symbol);
+  async financials(symbol, period = "annual") {
+    if (isDemo(symbol)) return demoProvider.financials(symbol, period);
     const r = BY_SYM.get(symbol);
-    return r?.[10] ? (await secData(r[10]))?.fin ?? [] : [];
+    const d = r?.[10] ? await secData(r[10]) : null;
+    return (period === "quarter" ? d?.quarters : d?.fin) ?? [];
   },
   async fx(from, to) {
     if (from === to) return 1;

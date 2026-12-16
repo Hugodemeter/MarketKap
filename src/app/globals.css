@@ -393,3 +393,52 @@ table.stack tbody tr:hover{background:rgba(255,255,255,.04)}
 .x.edit{color:var(--accl);font-weight:600;border:1px solid var(--glass-b);border-radius:99px;padding:6px 14px}
 .x.edit:hover{background:var(--panel2)}
 .modal-in{text-align:left;white-space:normal}
+
+/* ---- Données financières : panneau blanc, traits fins ---- */
+.finwhite{background:#fff;color:#16181d;border-radius:24px;padding:28px;border:1px solid #eceef2;box-shadow:0 1px 2px #0000000d,0 20px 50px -30px #0006;font-feature-settings:"tnum"}
+.fw-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.fw-top h2{margin:0 0 4px;font-size:20px;font-weight:600;color:#16181d;letter-spacing:-.01em}
+.fw-top p{margin:0;color:#7a808c;font-size:13px}
+.fw-seg{display:inline-flex;background:#f4f5f7;border:1px solid #eceef2;border-radius:999px;padding:3px}
+.fw-seg a{padding:6px 16px;border-radius:999px;font-size:13px;color:#5b616d;text-decoration:none;font-weight:500}
+.fw-seg a[aria-current=page]{background:#fff;color:#16181d;box-shadow:0 1px 3px #0000001f}
+.fw-empty{color:#7a808c;margin:0}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.fg-card{border:1px solid #eceef2;border-radius:16px;padding:16px 16px 8px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.fg-card:hover{border-color:#dfe2e8;box-shadow:0 6px 20px -12px #0003}
+.fg-card header,.fg-in>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.fg-card h3{margin:0;font-size:13px;font-weight:600;color:#2a2e36;letter-spacing:0}
+.fg-last{margin:4px 0 0;font-size:17px;font-weight:600;color:#16181d}
+.fg-last small{font-size:11px;font-weight:400;color:#9aa0ab}
+.fg-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11px;color:#5b616d}
+.fg-tr{display:flex;align-items:center;gap:6px}
+.fg-leg span{display:inline-flex;align-items:center;gap:6px}
+.fg-table th i{margin-right:6px;vertical-align:1px}
+.fg-leg i,.fg-tr i,.fg-table th i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.fg-x{background:none;border:1px solid transparent;color:#9aa0ab;border-radius:8px;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;padding:0}
+.fg-x:hover{color:#16181d;border-color:#eceef2;background:#f7f8fa}
+.fg-chart{position:relative}
+.fg-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.fg-chart .grid{stroke:#eef0f3;stroke-width:1;shape-rendering:crispEdges}
+.fg-chart .zero{stroke:#c9cdd4;stroke-width:1;shape-rendering:crispEdges}
+.fg-chart .tick,.fg-chart .xl{fill:#9aa0ab;font-size:9.5px;font-family:inherit}
+.fg-chart g{transition:opacity .12s}
+.fg-chart g.dim rect{opacity:.35}
+.fg-tip{position:absolute;width:max-content;min-width:130px;top:-6px;transform:translate(-50%,-100%);background:#fff;color:#16181d;border:1px solid #eceef2;border-radius:10px;padding:8px 10px;display:grid;gap:3px;font-size:12px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 10px 30px -10px #0004}
+.fg-tl{color:#7a808c;font-size:11px}
+.fg-tr b{margin-left:auto;padding-left:14px;font-weight:600}
+.fg-modal{border:none;padding:0;border-radius:24px;width:min(1040px,94vw);max-height:92vh;background:#fff;color:#16181d;box-shadow:0 30px 80px -20px #0008}
+.fg-modal::backdrop{background:#0b0c0f99;backdrop-filter:blur(4px)}
+.fg-in{padding:26px 28px}
+.fg-in h2{margin:0;font-size:20px;font-weight:600;color:#16181d}
+.fg-in .fg-chart .tick,.fg-in .fg-chart .xl{font-size:11px}
+.fg-nav{display:flex;gap:6px;align-items:center}
+.fg-nav button,.fg-nav select{background:#fff;border:1px solid #e3e6eb;color:#16181d;border-radius:10px;height:34px;min-width:34px;font:inherit;font-size:13px;cursor:pointer;padding:0 10px}
+.fg-nav button:hover,.fg-nav select:hover{background:#f7f8fa}
+.fg-table{overflow-x:auto;margin-top:18px;border-top:1px solid #eceef2}
+.fg-table table{border-collapse:collapse;font-size:12px;width:max-content;min-width:100%}
+.fg-table th,.fg-table td{padding:9px 12px;border-bottom:1px solid #f1f2f5;text-align:right;white-space:nowrap;color:#2a2e36;font-weight:400;background:#fff}
+.fg-table thead th{color:#9aa0ab;font-weight:500}
+.fg-table tbody th{text-align:left;font-weight:500;position:sticky;left:0}
+@media (max-width:640px){.finwhite{padding:18px;border-radius:18px}.fg{grid-template-columns:1fr}}
+.fg-in .fg-tip{top:4px;transform:translateX(-50%)}

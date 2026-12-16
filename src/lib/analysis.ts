@@ -109,3 +109,51 @@ export function dcf(i: { fcf0: number; g1: number; g2: number; r: number; exit: 
   const tv = (fc * i.exit) / (1 + i.r) ** 10;
   return { value: pv + tv, pv, tv, flows };
 }
+
+/* ---------- Grille des données financières ---------- */
+
+export type ChartUnit = "money" | "perShare" | "pct" | "count" | "x";
+export type FinChart = { key: string; title: string; unit: ChartUnit; stacked?: boolean; series: { name: string; color: string; values: (number | null)[] }[] };
+
+const C = { green: "#5f9413", indigo: "#5b6cff", rose: "#e0607e", teal: "#21a294", amber: "#e3972e", red: "#e5484d", sky: "#3b9fe0", violet: "#8b5cf6", slate: "#7c8798", gold: "#d4b106" };
+
+/**
+ * Indicateurs affichés en grille. `prices` donne le cours à la clôture de chaque période (valorisation).
+ * En trimestriel, le BPA et le FCF de la valorisation sont pris sur 12 mois glissants.
+ */
+export function finCharts(f: AnnualFinancials[], prices: (number | null)[], quarterly: boolean): FinChart[] {
+  const v = (fn: (x: AnnualFinancials, i: number) => number | null) => f.map(fn);
+  const ttm = (fn: (x: AnnualFinancials) => number) => f.map((_, i) => (quarterly ? (i >= 3 ? f.slice(i - 3, i + 1).reduce((s, x) => s + fn(x), 0) : null) : fn(f[i])));
+  const epsT = ttm((x) => x.eps), fcfT = ttm((x) => x.freeCashFlow);
+  const back = quarterly ? 4 : 1;
+  return [
+    { key: "rev", title: "Chiffre d'affaires", unit: "money", series: [{ name: "Chiffre d'affaires", color: C.green, values: v((x) => x.revenue) }] },
+    { key: "growth", title: `Croissance du CA (${quarterly ? "sur un an" : "annuelle"})`, unit: "pct", series: [{ name: "Croissance", color: C.indigo, values: v((x, i) => (i >= back && f[i - back].revenue > 0 ? x.revenue / f[i - back].revenue - 1 : null)) }] },
+    { key: "ni", title: "Résultat net", unit: "money", series: [{ name: "Résultat net", color: C.rose, values: v((x) => x.netIncome) }] },
+    { key: "fcf", title: "Free cash flow", unit: "money", series: [{ name: "Free cash flow", color: C.amber, values: v((x) => x.freeCashFlow) }] },
+    { key: "eps", title: "Bénéfice par action", unit: "perShare", series: [{ name: "BPA", color: C.gold, values: v((x) => x.eps) }] },
+    { key: "margins", title: "Marges", unit: "pct", series: [
+      { name: "Brute", color: C.sky, values: v((x) => div(x.grossProfit, x.revenue)) },
+      { name: "Opérationnelle", color: C.indigo, values: v((x) => div(x.operatingIncome, x.revenue)) },
+      { name: "Nette", color: C.violet, values: v((x) => div(x.netIncome, x.revenue)) },
+    ] },
+    { key: "cashdebt", title: "Trésorerie et dette", unit: "money", series: [
+      { name: "Trésorerie", color: C.green, values: v((x) => x.cash) },
+      { name: "Dette", color: C.red, values: v((x) => x.totalDebt) },
+    ] },
+    { key: "dps", title: "Dividende par action", unit: "perShare", series: [{ name: "Dividende", color: C.teal, values: v((x) => div(x.dividendsPaid, x.sharesOut)) }] },
+    { key: "roc", title: "Retour aux actionnaires", unit: "money", stacked: true, series: [
+      { name: "Dividendes", color: C.teal, values: v((x) => x.dividendsPaid) },
+      { name: "Rachats d'actions", color: "#8fd3c9", values: v((x) => x.buybacks) },
+    ] },
+    { key: "shares", title: "Actions en circulation", unit: "count", series: [{ name: "Actions", color: C.slate, values: v((x) => x.sharesOut || null) }] },
+    { key: "returns", title: "Rentabilité", unit: "pct", series: [
+      { name: "ROE", color: C.sky, values: v((x) => (quarterly ? null : div(x.netIncome, x.totalEquity))) },
+      { name: "ROIC", color: C.violet, values: v((x) => (quarterly ? null : roic(x))) },
+    ].filter((s) => s.values.some((y) => y != null)) },
+    { key: "valuation", title: "Valorisation", unit: "x", series: [
+      { name: "PER", color: C.indigo, values: prices.map((p, i) => (p && epsT[i] && epsT[i]! > 0 ? p / epsT[i]! : null)) },
+      { name: "Prix / FCF", color: C.amber, values: prices.map((p, i) => (p && fcfT[i] && fcfT[i]! > 0 && f[i].sharesOut ? (p * f[i].sharesOut) / fcfT[i]! : null)) },
+    ] },
+  ].filter((c) => c.series.length && c.series.some((s) => s.values.some((y) => y != null && y !== 0))) as FinChart[];
+}

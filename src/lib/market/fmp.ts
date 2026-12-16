@@ -84,18 +84,19 @@ export const fmpProvider: MarketProvider = {
       .map((r): Bar => ({ time: str(r.date), open: num(r.open), high: num(r.high), low: num(r.low), close: num(r.close), volume: num(r.volume) }))
       .sort((a, b) => a.time.localeCompare(b.time));
   },
-  async financials(symbol) {
-    const p = { symbol, period: "annual", limit: 15 };
+  async financials(symbol, period = "annual") {
+    const p = { symbol, period: period === "quarter" ? "quarter" : "annual", limit: period === "quarter" ? 16 : 15 };
     const [inc, bal, cf] = await Promise.all([get("income-statement", p, DAY), get("balance-sheet-statement", p, DAY), get("cash-flow-statement", p, DAY)]);
-    const by = (rows: Row[]) => new Map(rows.map((r) => [str(r.fiscalYear) || str(r.date).slice(0, 4), r]));
+    const key = (r: Row) => (period === "quarter" ? str(r.date) : str(r.fiscalYear) || str(r.date).slice(0, 4));
+    const by = (rows: Row[]) => new Map(rows.map((r) => [key(r), r]));
     const B = by(bal), C = by(cf);
     return inc
       .map((i): AnnualFinancials => {
-        const y = str(i.fiscalYear) || str(i.date).slice(0, 4);
-        const b = B.get(y) ?? {}, c = C.get(y) ?? {};
+        const k = key(i), y = str(i.fiscalYear) || str(i.date).slice(0, 4);
+        const b = B.get(k) ?? {}, c = C.get(k) ?? {};
         const ocf = num(c.operatingCashFlow), capex = num(c.capitalExpenditure);
         return {
-          year: Number(y), revenue: num(i.revenue), grossProfit: num(i.grossProfit), operatingIncome: num(i.operatingIncome),
+          year: Number(y), label: period === "quarter" ? `${str(i.period).replace("Q", "T")} ${y}` : undefined, revenue: num(i.revenue), grossProfit: num(i.grossProfit), operatingIncome: num(i.operatingIncome),
           netIncome: num(i.netIncome), eps: num(i.epsDiluted) || num(i.eps), sharesOut: num(i.weightedAverageShsOutDil) || num(i.weightedAverageShsOut),
           operatingCashFlow: ocf, capex, freeCashFlow: num(c.freeCashFlow) || ocf + capex,
           dividendsPaid: Math.abs(num(c.commonDividendsPaid) || num(c.netDividendsPaid) || num(c.dividendsPaid)),
@@ -104,7 +105,7 @@ export const fmpProvider: MarketProvider = {
         };
       })
       .filter((f) => f.year > 0)
-      .sort((a, b) => a.year - b.year);
+      .reverse(); // FMP renvoie du plus récent au plus ancien
   },
   async fx(from, to) {
     if (from === to) return 1;
