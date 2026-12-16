@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
@@ -9,8 +9,12 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "MarketKap", template: "%s · MarketKap" },
+  appleWebApp: { capable: true, title: "MarketKap", statusBarStyle: "default" },
+  icons: { icon: "/icon-192.png" },
   description: "Votre portefeuille, les pépites de notre stratégie et l'analyse complète de chaque entreprise.",
 };
+
+export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
