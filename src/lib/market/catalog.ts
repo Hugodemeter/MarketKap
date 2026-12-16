@@ -241,8 +241,8 @@ export async function indexQuotes() {
       const m = r0?.meta, ts: number[] = r0?.timestamp ?? [], cl: (number | null)[] = r0?.indicators?.quote?.[0]?.close ?? [];
       const p = Number(m?.regularMarketPrice);
       const prev = prevClose(ts.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), Number(cl[i])] as [string, number]), Number(m?.regularMarketTime));
-      return Number.isFinite(p) ? { name, price: p, changePct: prev > 0 ? p / prev - 1 : 0 } : null;
+      return Number.isFinite(p) ? { name, price: p, changePct: prev > 0 ? p / prev - 1 : 0, currency: typeof m?.currency === "string" && y.includes("-") ? m.currency : undefined } : null;
     } catch { return null; }
   }));
-  return r.filter((x): x is { name: string; price: number; changePct: number } => !!x);
+  return r.filter((x): x is { name: string; price: number; changePct: number; currency: string | undefined } => !!x);
 }

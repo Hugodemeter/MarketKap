@@ -60,7 +60,7 @@ export default async function Explorer({ searchParams }: P) {
     <div className="wrap disc">
       {idx.length > 0 && (
         <div className="idx" aria-label="Indices">
-          {idx.map((i) => <span key={i.name}><b>{i.name}</b> {i.price.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} <em className={tone(i.changePct)}>{pct(i.changePct, 2)}</em></span>)}
+          {idx.map((i) => <span key={i.name}><b>{i.name}</b> {i.currency ? money(i.price, i.currency).replace(/,\d+/, "") : i.price.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} <em className={tone(i.changePct)}>{pct(i.changePct, 2)}</em></span>)}
         </div>
       )}
       <div className="disc-hd">
