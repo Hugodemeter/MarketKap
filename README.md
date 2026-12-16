@@ -29,6 +29,10 @@ Ouvrir http://localhost:3000. Sans configuration :
 | `DATABASE_URL` | URL PostgreSQL de production (Neon, Supabase…). Vide = PGlite local. |
 | `BASE_CURRENCY` | Devise de référence des portefeuilles (défaut `EUR`). |
 
+## Mise en ligne
+
+Voir [DEPLOIEMENT.md](DEPLOIEMENT.md) : Neon (PostgreSQL) et Vercel, environ 15 minutes. Les migrations s'appliquent au build (`scripts/migrate.mjs`).
+
 ## Organisation du code
 
 ```
@@ -49,5 +53,6 @@ Pour changer de fournisseur de données, il suffit d'écrire un nouvel objet qui
 
 - Conversion des devises au taux du jour, y compris pour l'historique.
 - Dividendes estimés à partir du dernier exercice, pas des versements réels.
+- Pas de limitation du nombre de tentatives de connexion (à ajouter avant une large ouverture, par exemple avec Upstash Ratelimit).
 - Pas encore de réinitialisation de mot de passe par e-mail ni d'import de relevés de courtier.
 - Les graphiques affichent le logo TradingView, comme le demande la licence de lightweight-charts.

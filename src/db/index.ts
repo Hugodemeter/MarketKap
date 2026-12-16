@@ -13,9 +13,12 @@ const migrationsFolder = path.join(process.cwd(), "drizzle");
 function create() {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const db = drizzlePg(new Pool({ connectionString: url }), { schema });
-    return { db, ready: migratePg(db, { migrationsFolder }) };
+    // Fonctions serverless : peu de connexions par instance (utiliser l'URL « pooled » de Neon).
+    const db = drizzlePg(new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000 }), { schema });
+    // En production, les migrations sont appliquées au build (scripts/migrate.mjs).
+    return { db, ready: process.env.NODE_ENV === "production" ? Promise.resolve() : migratePg(db, { migrationsFolder }) };
   }
+  if (process.env.VERCEL) throw new Error("DATABASE_URL manquante : configurez la base PostgreSQL dans Vercel.");
   // Développement : Postgres embarqué (WASM), stocké dans ./.data
   const dir = path.join(process.cwd(), ".data", "pglite");
   mkdirSync(dir, { recursive: true });
