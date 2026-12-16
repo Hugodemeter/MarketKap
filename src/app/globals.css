@@ -835,3 +835,13 @@ main{padding-top:24px}
 .dc-three.two,.dash3.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dc-three.two .dc-hold{grid-column:auto}
 @media(max-width:760px){.dc-three.two,.dash3.two{grid-template-columns:minmax(0,1fr)}}
+/* Tableau de bord : trois cartes de même taille, listes floutées pour les comptes gratuits */
+.dc-three.eq{align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dc-three.eq>.panel{display:flex;flex-direction:column;grid-column:auto}
+.dc-three.eq .blist{flex:1}
+@media(max-width:900px){.dc-three.eq{grid-template-columns:minmax(0,1fr)}}
+.blist{position:relative;min-height:300px;overflow:hidden;border-radius:14px}
+.blist-rows{filter:blur(5px);user-select:none;pointer-events:none;opacity:.85}
+.blist-logo{width:36px;height:36px;border-radius:50%;display:block;flex:none}
+.blist-over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.75))}
+.blist-over b{font-size:16px}

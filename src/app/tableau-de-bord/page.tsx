@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { desc, eq, inArray, like } from "drizzle-orm";
 import { isPremium, requireMember } from "@/lib/billing";
 import { topPickOfWeek } from "@/lib/toppick";
-import { PremiumLock } from "@/components/PremiumLock";
+import { BlurList } from "@/components/BlurList";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { market } from "@/lib/market";
@@ -52,7 +52,7 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <div className="dc-three">
+      <div className="dc-three eq">
         <section className="panel dc-hold">
           <Holdings currency={base} limit={5}
             rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, quantity: r.quantity, value: r.value, dayEur: (r.value * r.day) / (1 + r.day) || 0, dayPct: r.day, totEur: r.gain, totPct: r.cost ? r.value / r.cost - 1 : null }))}
@@ -62,14 +62,13 @@ export default async function Dashboard() {
           <div className="phd"><h2>Top Pick de la semaine</h2>{premium && <Link href="/explorer">Découvrir</Link>}</div>
           {premium
             ? <Suspense fallback={<p className="mute">Sélection en cours…</p>}><DashPick /></Suspense>
-            : <PremiumLock compact title="Notre Top Pick de la semaine" text="Chaque semaine, l'action que nous préférons, avec sa thèse et son objectif." />}
+            : <BlurList title="Notre Top Pick de la semaine" />}
         </div>
         <div className="panel">
           <div className="phd"><h2>Nos calls</h2><Link href="/calls">Tous les calls</Link></div>
-          {!premium && calls.some((c) => c.status === "open") && <PremiumLock compact title="Nos calls en direct" text="Chaque call en cours, avec l'action, la thèse et le prix cible." />}
+          {!premium ? <BlurList title="Nos calls en direct" /> : (
           <div className="list">
             {calls.map((c) => {
-              if (!premium && c.status === "open") return null;
               const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
               const perf = now / c.entryPrice - 1;
               return (
@@ -82,6 +81,7 @@ export default async function Dashboard() {
             })}
             {!calls.length && <p className="mute">Aucun call publié pour le moment.</p>}
           </div>
+          )}
         </div>
       </div>
     </div>
