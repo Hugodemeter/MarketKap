@@ -51,7 +51,7 @@ export type AnnualFinancials = {
 export type NewsItem = { title: string; date: string; summary: string; url?: string; source?: string };
 
 export interface MarketProvider {
-  readonly id: "eodhd" | "fmp" | "demo";
+  readonly id: "eodhd" | "fmp" | "catalog" | "demo";
   search(query: string): Promise<SearchHit[]>;
   featured(): Promise<string[]>;
   /** URL du logo, sans appel réseau (l'interface retombe sur les initiales si l'image manque). */

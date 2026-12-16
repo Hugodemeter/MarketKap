@@ -9,11 +9,15 @@ export function TransactionForm({ portfolios, symbol, defaultPrice, onDone }: { 
   const [sym, setSym] = useState(symbol ?? "");
   const [query, setQuery] = useState("");
   const [price, setPrice] = useState(defaultPrice ? String(defaultPrice) : "");
+  // Champs contrôlés : React vide les champs libres après chaque envoi, même en cas d'erreur.
+  const [qty, setQty] = useState("");
+  const [type, setType] = useState("buy");
   const form = useRef<HTMLFormElement>(null);
   const [round, setRound] = useState(0); // remonte la recherche après chaque ajout
   useEffect(() => {
     if (!state?.ok) return;
     form.current?.reset();
+    setQty("");
     if (!symbol) { setSym(""); setQuery(""); setPrice(""); setRound((r) => r + 1); }
     onDone?.();
   }, [state, symbol, onDone]);
@@ -39,8 +43,8 @@ export function TransactionForm({ portfolios, symbol, defaultPrice, onDone }: { 
       <input type="hidden" name="symbol" value={sym} />
       <input type="hidden" name="query" value={query} />
       <div className="row">
-        <label>Opération<select name="type" id="tx-type" defaultValue="buy"><option value="buy">Achat</option><option value="sell">Vente</option></select></label>
-        <label>Quantité<input name="quantity" id="tx-q" type="number" min="0" step="any" inputMode="decimal" required /></label>
+        <label>Opération<select name="type" id="tx-type" value={type} onChange={(e) => setType(e.target.value)}><option value="buy">Achat</option><option value="sell">Vente</option></select></label>
+        <label>Quantité<input name="quantity" id="tx-q" type="number" min="0" step="any" inputMode="decimal" required value={qty} onChange={(e) => setQty(e.target.value)} /></label>
         <label>Prix unitaire<input name="price" id="tx-p" type="number" min="0" step="any" inputMode="decimal" placeholder="Cours du jour" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
         <button className="acc" type="submit" disabled={pending} style={{ flex: "0 0 auto" }}>{pending ? "Ajout…" : "Enregistrer"}</button>
       </div>

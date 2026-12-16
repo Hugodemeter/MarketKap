@@ -27,8 +27,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <div className="shell">
           <Sidebar loggedIn={!!user} />
           <div className="mainc">
-            {market.id === "demo" && (
-              <div className="banner">Mode démonstration : entreprises et chiffres fictifs. Ajoutez une clé EODHD_API_KEY (ou FMP_API_KEY) pour les données réelles.</div>
+            {market.id === "catalog" && (
+              <div className="banner">Version de test : 6 000 vraies actions avec cours publics gratuits, analyses détaillées sur les entreprises de démonstration. Données complètes dès l&apos;ajout de la clé EODHD.</div>
             )}
             <Header />
             <main>{children}</main>

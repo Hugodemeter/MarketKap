@@ -178,7 +178,7 @@ export const demoProvider: MarketProvider = {
   },
   async fx(from, to) {
     if (from === to) return 1;
-    const usd: Record<string, number> = { EUR: 1.08, USD: 1, GBP: 1.27, CHF: 1.13, CAD: 0.73, JPY: 0.0067 };
+    const usd: Record<string, number> = { EUR: 1.08, USD: 1, GBP: 1.27, CHF: 1.13, CAD: 0.73, JPY: 0.0067, SEK: 0.095, NOK: 0.093, DKK: 0.145, AUD: 0.66, HKD: 0.128, PLN: 0.25, ILS: 0.27 };
     return (usd[from] ?? 1) / (usd[to] ?? 1);
   },
 };

@@ -30,14 +30,15 @@ export async function portfolioStats(txs: Transaction[]) {
 
   const rows: Row[] = open.map((p, i) => {
     const q = qOf[p.symbol], rate = fx[p.currency] ?? NaN;
-    const price = q?.price ?? NaN, value = p.quantity * price * rate, cost = p.invested * rate;
+    const last = txs.filter((t) => t.symbol === p.symbol).sort((a, b) => b.tradeDate.localeCompare(a.tradeDate) || +b.createdAt - +a.createdAt)[0];
+    const price = q && isFinite(q.price) ? q.price : last?.price ?? NaN, value = p.quantity * price * rate, cost = p.invested * rate;
     const f = fins[i].at(-1);
     const dps = f ? f.dividendsPaid / f.sharesOut : 0;
     const h = histOf[p.symbol] ?? [];
     const spark = h.filter((_, k) => k % 5 === 0 || k === h.length - 1).slice(-52).map((b) => b.close);
     return {
       ...p, name: q?.name ?? p.symbol, sector: profiles[i]?.sector || "Autre", price, value, cost, gain: value - cost,
-      gainPct: price / p.avgCost - 1, day: q?.changePct ?? 0, dividends: p.quantity * dps * rate, spark, logo: profiles[i]?.logo ?? market.logo(p.symbol),
+      gainPct: price / p.avgCost - 1, day: q && isFinite(q.changePct) ? q.changePct : 0, dividends: p.quantity * dps * rate, spark, logo: profiles[i]?.logo ?? market.logo(p.symbol),
     };
   }).sort((a, b) => b.value - a.value);
 
@@ -58,7 +59,9 @@ export async function portfolioStats(txs: Transaction[]) {
     const closes = new Map(hists[k].map((b) => [b.time, b.close]));
     const qty = quantityAt(txs, s, dates);
     const rate = fx[txs.find((t) => t.symbol === s)!.currency] ?? 1;
-    let last = 0;
+    // Sans historique de cours (source indisponible) : on garde le dernier prix saisi.
+    const own = txs.filter((t) => t.symbol === s).sort((a, b) => b.tradeDate.localeCompare(a.tradeDate));
+    let last = closes.size ? 0 : own[0]?.price ?? 0;
     dates.forEach((d, i) => { last = closes.get(d) ?? last; points[i].value += qty[i] * last * rate; });
   });
   const chron = [...txs].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));

@@ -1,0 +1,145 @@
+import "server-only";
+import raw from "@/data/catalog.json";
+import { demoProvider } from "./demo";
+import type { Bar, MarketProvider, Profile, Quote, SearchHit } from "./types";
+
+/**
+ * Référentiel d'environ 6 000 actions réelles (Europe et États-Unis), sans clé API.
+ * Source du référentiel : FinanceDatabase (licence MIT), filtré sur les sociétés cotées actives.
+ * Cours : API publique de graphiques Yahoo Finance, sans clé, en attendant un fournisseur sous licence
+ * (EODHD). Si le cours ne répond pas, l'app demande le prix à la saisie.
+ * Les symboles suivent le format EODHD (MC.PA, SAP.XETRA, VOD.LSE, AAPL.US) pour passer à EODHD sans migration.
+ */
+
+// [symbole, nom, place, devise, secteur, industrie, pays, taille (5 = méga … 1 = micro), site, description]
+type Entry = [string, string, string, string, string, string, string, number, string, string];
+const ROWS = raw as Entry[];
+const BY_SYM = new Map(ROWS.map((r) => [r[0], r]));
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 .&-]/g, " ").replace(/\s+/g, " ").trim();
+const INDEX = ROWS.map((r) => ({ r, t: norm(r[0].split(".")[0]), n: norm(r[1]) }));
+
+/** Taille du référentiel, affichée dans l'interface. */
+export const CATALOG_SIZE = ROWS.length;
+
+/** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL. */
+const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "" };
+function yahoo(symbol: string) {
+  const i = symbol.lastIndexOf(".");
+  const code = symbol.slice(0, i), ex = symbol.slice(i + 1);
+  const suf = ex in YAHOO_SUFFIX ? YAHOO_SUFFIX[ex] : ex;
+  return suf ? `${code}.${suf}` : code;
+}
+
+type Chart = { meta: Record<string, number | string | undefined>; bars: Bar[]; divisor: number };
+async function chart(symbol: string, range: string, interval: string, revalidate: number): Promise<Chart | null> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo(symbol))}?range=${range}&interval=${interval}&includePrePost=false`;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MarketKap/1.0)", Accept: "application/json" }, next: { revalidate }, signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return null;
+    const j = await res.json();
+    const r = j?.chart?.result?.[0];
+    if (!r?.meta) return null;
+    const divisor = r.meta.currency === "GBp" || r.meta.currency === "GBX" || r.meta.currency === "ZAc" ? 100 : 1; // cours en pence
+    const q = r.indicators?.quote?.[0] ?? {};
+    const ts: number[] = r.timestamp ?? [];
+    const bars: Bar[] = [];
+    ts.forEach((t, i) => {
+      const c = q.close?.[i];
+      if (c == null) return;
+      const d = new Date(t * 1000);
+      const o = q.open?.[i] ?? c, h = q.high?.[i] ?? c, l = q.low?.[i] ?? c;
+      bars.push({ time: d.toISOString().slice(0, 10), open: o / divisor, high: h / divisor, low: l / divisor, close: c / divisor, volume: q.volume?.[i] ?? 0 });
+    });
+    return { meta: r.meta, bars, divisor };
+  } catch {
+    return null;
+  }
+}
+
+const isDemo = (s: string) => !s.includes(".");
+
+function hit(r: Entry): SearchHit {
+  return { symbol: r[0], name: r[1], exchange: r[2], currency: r[3] };
+}
+
+/** Cours introuvable : la fiche reste consultable et le prix se saisit à la main. */
+function noQuote(r: Entry): Quote {
+  return { symbol: r[0], name: r[1], price: NaN, change: NaN, changePct: NaN, marketCap: NaN, yearHigh: NaN, yearLow: NaN, currency: r[3] };
+}
+
+async function realQuote(r: Entry): Promise<Quote> {
+  const c = await chart(r[0], "1y", "1d", 900);
+  if (!c) return noQuote(r);
+  const m = c.meta, d = c.divisor;
+  const price = Number(m.regularMarketPrice) / d;
+  const closes = c.bars.map((b) => b.close);
+  const prev = closes.length > 1 ? closes[closes.length - 2] : Number(m.chartPreviousClose) / d;
+  if (!isFinite(price)) return noQuote(r);
+  return {
+    symbol: r[0], name: r[1], price, change: price - prev, changePct: prev ? price / prev - 1 : 0, marketCap: NaN,
+    yearHigh: Number(m.fiftyTwoWeekHigh) / d || Math.max(...closes), yearLow: Number(m.fiftyTwoWeekLow) / d || Math.min(...closes),
+    currency: r[3],
+  };
+}
+
+export const catalogProvider: MarketProvider = {
+  id: "catalog",
+  logo(symbol) {
+    const r = BY_SYM.get(symbol);
+    const host = r?.[8]?.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    return host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128` : demoProvider.logo(symbol);
+  },
+  async search(query) {
+    const q = norm(query);
+    if (!q) return [];
+    const demo = await demoProvider.search(query);
+    const scored: [number, Entry][] = [];
+    for (const { r, t, n } of INDEX) {
+      let s = 0;
+      if (t === q) s = 100;
+      else if (n === q) s = 95;
+      else if (n.startsWith(q)) s = 80;
+      else if (t.startsWith(q)) s = 70;
+      else if (n.includes(" " + q)) s = 60;
+      else if (n.includes(q)) s = 40;
+      if (!s) continue;
+      // Europe d'abord, puis la taille de l'entreprise
+      scored.push([s + r[7] * 3 + (r[0].endsWith(".US") ? 0 : 6), r]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    return [...scored.slice(0, 15).map(([, r]) => hit(r)), ...demo].slice(0, 15);
+  },
+  featured: demoProvider.featured,
+  universe: demoProvider.universe,
+  async news(symbol) {
+    return isDemo(symbol) ? demoProvider.news(symbol) : [];
+  },
+  async profile(symbol) {
+    if (isDemo(symbol)) return demoProvider.profile(symbol);
+    const r = BY_SYM.get(symbol);
+    if (!r) return null;
+    return { symbol: r[0], name: r[1], exchange: r[2], currency: r[3], sector: r[4], industry: r[5], country: r[6], description: r[9], website: r[8] || undefined, logo: catalogProvider.logo(symbol) } satisfies Profile;
+  },
+  async quotes(symbols) {
+    const demo = symbols.filter(isDemo), real = symbols.filter((s) => !isDemo(s));
+    const [a, b] = await Promise.all([
+      demo.length ? demoProvider.quotes(demo) : [],
+      Promise.all(real.map((s) => BY_SYM.get(s)).filter((r): r is Entry => !!r).map(realQuote)),
+    ]);
+    return [...a, ...b];
+  },
+  async history(symbol, years = 5) {
+    if (isDemo(symbol)) return demoProvider.history(symbol, years);
+    const c = await chart(symbol, years > 5 ? "10y" : `${Math.max(1, Math.round(years))}y`, "1d", 3600);
+    return c?.bars ?? [];
+  },
+  async financials(symbol) {
+    return isDemo(symbol) ? demoProvider.financials(symbol) : [];
+  },
+  async fx(from, to) {
+    if (from === to) return 1;
+    const c = await chart(`${from}${to}=X.FX`, "5d", "1d", 3600);
+    const v = Number(c?.meta.regularMarketPrice);
+    return isFinite(v) && v > 0 ? v : demoProvider.fx(from, to);
+  },
+};
