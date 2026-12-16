@@ -99,7 +99,7 @@ async function googleNews(name: string, country: string): Promise<NewsItem[]> {
       return { title, url: tag("link") || undefined, source: source || undefined, summary: "", date: isNaN(+d) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10), t: +d || 0 };
     });
     const key = fold(term);
-    const junk = /warrant|optionsschein|turbo|zertifikat|\(\S+\.\S+\)|cours de l'action|stock price|share price|quote|profil/i;
+    const junk = /warrant|optionsschein|turbo|zertifikat|straddle|strangle|\bcall\b|\bput\b|\boptions?\b|futures?|mini-future|knock|bonus cap|discount|leverage|levier|\(\d+\)|\(\S+\.\S+\)|cours de l'action|stock price|share price|quote|profil/i;
     return items.filter((n) => fold(n.title).includes(key) && !junk.test(n.title)).sort((a, b) => b.t - a.t).slice(0, 12).map(({ t: _t, ...n }) => n);
   } catch {
     return [];
