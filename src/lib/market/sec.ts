@@ -41,7 +41,14 @@ function annual(facts: Facts, names: string[], unit = "USD", instant = false): M
  * Flux : périodes de ~3 mois des 10-Q ; le 4e trimestre = exercice annuel − 3 trimestres publiés.
  * Stocks (bilan) : valeur à chaque date de clôture.
  */
-function quarterly(facts: Facts, names: string[], unit = "USD", instant = false): Map<string, number> {
+/** Trimestre calendaire (« 2023-1 ») d'une date de fin ; on recule de 15 jours car beaucoup d'exercices finissent le samedi le plus proche (ex. 1er avril = T1). */
+function qkey(end: string) {
+  const d = new Date(Date.parse(end) - 15 * 864e5);
+  return `${d.getUTCFullYear()}-${Math.floor(d.getUTCMonth() / 3) + 1}`;
+}
+
+/** `additive` : false pour les grandeurs qui ne s'additionnent pas (nombre moyen d'actions, BPA) : pas de déduction par soustraction. */
+function quarterly(facts: Facts, names: string[], unit = "USD", instant = false, additive = true): Map<string, number> {
   const out = new Map<string, number>();
   for (const name of names) {
     const list = facts["us-gaap"]?.[name]?.units?.[unit];
@@ -55,7 +62,7 @@ function quarterly(facts: Facts, names: string[], unit = "USD", instant = false)
       if (!c || (f.filed ?? "") > (c.filed ?? "")) latest.set(k, f);
     }
     if (instant) {
-      for (const f of latest.values()) q.set(f.end.slice(0, 7), f.val);
+      for (const f of latest.values()) q.set(qkey(f.end), f.val);
     } else {
       // Les 10-Q publient souvent des cumuls depuis le début de l'exercice (3, 6, 9, 12 mois) :
       // un trimestre = cumul − cumul précédent de même début.
@@ -65,9 +72,9 @@ function quarterly(facts: Facts, names: string[], unit = "USD", instant = false)
       for (const group of byStart.values()) {
         group.sort((a, b) => a.end.localeCompare(b.end));
         group.forEach((f, n) => {
-          const d = days(f.start!, f.end), k = f.end.slice(0, 7);
+          const d = days(f.start!, f.end), k = qkey(f.end);
           if (Math.abs(d - 91) <= 15) direct.set(k, f.val);
-          else if (n > 0 && [182, 273, 365].some((t) => Math.abs(d - t) <= 20)) {
+          else if (additive && n > 0 && [182, 273, 365].some((t) => Math.abs(d - t) <= 20)) {
             const p = group[n - 1];
             if (Math.abs(days(p.start!, p.end) - (d - 91)) <= 25) derived.set(k, f.val - p.val);
           }
@@ -133,23 +140,27 @@ async function load(cik: number): Promise<SecData | null> {
   // Trimestres : mêmes concepts, montants du trimestre seul.
   const qr = quarterly(f, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"]), qgp = quarterly(f, ["GrossProfit"]), qcogs = quarterly(f, ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]);
   const qop = quarterly(f, ["OperatingIncomeLoss"]), qni = quarterly(f, ["NetIncomeLoss", "ProfitLoss"]);
-  const qeps = quarterly(f, ["EarningsPerShareDiluted", "EarningsPerShareBasic"], "USD/shares");
-  const qsh = quarterly(f, ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"], "shares");
+  const qeps = quarterly(f, ["EarningsPerShareDiluted", "EarningsPerShareBasic"], "USD/shares", false, false);
+  const qsh = quarterly(f, ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"], "shares", false, false);
   const qocf = quarterly(f, ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]);
   const qcap = quarterly(f, ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]);
   const qdiv = quarterly(f, ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"]), qbb = quarterly(f, ["PaymentsForRepurchaseOfCommonStock"]);
   const qcash = quarterly(f, ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"], "USD", true);
   const qdebt = quarterly(f, ["LongTermDebt", "LongTermDebtNoncurrent", "DebtInstrumentCarryingAmount"], "USD", true);
   const qeq = quarterly(f, ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "USD", true);
-  const quarters: AnnualFinancials[] = [...qr.keys()].sort().slice(-16).map((k) => {
-    const revenue = qr.get(k) ?? 0, netIncome = qni.get(k) ?? 0, shares = qsh.get(k) ?? 0, o = qocf.get(k) ?? 0, c = -(qcap.get(k) ?? 0);
-    const y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7));
+  const qord = (k: string) => { const [y, q] = k.split("-").map(Number); return y * 4 + q; };
+  let lastSh = 0;
+  const quarters: AnnualFinancials[] = [...qr.keys()].sort((a, b) => qord(a) - qord(b)).map((k) => {
+    const revenue = qr.get(k) ?? 0, netIncome = qni.get(k) ?? 0, o = qocf.get(k) ?? 0, c = -(qcap.get(k) ?? 0);
+    // Trimestre de clôture (publié dans le 10-K) : pas de moyenne trimestrielle, on garde la dernière connue.
+    const shares = qsh.get(k) ?? lastSh; lastSh = shares;
+    const [y, q] = k.split("-").map(Number);
     return {
-      year: y, label: `T${Math.ceil(m / 3)} ${y}`, revenue, grossProfit: qgp.get(k) ?? (qcogs.has(k) ? revenue - qcogs.get(k)! : 0), operatingIncome: qop.get(k) ?? 0,
+      year: y, label: `T${q} ${y}`, revenue, grossProfit: qgp.get(k) ?? (qcogs.has(k) ? revenue - qcogs.get(k)! : 0), operatingIncome: qop.get(k) ?? 0,
       netIncome, eps: qeps.get(k) ?? (shares ? netIncome / shares : 0), sharesOut: shares, operatingCashFlow: o, capex: c, freeCashFlow: o + c,
       dividendsPaid: qdiv.get(k) ?? 0, buybacks: qbb.get(k) ?? 0, cash: qcash.get(k) ?? 0, totalDebt: qdebt.get(k) ?? 0, totalEquity: qeq.get(k) ?? 0,
     };
-  }).filter((x) => x.revenue > 0);
+  }).filter((x) => x.revenue > 0).slice(-16);
 
   // Actions en circulation à la dernière date publiée (somme des catégories d'actions).
   const so = (j.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) as Fact[];
