@@ -657,3 +657,28 @@ table.stack tbody tr:hover{background:#fafbfc}
 .h-pl{min-height:0!important;height:auto!important;line-height:1.35;box-shadow:none!important;background:none!important}
 .h-v{gap:2px}
 body{font-feature-settings:"cv11","ss01"}
+
+/* Plus de barre du haut : le contenu commence en haut de page */
+main{padding-top:24px}
+/* Profil en bas du menu */
+.side .me{margin-top:auto;width:44px;height:44px;border-radius:50%!important;padding:0;background:transparent!important;box-shadow:none!important}
+.me-i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#CEFD85;color:#1d3a0a;font-style:normal;font-weight:700;font-size:14px;letter-spacing:.02em}
+.side .me[aria-current=page] .me-i{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d3a0a}
+.me-i.big{width:56px;height:56px;font-size:20px;flex:none}
+.side .me-m{display:none}
+/* Page Paramètres */
+.set-hd{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.set .panel{border-radius:22px}.set .panel h2{margin-bottom:4px}
+.set-form{display:grid;gap:12px;margin-top:14px}
+.set-plan{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.set-plan b{display:block;font-size:16px}
+.okmsg{margin:0;color:#22a06b;font-size:14px}
+@media(max-width:760px){
+  main{padding-top:16px}
+  .side .me{display:none}
+  .side .me-m{display:block}
+  .side .me-m .me-i{width:26px;height:26px;font-size:11px}
+  .side .me-m a[aria-current=page] .me-i{box-shadow:0 0 0 2px #fff,0 0 0 3px #3e6a07}
+  .set-grid{grid-template-columns:minmax(0,1fr)}
+}

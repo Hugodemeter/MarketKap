@@ -10,7 +10,7 @@ const LINKS: [string, string, string, boolean, string][] = [
   ["/calls", "Calls", "megaphone", true, "Calls"],
 ];
 
-export function Sidebar({ loggedIn }: { loggedIn: boolean }) {
+export function Sidebar({ loggedIn, initials }: { loggedIn: boolean; initials?: string }) {
   const path = usePathname();
   return (
     <nav className="side" aria-label="Navigation principale">
@@ -23,7 +23,21 @@ export function Sidebar({ loggedIn }: { loggedIn: boolean }) {
             </Link>
           </li>
         ))}
+        {loggedIn && initials && (
+          <li className="me-m">
+            <Link href="/parametres" aria-current={path.startsWith("/parametres") ? "page" : undefined} title="Paramètres du compte">
+              <i className="me-i">{initials}</i><span>Paramètres</span><small>Compte</small>
+            </Link>
+          </li>
+        )}
       </ul>
+      {loggedIn && initials ? (
+        <Link className="me" href="/parametres" aria-current={path.startsWith("/parametres") ? "page" : undefined} title="Paramètres du compte" aria-label="Paramètres du compte">
+          <i className="me-i">{initials}</i><span>Paramètres</span>
+        </Link>
+      ) : !loggedIn ? (
+        <Link className="me" href="/connexion" title="Connexion" aria-label="Connexion"><Icon name="logout" size={20} /><span>Connexion</span></Link>
+      ) : null}
     </nav>
   );
 }

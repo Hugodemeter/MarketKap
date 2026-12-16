@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { AppFrame } from "@/components/AppFrame";
 import { getUser } from "@/lib/auth";
-import { market } from "@/lib/market";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +13,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+/** Initiales du nom : « Hugo Demeter » → « HD », « Hugo » → « H ». */
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toUpperCase() || "?";
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -38,11 +42,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </header>
           }
           foot={<footer className="pfoot"><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span><span>Les informations publiées ne constituent pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital.</span></footer>}
-          side={<Sidebar loggedIn={!!user} />}
-          top={<>
-            {market.id === "catalog" && <div className="banner">Version de test : 6 000 vraies actions avec cours publics gratuits. Données complètes dès l&apos;ajout de la clé EODHD.</div>}
-            <Header />
-          </>}
+          side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} />}
+          top={null}
         >
           {children}
         </AppFrame>

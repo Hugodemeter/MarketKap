@@ -233,3 +233,44 @@ export async function editPosition(portfolioId: string, symbol: string, _: FormS
   revalidatePath("/tableau-de-bord");
   return { ok: true };
 }
+
+/* ---------- Paramètres du compte ---------- */
+
+const profileSchema = z.object({
+  name: z.string().trim().min(1, "Indiquez votre nom").max(80),
+  email: z.email("Adresse e-mail invalide").trim().toLowerCase(),
+});
+
+export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const p = profileSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const db = await getDb();
+  if (p.data.email !== user.email) {
+    const taken = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, p.data.email));
+    if (taken.length) return { error: "Cette adresse est déjà utilisée par un autre compte." };
+  }
+  await db.update(schema.users).set({ name: p.data.name, email: p.data.email }).where(eq(schema.users.id, user.id));
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const passwordSchema = z.object({
+  current: z.string().min(1, "Indiquez votre mot de passe actuel"),
+  next: z.string().min(8, "Le nouveau mot de passe doit faire au moins 8 caractères").max(200),
+  confirm: z.string(),
+}).refine((d) => d.next === d.confirm, { message: "Les deux mots de passe ne correspondent pas" });
+
+export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const p = passwordSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const db = await getDb();
+  const [u] = await db.select({ h: schema.users.passwordHash }).from(schema.users).where(eq(schema.users.id, user.id));
+  if (!u || !(await bcrypt.compare(p.data.current, u.h))) return { error: "Mot de passe actuel incorrect." };
+  await db.update(schema.users).set({ passwordHash: await bcrypt.hash(p.data.next, 12) }).where(eq(schema.users.id, user.id));
+  // Les autres sessions ouvertes sont fermées ; celle-ci reste active.
+  await db.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
+  await createSession(user.id);
+  return { ok: true };
+}
