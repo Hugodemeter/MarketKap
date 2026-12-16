@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { desc, like } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { isAdvisor } from "@/lib/roles";
 import { closeCall, deleteCall } from "@/lib/actions";
@@ -15,7 +15,7 @@ export default async function CallsPage() {
   const user = await requireUser();
   const advisor = isAdvisor(user);
   const db = await getDb();
-  const calls = await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt));
+  const calls = await db.select().from(schema.calls).where(like(schema.calls.symbol, "%.%")).orderBy(desc(schema.calls.createdAt));
   const quotes = await market.quotes([...new Set(calls.filter((c) => c.status === "open").map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
   const rows = calls.map((c) => {

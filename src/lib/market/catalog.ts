@@ -2,6 +2,7 @@ import "server-only";
 import raw from "@/data/catalog.json";
 import { demoProvider } from "./demo";
 import { secData } from "./sec";
+import { SCREEN_UNIVERSE } from "@/lib/discover";
 import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
 /**
@@ -121,7 +122,8 @@ async function realQuote(r: Entry): Promise<Quote> {
   const m = c.meta, d = c.divisor;
   const price = Number(m.regularMarketPrice) / d;
   const closes = c.bars.map((b) => b.close);
-  const prev = closes.length > 1 ? closes[closes.length - 2] : Number(m.chartPreviousClose) / d;
+  const pc = prevClose(c.bars.map((b) => [b.time, b.close] as [string, number]), Number(m.regularMarketTime));
+  const prev = pc > 0 ? pc : closes.length > 1 ? closes[closes.length - 2] : NaN;
   if (!isFinite(price)) return noQuote(r);
   // capitalisation = cours × actions en circulation (SEC)
   return {
@@ -140,7 +142,6 @@ export const catalogProvider: MarketProvider = {
   async search(query) {
     const q = norm(query);
     if (!q) return [];
-    const demo = await demoProvider.search(query);
     const scored: [number, Entry][] = [];
     for (const { r, t, n } of INDEX) {
       let s = 0;
@@ -155,10 +156,10 @@ export const catalogProvider: MarketProvider = {
       scored.push([s + r[7] * 3 + (r[0].endsWith(".US") ? 0 : 6), r]);
     }
     scored.sort((a, b) => b[0] - a[0]);
-    return [...scored.slice(0, 15).map(([, r]) => hit(r)), ...demo].slice(0, 15);
+    return scored.slice(0, 15).map(([, r]) => hit(r));
   },
-  featured: demoProvider.featured,
-  universe: demoProvider.universe,
+  async featured() { return SCREEN_UNIVERSE.slice(0, 8); },
+  async universe() { return SCREEN_UNIVERSE.filter((s) => BY_SYM.get(s)?.[10]); },
   async news(symbol) {
     if (isDemo(symbol)) return demoProvider.news(symbol);
     const r = BY_SYM.get(symbol);
@@ -197,6 +198,18 @@ export const catalogProvider: MarketProvider = {
   },
 };
 
+/**
+ * Clôture de la séance précédant la dernière cotation. Les barres journalières incluent en général la séance du jour :
+ * on prend alors l'avant-dernière ; si la séance du jour n'a pas encore de barre, la dernière.
+ */
+function prevClose(bars: [string, number][], lastTime: number): number {
+  const ok = bars.filter(([, c]) => Number.isFinite(c) && c > 0);
+  if (!ok.length) return NaN;
+  const today = Number.isFinite(lastTime) && lastTime > 0 ? new Date(lastTime * 1000).toISOString().slice(0, 10) : ok.at(-1)![0];
+  const before = ok.filter(([d]) => d < today);
+  return before.length ? before.at(-1)![1] : NaN;
+}
+
 export type LightQuote = { symbol: string; name: string; price: number; changePct: number; currency: string; logo?: string };
 
 /** Cours et variation du jour, sans comptes (léger) : pour les listes de découverte. */
@@ -208,9 +221,11 @@ export async function lightQuotes(symbols: string[]): Promise<LightQuote[]> {
     }
     const r = BY_SYM.get(s);
     const c = await chart(s, "5d", "1d", 300);
-    const price = Number(c?.meta.regularMarketPrice) / (c?.divisor ?? 1), prev = Number(c?.meta.chartPreviousClose) / (c?.divisor ?? 1);
-    if (!r || !Number.isFinite(price)) return null;
-    return { symbol: s, name: r[1], price, changePct: prev ? price / prev - 1 : 0, currency: r[3], logo: catalogProvider.logo(s) };
+    const price = Number(c?.meta.regularMarketPrice) / (c?.divisor ?? 1);
+    if (!r || !c || !Number.isFinite(price)) return null;
+    // Variation du jour : dernier cours vs clôture de la séance précédente (pas le début de la plage de 5 jours).
+    const prev = prevClose(c.bars.map((b) => [b.time, b.close] as [string, number]), Number(c.meta.regularMarketTime));
+    return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: r[3], logo: catalogProvider.logo(s) };
   }));
   return out.filter((x): x is LightQuote => !!x);
 }
@@ -222,9 +237,11 @@ export async function indexQuotes() {
   const r = await Promise.all(INDICES.map(async ([y, name]) => {
     try {
       const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=5d&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MarketKap/1.0)" }, next: { revalidate: 300 }, signal: AbortSignal.timeout(5000) });
-      const m = (await res.json())?.chart?.result?.[0]?.meta;
-      const p = Number(m?.regularMarketPrice), prev = Number(m?.chartPreviousClose);
-      return Number.isFinite(p) ? { name, price: p, changePct: prev ? p / prev - 1 : 0 } : null;
+      const r0 = (await res.json())?.chart?.result?.[0];
+      const m = r0?.meta, ts: number[] = r0?.timestamp ?? [], cl: (number | null)[] = r0?.indicators?.quote?.[0]?.close ?? [];
+      const p = Number(m?.regularMarketPrice);
+      const prev = prevClose(ts.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), Number(cl[i])] as [string, number]), Number(m?.regularMarketTime));
+      return Number.isFinite(p) ? { name, price: p, changePct: prev > 0 ? p / prev - 1 : 0 } : null;
     } catch { return null; }
   }));
   return r.filter((x): x is { name: string; price: number; changePct: number } => !!x);

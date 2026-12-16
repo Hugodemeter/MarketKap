@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
+import { Suspense } from "react";
+import { desc, eq, inArray, like } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
@@ -20,10 +21,9 @@ export default async function Dashboard() {
   const db = await getDb();
   const pfs = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(eq(schema.portfolios.userId, user.id));
   const txs = pfs.length ? await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, pfs.map((p) => p.id))) : [];
-  const [s, picks, calls] = await Promise.all([
+  const [s, calls] = await Promise.all([
     portfolioStats(txs),
-    screen().catch(() => []),
-    db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt)).limit(3),
+    db.select().from(schema.calls).where(like(schema.calls.symbol, "%.%")).orderBy(desc(schema.calls.createdAt)).limit(3),
   ]);
   const callQuotes = await market.quotes([...new Set(calls.map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(callQuotes.map((q) => [q.symbol, q]));
@@ -94,18 +94,25 @@ export default async function Dashboard() {
         </div>
         <div className="panel">
           <div className="phd"><h2>Pépites du moment</h2><Link href="/explorer">Explorer</Link></div>
-          <div className="list">
-            {picks.filter((p) => (p.metrics.growth ?? 0) > 0.15).slice(0, 6).map((p) => (
-              <Link className="li" key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`}>
-                <span className="withlogo"><Logo symbol={p.symbol} name={p.name} src={p.logo} /><span><b>{p.name}</b><small>{p.sector} · CA {pct(p.metrics.growth, 0)}/an</small></span></span>
-                <span />
-                <span className="r"><span className={`score${p.score >= 70 ? " s-hi" : ""}`}>{p.score}</span></span>
-              </Link>
-            ))}
-            {!picks.some((p) => (p.metrics.growth ?? 0) > 0.15) && <p className="mute">Aucune entreprise ne passe le filtre de croissance aujourd&apos;hui.</p>}
-          </div>
+          <Suspense fallback={<p className="mute">Analyse des comptes en cours…</p>}><DashPicks /></Suspense>
         </div>
       </div>
+    </div>
+  );
+}
+
+async function DashPicks() {
+  const picks = (await screen().catch(() => [])).filter((p) => (p.metrics.growth ?? 0) > 0.15).slice(0, 6);
+  return (
+    <div className="list">
+      {picks.map((p) => (
+        <Link className="li" key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`}>
+          <span className="withlogo"><Logo symbol={p.symbol} name={p.name} src={p.logo} /><span><b>{p.name}</b><small>{p.sector} · CA {pct(p.metrics.growth, 0)}/an</small></span></span>
+          <span />
+          <span className="r"><b>{money(p.price, p.currency)}</b><small className={tone(p.changePct)}>{pct(p.changePct, 2)}</small></span>
+        </Link>
+      ))}
+      {!picks.length && <p className="mute">Aucune entreprise ne passe le filtre de croissance aujourd&apos;hui.</p>}
     </div>
   );
 }

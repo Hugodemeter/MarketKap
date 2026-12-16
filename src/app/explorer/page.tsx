@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { cache, Suspense } from "react";
+import { desc, eq, like, and } from "drizzle-orm";
 import { evaluate, screen, STRATEGY, type Pick } from "@/lib/strategy";
 import { market } from "@/lib/market";
 import { getDb, schema } from "@/db";
@@ -47,36 +48,13 @@ function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
 
 export default async function Explorer({ searchParams }: P) {
   const { secteur, tout, theme } = await searchParams;
-  const db = await getDb();
   const universe = [...new Set([...POPULAR, ...THEMES.flatMap((t) => t.symbols)])];
-  const [all, calls, idx, lq] = await Promise.all([
-    screen().catch(() => [] as Pick[]),
-    db.select().from(schema.calls).where(eq(schema.calls.status, "open")).orderBy(desc(schema.calls.createdAt)),
+  const [idx, lq] = await Promise.all([
     indexQuotes().catch(() => []),
     lightQuotes(universe).catch(() => [] as LightQuote[]),
   ]);
   const lOf = new Map(lq.map((q) => [q.symbol, q]));
   const th = THEMES.find((t) => t.key === theme);
-
-  // Nos sélections : les calls de la semaine ; à défaut, les derniers calls en cours.
-  const now = Date.now();
-  const recent = calls.filter((c) => now - c.createdAt.getTime() < WEEK);
-  const chosen = (recent.length ? recent : calls).slice(0, 6);
-  const extraSyms = chosen.map((c) => c.symbol).filter((s) => !all.some((p) => p.symbol === s));
-  const extra = extraSyms.length ? await Promise.all(extraSyms.map(async (s) => {
-    const [[q], pr, f] = await Promise.all([market.quotes([s]).catch(() => []), market.profile(s).catch(() => null), market.financials(s).catch(() => [])]);
-    return q ? evaluate(q, pr, f) : null;
-  })) : [];
-  const bySym = new Map([...all, ...extra.filter((x): x is Pick => !!x)].map((p) => [p.symbol, p]));
-  const selections = chosen.map((c) => ({ c, p: bySym.get(c.symbol) })).filter((x): x is { c: typeof x.c; p: Pick } => !!x.p);
-  const selected = new Set(selections.map((s) => s.p.symbol));
-
-  const rest = all.filter((p) => !selected.has(p.symbol));
-  const sectors = [...new Set(rest.map((p) => p.sector))].sort();
-  const inSector = rest.filter((p) => !secteur || p.sector === secteur);
-  const interesting = inSector.filter((p) => p.score >= 50);
-  const others = inSector.filter((p) => p.score < 50);
-  const qs = (o: Record<string, string | undefined>) => "?" + new URLSearchParams(Object.entries({ secteur, tout, ...o }).filter(([, v]) => v != null && v !== "") as [string, string][]).toString();
 
   return (
     <div className="wrap disc">
@@ -97,27 +75,7 @@ export default async function Explorer({ searchParams }: P) {
         </section>
       )}
 
-      <section className="block">
-        <div className="phd"><h2>Nos top picks</h2><Link href="/calls">Tous nos calls</Link></div>
-        <div className="hscroll">
-          {selections.map(({ c, p }) => (
-            <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
-              <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
-              <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
-              <p>{c.title}</p>
-              <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.price / c.entryPrice - 1)}>{pct(p.price / c.entryPrice - 1)}</em><small> depuis le call</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>
-            </Link>
-          ))}
-          {rest.filter((p) => (p.metrics.growth ?? 0) > 0.15).slice(0, 8).map((p) => (
-            <Link key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
-              <span className="tp-tag soft">Pépite de la méthode</span>
-              <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
-              <p>CA {pct(p.metrics.growth, 0)} par an sur 3 ans{p.metrics.marginDelta != null && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}</p>
-              <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.changePct)}>{pct(p.changePct, 2)}</em></span><small>{compact(p.marketCap, p.currency)}</small></span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Suspense fallback={<section className="block"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks /></Suspense>
 
       {lq.length > 0 && (
         <section className="block">
@@ -138,8 +96,71 @@ export default async function Explorer({ searchParams }: P) {
         </section>
       )}
 
+      <Suspense fallback={<section className="block"><div className="phd" id="univers"><h2>Toutes les entreprises analysées</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><Univers secteur={secteur} tout={tout} /></Suspense>
+    </div>
+  );
+}
+
+const screenOnce = cache(() => screen().catch(() => [] as Pick[]));
+
+async function TopPicks() {
+  const db = await getDb();
+  const [all, calls] = await Promise.all([
+    screenOnce(),
+    db.select().from(schema.calls).where(and(eq(schema.calls.status, "open"), like(schema.calls.symbol, "%.%"))).orderBy(desc(schema.calls.createdAt)).catch(() => []),
+  ]);
+  // Nos sélections : les calls de la semaine ; à défaut, les derniers calls en cours.
+  const now = Date.now();
+  const recent = calls.filter((c) => now - c.createdAt.getTime() < WEEK);
+  const chosen = (recent.length ? recent : calls).slice(0, 6);
+  const extraSyms = chosen.map((c) => c.symbol).filter((s) => !all.some((p) => p.symbol === s));
+  const extra = extraSyms.length ? await Promise.all(extraSyms.map(async (s) => {
+    const [[q], pr, f] = await Promise.all([market.quotes([s]).catch(() => []), market.profile(s).catch(() => null), market.financials(s).catch(() => [])]);
+    if (!q) return null;
+    // Pas de comptes gratuits (Europe) : la carte du call s'affiche quand même, avec le cours.
+    return evaluate(q, pr, f) ?? { symbol: q.symbol, name: pr?.name ?? q.name, sector: pr?.sector || "", price: q.price, changePct: q.changePct, currency: q.currency, marketCap: q.marketCap, logo: pr?.logo ?? market.logo(q.symbol), score: 0, passed: [], metrics: { growth: null, margin: null, marginDelta: null, fcfGrowth: null, dilution: null, pfcf: null, fromHigh: 0 } } satisfies Pick;
+  })) : [];
+  const bySym = new Map([...all, ...extra.filter((x): x is Pick => !!x)].map((p) => [p.symbol, p]));
+  const selections = chosen.map((c) => ({ c, p: bySym.get(c.symbol) })).filter((x): x is { c: typeof x.c; p: Pick } => !!x.p);
+  const selected = new Set(selections.map((s) => s.p.symbol));
+  const rest = all.filter((p) => !selected.has(p.symbol));
+  return (
+      <section className="block">
+      <div className="phd"><h2>Nos top picks</h2><Link href="/calls">Tous nos calls</Link></div>
+      <div className="hscroll">
+        {selections.map(({ c, p }) => (
+          <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
+            <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
+            <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
+            <p>{c.title}</p>
+            <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.price / c.entryPrice - 1)}>{pct(p.price / c.entryPrice - 1)}</em><small> depuis le call</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>
+          </Link>
+        ))}
+        {rest.filter((p) => (p.metrics.growth ?? 0) > 0.15 && p.score >= 65).slice(0, 8).map((p) => (
+          <Link key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
+            <span className="tp-tag soft">Pépite de la méthode</span>
+            <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
+            <p>CA {pct(p.metrics.growth, 0)} par an sur 3 ans{p.metrics.marginDelta != null && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}</p>
+            <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.changePct)}>{pct(p.changePct, 2)}</em></span><small>{compact(p.marketCap, p.currency)}</small></span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+async function Univers({ secteur, tout }: { secteur?: string; tout?: string }) {
+  const all = await screenOnce();
+  const sectors = [...new Set(all.map((p) => p.sector))].sort();
+  const inSector = all.filter((p) => !secteur || p.sector === secteur);
+  const interesting = inSector.filter((p) => p.score >= 50);
+  const others = inSector.filter((p) => p.score < 50);
+  const qs = (o: Record<string, string | undefined>) => "?" + new URLSearchParams(Object.entries({ secteur, tout, ...o }).filter(([, v]) => v != null && v !== "") as [string, string][]).toString();
+  return (
+    <>
       <section className="block">
         <div className="phd" id="univers"><h2>Toutes les entreprises analysées</h2><span className="mute sm">{interesting.length} entreprise{interesting.length > 1 ? "s" : ""} sur {all.length} analysées</span></div>
+        <p className="mute sm" style={{ margin: "-6px 0 16px" }}>Mid-caps américaines de croissance, passées au crible avec leurs comptes officiels (SEC). Les sociétés européennes rejoindront l&apos;analyse avec la source de données complète.</p>
         <nav className="chips" aria-label="Secteur" style={{ marginBottom: 20 }}>
           <Link href={qs({ secteur: "" }) + "#univers"} aria-current={!secteur ? "page" : undefined}>Tous les secteurs</Link>
           {sectors.map((s) => <Link key={s} href={qs({ secteur: s }) + "#univers"} aria-current={secteur === s ? "page" : undefined}>{s}</Link>)}
@@ -155,6 +176,6 @@ export default async function Explorer({ searchParams }: P) {
             : <p className="mute">Ces entreprises ne remplissent pas encore assez de critères (croissance, marges, cash-flow, dilution, taille).</p>}
         </section>
       )}
-    </div>
+    </>
   );
 }

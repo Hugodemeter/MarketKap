@@ -10,3 +10,18 @@ export const THEMES: { key: string; name: string; symbols: string[] }[] = [
 ];
 
 export const POPULAR = ["MC.PA", "AAPL.US", "NVDA.US", "ASML.AS", "TTE.PA", "AIR.PA", "MSFT.US", "SAP.XETRA", "RMS.PA", "TSLA.US", "SU.PA", "META.US"];
+
+/**
+ * Univers passé au crible de la méthode sur la page Découvrir et le tableau de bord.
+ * Que des vraies sociétés américaines de croissance, dans le bas du S&P 500 (mid et petites large caps),
+ * car leurs comptes sont publics et gratuits (SEC). Les européennes y entreront avec la clé EODHD.
+ */
+export const SCREEN_UNIVERSE = [
+  "AXON.US", "DECK.US", "PODD.US", "TYL.US", "PTC.US", "FTNT.US", "CPRT.US", "ODFL.US", "MPWR.US", "TTWO.US",
+  "DXCM.US", "IDXX.US", "VST.US", "GDDY.US", "ERIE.US", "FIX.US", "TPL.US", "HUBB.US", "SMCI.US", "LULU.US",
+  "WST.US", "ALGN.US", "CEG.US", "NRG.US", "TKO.US", "APP.US", "HOOD.US", "DDOG.US", "EME.US", "WSM.US",
+  "FICO.US", "ANET.US", "CRWD.US", "PLTR.US", "DASH.US", "UBER.US",
+];
+
+/** Les symboles fictifs de la démo n'ont pas de place de cotation (pas de point). */
+export const isRealSymbol = (s: string) => s.includes(".");

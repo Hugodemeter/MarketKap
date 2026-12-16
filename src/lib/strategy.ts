@@ -1,6 +1,8 @@
 import "server-only";
 import { cagr } from "./analysis";
+import { unstable_cache } from "next/cache";
 import { market } from "./market";
+import { isRealSymbol } from "./discover";
 import type { AnnualFinancials, Profile, Quote } from "./market/types";
 
 /**
@@ -49,15 +51,20 @@ export function evaluate(q: Quote, p: Profile | null, f: AnnualFinancials[]): Pi
   };
 }
 
-/** Classe l'univers selon la stratégie. Les données sont mises en cache par le fournisseur (1 jour). */
-export async function screen(): Promise<Pick[]> {
-  const symbols = await market.universe();
-  const quotes = await market.quotes(symbols).catch(() => [] as Quote[]);
-  const picks = await Promise.all(
-    quotes.map(async (q) => {
+async function runScreen(): Promise<Pick[]> {
+  const symbols = (await market.universe()).filter(isRealSymbol);
+  const picks: (Pick | null)[] = [];
+  // Par lots de 6 : les comptes SEC sont lourds et la SEC limite le nombre de requêtes par seconde.
+  for (let i = 0; i < symbols.length; i += 6) {
+    const batch = symbols.slice(i, i + 6);
+    const quotes = await market.quotes(batch).catch(() => [] as Quote[]);
+    picks.push(...await Promise.all(quotes.map(async (q) => {
       const [p, f] = await Promise.all([market.profile(q.symbol).catch(() => null), market.financials(q.symbol).catch(() => [])]);
       return evaluate(q, p, f);
-    }),
-  );
-  return picks.filter((x): x is Pick => x !== null).sort((a, b) => b.score - a.score || (b.metrics.growth ?? 0) - (a.metrics.growth ?? 0));
+    })));
+  }
+  return picks.filter((x): x is Pick => x !== null && Number.isFinite(x.price)).sort((a, b) => b.score - a.score || (b.metrics.growth ?? 0) - (a.metrics.growth ?? 0));
 }
+
+/** Classe l'univers (vraies sociétés uniquement) selon la stratégie. Le résultat, léger, est gardé 6 h. */
+export const screen = unstable_cache(runScreen, ["screen-v2"], { revalidate: 6 * 3600 });

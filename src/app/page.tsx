@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, like, and } from "drizzle-orm";
 import { getUser } from "@/lib/auth";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
@@ -40,7 +40,7 @@ export default async function Home() {
 
   // Vrais calls publiés, avec leur performance depuis la publication (pas de chiffres inventés).
   const db = await getDb();
-  const calls = await db.select().from(schema.calls).where(eq(schema.calls.status, "open")).orderBy(desc(schema.calls.createdAt)).limit(3).catch(() => []);
+  const calls = await db.select().from(schema.calls).where(and(eq(schema.calls.status, "open"), like(schema.calls.symbol, "%.%"))).orderBy(desc(schema.calls.createdAt)).limit(3).catch(() => []);
   const quotes = calls.length ? await market.quotes([...new Set(calls.map((c) => c.symbol))]).catch(() => []) : [];
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
 
@@ -63,16 +63,13 @@ export default async function Home() {
         </div>
         <div className="lp-visual" aria-hidden="true">
           <div className="lp-glass c1">
-            <span className="mute sm">Call en cours · exemple</span>
-            <div className="withlogo" style={{ marginTop: 10 }}><Logo symbol="SYLV" name="Sylvane Robotics" size={40} /><span><b>Sylvane Robotics</b><small className="mute">Automatisation · mid-cap</small></span></div>
-            <p className="sm" style={{ margin: "12px 0 0" }}>« Le leader des robots collaboratifs pour les usines de taille moyenne. »</p>
-            <div className="lp-bar"><i style={{ width: "62%" }} /></div>
-            <span className="sm mute">62 % du chemin vers l&apos;objectif</span>
+            <span className="mute sm">Chaque call</span>
+            <b style={{ display: "block", fontSize: 20, marginTop: 10 }}>Une thèse et un prix cible</b>
+            <p className="sm" style={{ margin: "12px 0 0" }}>Écrits dès l&apos;achat, suivis jusqu&apos;à la vente avec la règle T.O.B.O.</p>
           </div>
           <div className="lp-glass c2">
-            <span className="mute sm">Au crible de la méthode</span>
-            <b className="lp-score">85<small>/100</small></b>
-            <ul className="lp-checks"><li>CA +25 % / an</li><li>Marges en hausse</li><li>FCF qui suit</li></ul>
+            <span className="mute sm">Les critères de la méthode</span>
+            <ul className="lp-checks"><li>CA +15 % / an</li><li>Marges en hausse</li><li>FCF qui suit</li><li>Dilution faible</li></ul>
           </div>
         </div>
       </section>
