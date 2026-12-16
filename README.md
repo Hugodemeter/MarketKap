@@ -12,6 +12,10 @@ Next.js 16 (App Router, server actions) · TypeScript · Drizzle ORM sur Postgre
 
 ## Démarrer en local
 
+**Le plus simple** : installez [Node.js](https://nodejs.org) (version LTS), puis double-cliquez sur `Lancer-Windows.bat` (Windows) ou `Lancer-Mac.command` (Mac). L'application s'ouvre dans le navigateur.
+
+En ligne de commande :
+
 ```bash
 npm install
 npm run dev
