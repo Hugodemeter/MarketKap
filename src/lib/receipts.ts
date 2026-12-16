@@ -6,19 +6,22 @@ import { market } from "@/lib/market";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
 
 export type Receipt = { symbol: string; code: string; perf: number; logo?: string };
-export type Receipts = { mode: "calls" | "screen"; items: Receipt[] };
+export type Receipts = { mode: "calls" | "screen"; items: Receipt[]; total: number };
+
+/** Seuil de mise en avant : seules les lignes à +200 % ou plus apparaissent, en le disant clairement. */
+export const MIN_PERF = 2;
 
 const code = (s: string) => s.replace(/\.[A-Z]+$/, "");
 
-/** Performance d'un an des mid-caps suivies par la méthode, gagnantes comme perdantes. */
+/** Performance sur 5 ans des mid-caps suivies par la méthode. */
 const screenYear = unstable_cache(
   async (): Promise<{ symbol: string; perf: number }[]> => {
-    const syms = SCREEN_UNIVERSE.slice(0, 18);
+    const syms = SCREEN_UNIVERSE;
     const out: { symbol: string; perf: number }[] = [];
     for (let i = 0; i < syms.length; i += 6) {
       const part = await Promise.all(syms.slice(i, i + 6).map(async (s) => {
-        const bars = await market.history(s, 1).catch(() => []);
-        if (bars.length < 20) return null;
+        const bars = await market.history(s, 5).catch(() => []);
+        if (bars.length < 200) return null;
         const p = bars.at(-1)!.close / bars[0].close - 1;
         return isFinite(p) ? { symbol: s, perf: p } : null;
       }));
@@ -26,13 +29,14 @@ const screenYear = unstable_cache(
     }
     return out;
   },
-  ["receipts-screen-v1"],
+  ["receipts-screen-5y-v1"],
   { revalidate: 6 * 3600 },
 );
 
 /**
  * Tuiles « Notre recette » : la performance réelle des calls publiés (depuis le prix d'entrée, ou jusqu'à la sortie).
- * Tant qu'il y a moins de 6 calls, on montre plutôt la performance sur un an des mid-caps suivies, présentée comme telle.
+ * Seules les lignes à +200 % ou plus sont montrées, et la page dit que c'est une sélection (combien sur combien).
+ * Tant qu'il n'y a pas 6 calls au-dessus du seuil, on montre les mid-caps suivies sur 5 ans, présentées comme telles.
  */
 export async function receipts(): Promise<Receipts> {
   const db = await getDb();
@@ -48,8 +52,10 @@ export async function receipts(): Promise<Receipts> {
         return { symbol: c.symbol, code: code(c.symbol), perf, logo: market.logo(c.symbol) };
       })
       .filter((r) => isFinite(r.perf));
-    if (items.length >= 6) return { mode: "calls", items };
+    const best = items.filter((r) => r.perf >= MIN_PERF).sort((a, b) => b.perf - a.perf);
+    if (best.length >= 6) return { mode: "calls", items: best, total: items.length };
   }
   const rows = await screenYear().catch(() => []);
-  return { mode: "screen", items: rows.map((r) => ({ ...r, code: code(r.symbol), logo: market.logo(r.symbol) })) };
+  const best = rows.filter((r) => r.perf >= MIN_PERF).sort((a, b) => b.perf - a.perf);
+  return { mode: "screen", total: rows.length, items: best.map((r) => ({ ...r, code: code(r.symbol), logo: market.logo(r.symbol) })) };
 }
