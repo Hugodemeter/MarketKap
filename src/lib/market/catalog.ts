@@ -2,7 +2,7 @@ import "server-only";
 import raw from "@/data/catalog.json";
 import { demoProvider } from "./demo";
 import { secData } from "./sec";
-import type { Bar, MarketProvider, Profile, Quote, SearchHit } from "./types";
+import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
 /**
  * Référentiel d'environ 6 000 actions réelles (Europe et États-Unis), sans clé API.
@@ -68,6 +68,33 @@ async function chart(symbol: string, range: string, interval: string, revalidate
 
 const isDemo = (s: string) => !s.includes(".");
 
+/** Nom d'usage, sans forme juridique : « LVMH Moët Hennessy Louis Vuitton SE » → « LVMH Moët Hennessy Louis Vuitton ». */
+const shortName = (n: string) => n.replace(/[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|s\.?a|se|n\.?v|ag|s\.?p\.?a|a\/s|asa|ab|oyj|holdings?|group|class [a-z])\.?$/gi, "").replace(/[,.]?\s+(inc|corp|plc|sa|se|ag|nv)\.?$/gi, "").trim();
+const unxml = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+
+/** Dernières actualités via le flux RSS public de Google Actualités (en français, 30 derniers jours). */
+async function googleNews(name: string, country: string): Promise<NewsItem[]> {
+  const q = `"${shortName(name)}" when:30d`;
+  const fr = !/united states|états-unis/i.test(country);
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + (fr ? "" : " bourse OR action OR résultats"))}&hl=fr&gl=FR&ceid=FR:fr`;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MarketKap/1.0)" }, next: { revalidate: 1800 }, signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
+      const tag = (t: string) => unxml(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`).exec(m[1])?.[1] ?? "");
+      const source = tag("source");
+      let title = tag("title");
+      if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -source.length - 3);
+      const d = new Date(tag("pubDate"));
+      return { title, url: tag("link") || undefined, source: source || undefined, summary: "", date: isNaN(+d) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10), t: +d || 0 };
+    });
+    return items.sort((a, b) => b.t - a.t).slice(0, 12).map(({ t: _t, ...n }) => n);
+  } catch {
+    return [];
+  }
+}
+
 function hit(r: Entry): SearchHit {
   return { symbol: r[0], name: r[1], exchange: r[2], currency: r[3] };
 }
@@ -122,7 +149,9 @@ export const catalogProvider: MarketProvider = {
   featured: demoProvider.featured,
   universe: demoProvider.universe,
   async news(symbol) {
-    return isDemo(symbol) ? demoProvider.news(symbol) : [];
+    if (isDemo(symbol)) return demoProvider.news(symbol);
+    const r = BY_SYM.get(symbol);
+    return r ? googleNews(r[1], r[6]) : [];
   },
   async profile(symbol) {
     if (isDemo(symbol)) return demoProvider.profile(symbol);

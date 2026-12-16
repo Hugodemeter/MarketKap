@@ -35,7 +35,7 @@ export default async function Dashboard() {
   return (
     <div className="wrap">
       <div className="dashtop">
-        <section className="dhero" style={{ backgroundImage: "url(/img/hero.webp)" }} aria-label="Synthèse du patrimoine">
+        <section className="dhero" aria-label="Synthèse du patrimoine">
           <div>
             <span className="eyebrow">Bonjour {first} · Méthode Scale Investor</span>
             <h1>Votre patrimoine investi</h1>

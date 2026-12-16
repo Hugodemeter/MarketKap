@@ -1,0 +1,22 @@
+"use client";
+import { usePathname } from "next/navigation";
+
+const PUBLIC = ["/", "/connexion", "/inscription"];
+
+type P = { loggedIn: boolean; nav: React.ReactNode; foot: React.ReactNode; side: React.ReactNode; top: React.ReactNode; children: React.ReactNode };
+
+/** Visiteur non connecté sur l'accueil ou les pages de connexion : site public. Partout ailleurs : l'application, avec le menu à gauche. */
+export function AppFrame({ loggedIn, nav, foot, side, top, children }: P) {
+  const path = usePathname();
+  if (!loggedIn && PUBLIC.includes(path)) return <div className="public">{nav}<main>{children}</main>{foot}</div>;
+  return (
+    <div className="shell">
+      {side}
+      <div className="mainc">
+        {top}
+        <main>{children}</main>
+        <footer>Les informations affichées ne constituent pas un conseil en investissement.</footer>
+      </div>
+    </div>
+  );
+}

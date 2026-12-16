@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { cagr, finCharts, ratios } from "@/lib/analysis";
-import type { AnnualFinancials, Bar } from "@/lib/market/types";
+import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
 import { getUser } from "@/lib/auth";
@@ -13,7 +13,7 @@ import { Ratios } from "@/components/Ratios";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
-import { evaluate, STRATEGY } from "@/lib/strategy";
+import { MiniPriceChart } from "@/components/MiniPriceChart";
 
 const TABS = [["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string }> };
@@ -49,16 +49,7 @@ export default async function StockPage({ params, searchParams }: P) {
       db.select().from(schema.calls).where(eq(schema.calls.symbol, symbol)).orderBy(desc(schema.calls.createdAt)),
     ]);
   }
-  const ev = evaluate(quote, profile, fin);
-  const m = ev?.metrics;
-  const checks: [boolean, string, string][] = m ? [
-    [(m.growth ?? 0) > 0.15, "Croissance du chiffre d'affaires", `${pct(m.growth)} par an sur 3 ans (cible : plus de 15 %)`],
-    [(m.marginDelta ?? -1) > 0, "Marges", m.marginDelta == null ? "Historique insuffisant" : `Marge opérationnelle de ${pct(m.margin, 1, false)}, ${m.marginDelta >= 0 ? "en hausse" : "en baisse"} de ${num(Math.abs(m.marginDelta * 100), 1)} pts sur 3 ans`],
-    [(last?.freeCashFlow ?? 0) > 0 && m.fcfGrowth != null && m.fcfGrowth >= (m.growth ?? 0) * 0.5, "Free cash flow", `${compact(last?.freeCashFlow, cur)} au dernier exercice, ${pct(m.fcfGrowth)} par an sur 3 ans`],
-    [m.dilution != null && m.dilution < 0.02, "Dilution", m.dilution == null ? "Historique insuffisant" : `Nombre d'actions ${pct(m.dilution, 1)} par an sur 3 ans`],
-    [quote.marketCap >= 1e9 && quote.marketCap <= 20e9, "Taille", `Capitalisation de ${compact(quote.marketCap, cur)} (cible mid-cap : 1 à 20 Md)`],
-  ] : [];
-  const news = tab === "actualites" ? await market.news(symbol).catch(() => []) : [];
+  const news = tab === "actualites" || tab === "recap" ? await market.news(symbol).catch(() => []) : [];
 
   return (
     <>
@@ -99,39 +90,7 @@ export default async function StockPage({ params, searchParams }: P) {
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
-          {tab === "recap" && (
-            <div className="recap">
-              <div className="stackv">
-                <div className="panel">
-                  <h2>L&apos;entreprise en bref</h2>
-                  <p style={{ margin: 0, maxWidth: "75ch" }}>{profile.description || "Description indisponible."}</p>
-                  <div className="row" style={{ marginTop: 14, gap: 8 }}>
-                    {[profile.sector, profile.industry, profile.country, profile.exchange, cur].filter(Boolean).map((t) => <span className="tag" key={t}>{t}</span>)}
-                    {profile.website && <a className="tag" href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\//, "")}</a>}
-                  </div>
-                </div>
-                {calls.length > 0 && (
-                  <div className="panel">
-                    <div className="phd"><h2>Notre call</h2><Link href="/calls">Tous les calls</Link></div>
-                    {calls.slice(0, 1).map((c) => (
-                      <div className="callcard" key={c.id}>
-                        <p style={{ margin: 0, fontWeight: 600 }}>{c.title}</p>
-                        <blockquote>{c.thesis}</blockquote>
-                        <p className="mute sm" style={{ margin: 0 }}>Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(quote.price / c.entryPrice - 1)}>{pct(quote.price / c.entryPrice - 1)}</b></p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="panel">
-                <div className="phd"><h2>Au crible de la méthode</h2>{ev && <span className={`score${ev.score >= 70 ? " s-hi" : ""}`}>{ev.score}/100</span>}</div>
-                {checks.length ? (
-                  <ul className="points">{checks.map(([ok, t, d]) => <li key={t} className={ok ? "ok" : "ko"}><i>{ok ? "✓" : "✕"}</i><span><b>{t}</b><br /><span className="mute sm">{d}</span></span></li>)}</ul>
-                ) : <p className="mute">Données financières insuffisantes.</p>}
-                <p className="note">{STRATEGY.name} : critères chiffrés du pilier « entonnoir ». Le marché mère et la niche s&apos;apprécient dans l&apos;analyse.</p>
-              </div>
-            </div>
-          )}
+          {tab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} />}
           {tab === "actualites" && (
             <div className="grid2">
               <div className="panel">
@@ -190,6 +149,122 @@ async function FinData({ symbol, quarterly, currency }: { symbol: string; quarte
         </nav>
       </div>
       {f.length ? <FinGrid charts={finCharts(f, periodPrices(f, bars, quarterly), quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>}
+    </div>
+  );
+}
+
+type Row = [string, string, string?];
+function KV({ title, rows }: { title: string; rows: Row[] }) {
+  return (
+    <div className="kv">
+      <h3>{title}</h3>
+      <dl>{rows.map(([k, v, t]) => <div key={k}><dt>{k}</dt><dd className={t}>{v}</dd></div>)}</dl>
+    </div>
+  );
+}
+
+/** Récap : graphique du cours, chiffres clés (12 derniers mois quand les trimestres existent), profil et actualités. */
+async function Recap({ symbol, quote, profile, fin, news, calls, currency }: {
+  symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; calls: (typeof schema.calls.$inferSelect)[]; currency: string;
+}) {
+  const [bars, qs] = await Promise.all([
+    market.history(symbol, 10).catch(() => [] as Bar[]),
+    market.financials(symbol, "quarter").catch(() => [] as AnnualFinancials[]),
+  ]);
+  const ttmOk = qs.length >= 4;
+  const sum = (k: keyof AnnualFinancials, from = 4, to = 0) => qs.slice(qs.length - from, qs.length - to || undefined).reduce((t, x) => t + (x[k] as number), 0);
+  const last = fin.at(-1), prev = fin.at(-2);
+  const T = (k: keyof AnnualFinancials) => (ttmOk ? sum(k) : last ? (last[k] as number) : null);
+  const rev = T("revenue"), ni = T("netIncome"), fcf = T("freeCashFlow"), op = T("operatingIncome"), gp = T("grossProfit"), div = T("dividendsPaid");
+  const revPrev = qs.length >= 8 ? sum("revenue", 8, 4) : prev?.revenue ?? null;
+  const bal = (ttmOk ? qs.at(-1) : last) ?? null;
+  const price = quote.price, ok = Number.isFinite(price) && price > 0;
+  const shares = ok && quote.marketCap ? quote.marketCap / price : bal?.sharesOut ?? null;
+  const eps = ttmOk ? sum("eps") : last?.eps ?? null;
+  const mc = quote.marketCap || null;
+  const ev = mc && bal ? mc + (bal.totalDebt || 0) - (bal.cash || 0) : null;
+  const r = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && b > 0 && Number.isFinite(a) ? a / b : null);
+  const x = (v: number | null) => (v == null ? "—" : `${num(v, 1)}x`);
+  const vol = bars.slice(-63), avgVol = vol.length ? vol.reduce((t, b) => t + b.volume, 0) / vol.length : null;
+  const y1 = bars.length > 252 ? bars.at(-1)!.close / bars.at(-253)!.close - 1 : null;
+  const dps = r(div, shares);
+  const per = ttmOk ? "12 derniers mois" : `exercice ${last?.year ?? ""}`;
+
+  const valo: Row[] = [
+    ["Capitalisation", compact(mc, currency)],
+    ["Valeur d'entreprise", compact(ev, currency)],
+    ["PER", x(eps && eps > 0 && ok ? price / eps : null)],
+    ["Cours / ventes", x(r(mc, rev))],
+    ["Cours / FCF", x(fcf && fcf > 0 ? r(mc, fcf) : null)],
+    ["VE / résultat opérationnel", x(op && op > 0 ? r(ev, op) : null)],
+    ["Cours / fonds propres", x(r(mc, bal?.totalEquity))],
+  ];
+  const results: Row[] = [
+    ["Chiffre d'affaires", compact(rev, currency)],
+    ["Croissance du CA", pct(rev != null && revPrev ? rev / revPrev - 1 : null), tone(rev != null && revPrev ? rev / revPrev - 1 : null)],
+    ["Résultat net", compact(ni, currency)],
+    ["BPA", eps == null ? "—" : money(eps, currency)],
+    ["Free cash flow", compact(fcf, currency)],
+    ["Marge brute", pct(r(gp, rev), 1, false)],
+    ["Marge opérationnelle", pct(r(op, rev), 1, false)],
+    ["Marge nette", pct(r(ni, rev), 1, false)],
+  ];
+  const action: Row[] = [
+    ["Plus bas / haut 52 sem.", Number.isFinite(quote.yearLow) && quote.yearHigh ? `${num(quote.yearLow, 2)} – ${num(quote.yearHigh, 2)}` : "—"],
+    ["Variation sur 1 an", pct(y1), tone(y1)],
+    ["Volume moyen (3 mois)", avgVol ? compact(avgVol) : "—"],
+    ["Actions en circulation", compact(shares)],
+    ["Dividende par action", dps ? money(dps, currency) : "—"],
+    ["Rendement", dps && ok ? pct(dps / price, 2, false) : "—"],
+    ["Rentabilité des fonds propres", pct(last ? r(last.netIncome, last.totalEquity) : null, 1, false)],
+    ["Dette nette", compact(bal ? (bal.totalDebt || 0) - (bal.cash || 0) : null, currency)],
+  ];
+
+  return (
+    <div className="finwhite recapw">
+      <div className="rw-top">
+        <div className="rw-card rw-chart"><h3>Cours</h3><MiniPriceChart bars={bars} currency={currency} /></div>
+        <div className="rw-card"><KV title="Valorisation" rows={valo} /></div>
+      </div>
+      <div className="rw-3">
+        <div className="rw-card"><KV title={`Résultats · ${per}`} rows={results} /></div>
+        <div className="rw-card"><KV title="L'action" rows={action} /></div>
+        <div className="rw-card rw-prof">
+          <h3>Profil</h3>
+          <p>{profile.description ? (profile.description.length > 520 ? profile.description.slice(0, 520).replace(/\s+\S*$/, "") + "…" : profile.description) : "Description indisponible."}</p>
+          <dl>
+            {([["Secteur", profile.sector], ["Industrie", profile.industry], ["Pays", profile.country], ["Place", profile.exchange]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            {profile.website && <div><dt>Site</dt><dd><a href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>}
+          </dl>
+        </div>
+      </div>
+      <div className={calls.length ? "rw-2" : ""}>
+        <div className="rw-card">
+          <div className="rw-hd"><h3>Dernières actualités</h3><Link href="?onglet=actualites" scroll={false}>Tout voir</Link></div>
+          {news.length ? (
+            <ul className="rw-news">
+              {news.slice(0, 6).map((n, i) => (
+                <li key={i}>
+                  {n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.title}</a> : <span>{n.title}</span>}
+                  <small>{n.source ? `${n.source} · ` : ""}{new Date(n.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</small>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="fw-empty">Aucune actualité récente.</p>}
+        </div>
+        {calls.length > 0 && (
+          <div className="rw-card">
+            <div className="rw-hd"><h3>Notre call</h3><Link href="/calls">Tous les calls</Link></div>
+            {calls.slice(0, 1).map((c) => (
+              <div key={c.id}>
+                <p style={{ margin: "0 0 6px", fontWeight: 600 }}>{c.title}</p>
+                <p className="rw-q">{c.thesis}</p>
+                <small className="rw-sm">Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(price / c.entryPrice - 1)}>{pct(price / c.entryPrice - 1)}</b></small>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

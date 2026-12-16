@@ -4,7 +4,6 @@ import { logout } from "@/lib/actions";
 import { isAdvisor } from "@/lib/roles";
 import { Icon } from "./Icon";
 import { SearchBox } from "./SearchBox";
-import { ThemeToggle } from "./ThemeToggle";
 
 export async function Header() {
   const user = await getUser();
@@ -12,7 +11,6 @@ export async function Header() {
     <header className="topbar">
       <SearchBox placeholder="Rechercher une action…" />
       <div className="tb-right">
-        <ThemeToggle />
         {user ? (
           <>
             <div className="who">
