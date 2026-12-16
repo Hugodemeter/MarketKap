@@ -215,3 +215,21 @@ export async function setQuantity(portfolioId: string, symbol: string, _: FormSt
   revalidatePath("/tableau-de-bord");
   return { ok: true };
 }
+
+/** Modifie une position (quantité et prix de revient) : ses transactions sont remplacées par un achat unique. */
+export async function editPosition(portfolioId: string, symbol: string, _: FormState, fd: FormData): Promise<FormState> {
+  const num = (k: string) => Number(String(fd.get(k) ?? "").replace(",", "."));
+  const quantity = num("quantity"), price = num("price");
+  if (!isFinite(quantity) || quantity <= 0) return { error: "Quantité invalide" };
+  if (!isFinite(price) || price <= 0) return { error: "Prix d'achat invalide" };
+  const { db } = await ownPortfolio(portfolioId);
+  const where = and(eq(schema.transactions.portfolioId, portfolioId), eq(schema.transactions.symbol, symbol));
+  const txs = await db.select().from(schema.transactions).where(where);
+  if (!txs.length) return { error: "Position introuvable" };
+  const first = txs.reduce((a, t) => (t.tradeDate < a.tradeDate ? t : a));
+  await db.delete(schema.transactions).where(where);
+  await db.insert(schema.transactions).values({ portfolioId, symbol, type: "buy", quantity, price, fees: 0, tradeDate: first.tradeDate, currency: first.currency });
+  revalidatePath(`/portefeuilles/${portfolioId}`);
+  revalidatePath("/tableau-de-bord");
+  return { ok: true };
+}

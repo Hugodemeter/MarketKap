@@ -9,7 +9,7 @@ import { money, num, pct, tone } from "@/lib/format";
 import { ValueChart } from "@/components/ValueChart";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
-import { QtyEdit } from "@/components/QtyEdit";
+import { EditPositionDialog } from "@/components/EditPositionDialog";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
 import { Kpi, Spark } from "@/components/Viz";
 
@@ -69,13 +69,13 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
                   <tr key={r.symbol}>
                     <td><Link className="withlogo" href={`/actions/${encodeURIComponent(r.symbol)}`} style={{ textDecoration: "none" }}><Logo symbol={r.symbol} name={r.name} src={r.logo} size={32} /><span><b>{r.symbol}</b><span className="mute sm">{r.name}</span></span></Link></td>
                     <td><Spark values={r.spark} w={70} h={24} color={r.gainPct >= 0 ? "var(--up)" : "var(--dn)"} /></td>
-                    <td><QtyEdit portfolioId={P.id} symbol={r.symbol} quantity={r.quantity} label={num(r.quantity, r.quantity % 1 ? 4 : 0)} /></td>
+                    <td>{num(r.quantity, r.quantity % 1 ? 4 : 0)}</td>
                     <td>{money(r.avgCost, r.currency)}</td>
                     <td>{money(r.price, r.currency)} <span className={`sm ${tone(r.day)}`}>{pct(r.day, 2)}</span></td>
                     <td>{money(r.value, base, 0)}</td>
                     <td className={tone(r.gain)}>{money(r.gain, base, 0)} · {pct(r.gainPct)}</td>
                     <td>{total ? pct(r.value / total, 1, false) : "—"}</td>
-                    <td><form action={deletePosition.bind(null, P.id, r.symbol)}><button className="x" title="Retirer l'action et ses transactions" aria-label={`Retirer ${r.symbol} du portefeuille`}>Retirer</button></form></td>
+                    <td><div className="rowact"><EditPositionDialog portfolioId={P.id} symbol={r.symbol} name={r.name} logo={r.logo} quantity={r.quantity} avgCost={r.avgCost} currency={r.currency} /><form action={deletePosition.bind(null, P.id, r.symbol)}><button className="x" title="Retirer l'action et ses transactions" aria-label={`Retirer ${r.symbol} du portefeuille`}>Retirer</button></form></div></td>
                   </tr>
                 ))}
               </tbody>

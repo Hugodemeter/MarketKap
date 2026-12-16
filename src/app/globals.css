@@ -389,3 +389,7 @@ table.stack tbody tr:hover{background:rgba(255,255,255,.04)}
 .lp-final h2{font-family:var(--disp);font-weight:500;font-size:clamp(30px,4vw,54px);letter-spacing:-.03em;margin:0;max-width:18ch;line-height:1.05}
 .lp-final .lead{margin:10px 0 18px}
 @media(max-width:960px){.lp-hero{grid-template-columns:minmax(0,1fr);min-height:0}.lp-visual{min-height:420px}.lp-step:nth-child(n){margin-left:0}}
+.rowact{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.x.edit{color:var(--accl);font-weight:600;border:1px solid var(--glass-b);border-radius:99px;padding:6px 14px}
+.x.edit:hover{background:var(--panel2)}
+.modal-in{text-align:left;white-space:normal}
