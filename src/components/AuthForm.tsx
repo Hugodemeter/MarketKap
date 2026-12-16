@@ -1,0 +1,22 @@
+"use client";
+import Link from "next/link";
+import { useActionState } from "react";
+import { login, signup, type FormState } from "@/lib/actions";
+
+export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : signup, undefined);
+  const isUp = mode === "signup";
+  return (
+    <form action={action} className="panel auth">
+      <h1 style={{ fontSize: 32 }}>{isUp ? "Créer un compte" : "Connexion"}</h1>
+      {isUp && <label className="field">Nom<input name="name" id="au-name" autoComplete="name" required /></label>}
+      <label className="field">E-mail<input name="email" id="au-email" type="email" autoComplete="email" required /></label>
+      <label className="field">Mot de passe<input name="password" id="au-pw" type="password" autoComplete={isUp ? "new-password" : "current-password"} minLength={isUp ? 8 : undefined} required /></label>
+      {state?.error && <p className="err" role="alert">{state.error}</p>}
+      <button className="acc" disabled={pending}>{pending ? "Patientez…" : isUp ? "Créer mon compte" : "Se connecter"}</button>
+      <p className="sm mute" style={{ margin: 0 }}>
+        {isUp ? <>Déjà inscrit ? <Link href="/connexion">Se connecter</Link></> : <>Pas encore de compte ? <Link href="/inscription">Créer un compte</Link></>}
+      </p>
+    </form>
+  );
+}

@@ -1,0 +1,111 @@
+import type { AnnualFinancials, Quote } from "./market/types";
+
+export const cagr = (a: number[], years: number): number | null => {
+  if (a.length <= years) return null;
+  const end = a[a.length - 1], start = a[a.length - 1 - years];
+  return end > 0 && start > 0 ? (end / start) ** (1 / years) - 1 : null;
+};
+const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const div = (a: number, b: number) => (b ? a / b : null);
+
+export type Metric = { key: string; label: string; unit: "money" | "perShare" | "pct" | "count"; values: (number | null)[]; growth: boolean };
+
+/** Séries annuelles affichées dans l'onglet Fondamentaux. */
+export function metricSeries(f: AnnualFinancials[]): Metric[] {
+  const m = (key: string, label: string, unit: Metric["unit"], fn: (x: AnnualFinancials) => number | null, growth = unit !== "pct") => ({ key, label, unit, values: f.map(fn), growth });
+  return [
+    m("revenue", "Chiffre d'affaires", "money", (x) => x.revenue),
+    m("netIncome", "Résultat net", "money", (x) => x.netIncome),
+    m("eps", "Bénéfice par action", "perShare", (x) => x.eps),
+    m("fcf", "Free cash flow", "money", (x) => x.freeCashFlow),
+    m("fcfps", "FCF par action", "perShare", (x) => div(x.freeCashFlow, x.sharesOut)),
+    m("gm", "Marge brute", "pct", (x) => div(x.grossProfit, x.revenue)),
+    m("om", "Marge opérationnelle", "pct", (x) => div(x.operatingIncome, x.revenue)),
+    m("nm", "Marge nette", "pct", (x) => div(x.netIncome, x.revenue)),
+    m("roic", "ROIC", "pct", roic),
+    m("roe", "ROE", "pct", (x) => div(x.netIncome, x.totalEquity)),
+    m("dps", "Dividende par action", "perShare", (x) => div(x.dividendsPaid, x.sharesOut)),
+    m("shares", "Actions en circulation", "count", (x) => x.sharesOut, false),
+    m("netDebt", "Dette nette", "money", (x) => x.totalDebt - x.cash, false),
+    m("buybacks", "Rachats d'actions", "money", (x) => x.buybacks, false),
+  ];
+}
+
+/** ROIC simplifié : résultat opérationnel après impôt (25 %) / (capitaux propres + dette nette). */
+function roic(x: AnnualFinancials) {
+  const ic = x.totalEquity + x.totalDebt - x.cash;
+  return ic > 0 ? (x.operatingIncome * 0.75) / ic : null;
+}
+
+export type RatioGroup = { title: string; items: { label: string; value: number | null; kind: "x" | "pct" | "money" | "years" }[] };
+
+export function ratios(f: AnnualFinancials[], q: Quote): RatioGroup[] {
+  const l = f[f.length - 1];
+  if (!l) return [];
+  const p = q.price, last5 = f.slice(-5);
+  const eps = l.eps, fcfps = l.freeCashFlow / l.sharesOut, dps = l.dividendsPaid / l.sharesOut;
+  const netDebt = l.totalDebt - l.cash, ev = q.marketCap + netDebt;
+  const epsG = cagr(f.map((x) => x.eps), 5);
+  const pe = eps > 0 ? p / eps : null;
+  return [
+    { title: "Valorisation", items: [
+      { label: "PER", value: pe, kind: "x" },
+      { label: "P/FCF", value: fcfps > 0 ? p / fcfps : null, kind: "x" },
+      { label: "PEG (BPA 5 ans)", value: pe && epsG && epsG > 0 ? pe / (epsG * 100) : null, kind: "x" },
+      { label: "VE / EBIT", value: l.operatingIncome > 0 ? ev / l.operatingIncome : null, kind: "x" },
+      { label: "Rendement FCF", value: fcfps / p, kind: "pct" },
+      { label: "Cours / valeur comptable", value: l.totalEquity > 0 ? q.marketCap / l.totalEquity : null, kind: "x" },
+    ] },
+    { title: "Rentabilité", items: [
+      { label: "Marge brute", value: div(l.grossProfit, l.revenue), kind: "pct" },
+      { label: "Marge opérationnelle", value: div(l.operatingIncome, l.revenue), kind: "pct" },
+      { label: "Marge nette", value: div(l.netIncome, l.revenue), kind: "pct" },
+      { label: "Marge FCF", value: div(l.freeCashFlow, l.revenue), kind: "pct" },
+      { label: "ROIC", value: roic(l), kind: "pct" },
+      { label: "ROIC moyen 5 ans", value: avg(last5.map(roic).filter((x): x is number => x != null)), kind: "pct" },
+    ] },
+    { title: "Croissance annuelle moyenne", items: [
+      { label: "Chiffre d'affaires 5 ans", value: cagr(f.map((x) => x.revenue), 5), kind: "pct" },
+      { label: "Chiffre d'affaires 10 ans", value: cagr(f.map((x) => x.revenue), Math.min(9, f.length - 1)), kind: "pct" },
+      { label: "BPA 5 ans", value: epsG, kind: "pct" },
+      { label: "FCF par action 5 ans", value: cagr(f.map((x) => x.freeCashFlow / x.sharesOut), 5), kind: "pct" },
+      { label: "Dividende 5 ans", value: cagr(f.map((x) => x.dividendsPaid / x.sharesOut), 5), kind: "pct" },
+      { label: "Nombre d'actions 5 ans", value: f.length > 5 ? (l.sharesOut / f[f.length - 6].sharesOut) ** (1 / 5) - 1 : null, kind: "pct" },
+    ] },
+    { title: "Bilan et dividende", items: [
+      { label: "Dette nette", value: netDebt, kind: "money" },
+      { label: "Dette nette / FCF", value: l.freeCashFlow > 0 ? netDebt / l.freeCashFlow : null, kind: "years" },
+      { label: "Dette / capitaux propres", value: div(l.totalDebt, l.totalEquity), kind: "x" },
+      { label: "Rendement du dividende", value: dps / p, kind: "pct" },
+      { label: "Taux de distribution", value: eps > 0 ? dps / eps : null, kind: "pct" },
+      { label: "Rendement actionnaire", value: (l.dividendsPaid + l.buybacks) / q.marketCap, kind: "pct" },
+    ] },
+  ];
+}
+
+/** Indicateurs techniques */
+export const sma = (a: number[], n: number) => a.map((_, i) => (i < n - 1 ? null : a.slice(i - n + 1, i + 1).reduce((x, y) => x + y, 0) / n));
+export function rsi(a: number[], n = 14) {
+  const o: (number | null)[] = a.map(() => null);
+  let g = 0, l = 0;
+  for (let i = 1; i < a.length; i++) {
+    const d = a[i] - a[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+    if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; }
+    if (i >= n) o[i] = 100 - 100 / (1 + g / (l || 1e-9));
+  }
+  return o;
+}
+
+/** DCF sur flux de trésorerie libres par action, avec multiple de sortie. */
+export function dcf(i: { fcf0: number; g1: number; g2: number; r: number; exit: number }) {
+  let fc = i.fcf0, pv = 0;
+  const flows: number[] = [];
+  for (let y = 1; y <= 10; y++) {
+    fc *= 1 + (y <= 5 ? i.g1 : i.g2);
+    const d = fc / (1 + i.r) ** y;
+    flows.push(d);
+    pv += d;
+  }
+  const tv = (fc * i.exit) / (1 + i.r) ** 10;
+  return { value: pv + tv, pv, tv, flows };
+}
