@@ -80,10 +80,6 @@ export default async function Explorer({ searchParams }: P) {
 
       <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} /></Suspense>
 
-      <Suspense fallback={<section className="block picks"><p className="mute">Chargement de nos picks…</p></section>}><Picks premium={premium} /></Suspense>
-
-      <Suspense fallback={<section className="block tp-week"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks premium={premium} /></Suspense>
-
       {lq.length > 0 && (
         <section className="block">
           <div className="phd"><h2>Tendances du jour</h2></div>
@@ -108,7 +104,7 @@ export default async function Explorer({ searchParams }: P) {
   );
 }
 
-/** Sur téléphone : les 3 picks en 3 petites cartes côte à côte (remplacent les grandes sections). Rien n'est envoyé aux comptes gratuits. */
+/** En haut de Découvrir (ordinateur et téléphone) : les 3 picks en 3 petites cartes côte à côte. Rien n'est envoyé aux comptes gratuits. */
 async function MiniPicks({ premium }: { premium: boolean }) {
   const [year, picks, exists] = premium
     ? await Promise.all([yearPick(), allPicks().then((r) => r.filter((x) => x.fresh)), Promise.resolve(true)])
