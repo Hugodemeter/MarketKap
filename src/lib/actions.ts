@@ -17,7 +17,7 @@ import { isAdvisor } from "./roles";
 import { aiFields, factualText, liveAnalysis } from "./picks";
 import { writeAnalysis } from "./ai";
 
-export type FormState = { error?: string; ok?: boolean } | undefined;
+export type FormState = { error?: string; ok?: boolean; needPrice?: boolean } | undefined;
 
 /* ---------- Comptes ---------- */
 
@@ -170,16 +170,23 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
   const user = await requireAdvisor();
   const p = callSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
-  const [q] = await market.quotes([p.data.symbol]).catch(() => []);
-  if (!q) return { error: `Cours de « ${p.data.symbol} » introuvable.` };
+  // Cours : celui du marché, sinon le cours d'entrée saisi ; la publication n'est jamais bloquée faute de données.
+  const [mq] = await market.quotes([p.data.symbol]).catch(() => []);
+  const typed = Number(String(fd.get("entryPrice") ?? "").replace(",", "."));
+  const price = mq && Number.isFinite(mq.price) && mq.price > 0 ? mq.price : typed > 0 ? typed : NaN;
+  if (!(price > 0)) return { error: `Cours de « ${p.data.symbol} » indisponible pour l'instant : saisissez le cours d'entrée, puis publiez.`, needPrice: true };
+  const profile = mq ? null : await market.profile(p.data.symbol).catch(() => null);
+  const q = { name: mq?.name ?? profile?.name ?? p.data.symbol, price, currency: mq?.currency ?? profile?.currency ?? "EUR" };
   if (typeof p.data.targetPrice === "number" && p.data.targetPrice <= q.price) return { error: `L'objectif doit être au-dessus du cours actuel (${q.price.toFixed(2)}).` };
   // Titre ou thèse laissés vides : l'IA rédige l'analyse (la thèse saisie sert alors de note) ; sans clé, texte tiré des comptes.
   let text: { title: string; thesis: string; opinion?: string | null; opportunities?: string | null; risks?: string | null } = { title: p.data.title, thesis: p.data.thesis };
   if (!p.data.title || !p.data.thesis) {
     const ai = await writeAnalysis(p.data.symbol, p.data.thesis || undefined);
     const base = ai ? aiFields(ai) : await factualText(p.data.symbol);
-    if (!base) return { error: "Données financières indisponibles pour rédiger la thèse : saisissez un titre et une thèse." };
-    text = { ...base, title: p.data.title || base.title, thesis: ai ? base.thesis : p.data.thesis || base.thesis };
+    // Sans comptes disponibles : le pick est publié quand même, l'analyse se complète ensuite dans l'onglet « Notre analyse ».
+    const fallback = { title: q.name, thesis: "Analyse détaillée à venir : Scale Investor la complète dans l'onglet « Notre analyse »." };
+    const b = base ?? fallback;
+    text = { ...b, title: p.data.title || b.title, thesis: ai ? b.thesis : p.data.thesis || b.thesis };
   }
   const db = await getDb();
   if (fd.get("pickYear")) await db.update(schema.calls).set({ pickYear: null }).where(eq(schema.calls.pickYear, PICK_YEAR));
