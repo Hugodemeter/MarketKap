@@ -47,7 +47,7 @@ export default async function Settings() {
             {!premium && <a className="pill-btn dark" href="/abonnement">Passer Premium</a>}
           </div>
           {!billingEnabled() && <p className="mute sm">Le paiement en ligne s&apos;ouvre dès que Stripe est configuré.</p>}
-          {market.id === "catalog" && <p className="mute sm">Version de test : 6 000 vraies actions avec cours publics gratuits. Données complètes dès l&apos;ajout de la source de données EODHD.</p>}
+          {market.id === "catalog" && <p className="mute sm">Version de test : 8 000 vraies actions et 18 000 ETF avec cours publics gratuits. Données complètes dès l&apos;ajout de la source de données EODHD.</p>}
         </section>
 
         <section className="panel">

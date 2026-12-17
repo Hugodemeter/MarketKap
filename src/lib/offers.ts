@@ -14,7 +14,7 @@ export const PREMIUM: Offer = {
 
 export const FREE = {
   name: "Gratuit", desc: "Pour suivre ton portefeuille et découvrir la méthode.",
-  perks: ["Portefeuille et P&L en temps réel", "Fiches de 6 000 entreprises", "Explorer et filtres de la méthode", "Anciens stock picks"],
+  perks: ["Portefeuille et P&L en temps réel", "Fiches de 8 000 entreprises et 18 000 ETF", "Explorer et filtres de la méthode", "Anciens stock picks"],
 };
 
 export const OFFERS: Offer[] = [PREMIUM];

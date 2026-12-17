@@ -6,15 +6,19 @@ import { SCREEN_UNIVERSE } from "@/lib/discover";
 import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
 /**
- * Référentiel d'environ 6 000 actions réelles (Europe et États-Unis), sans clé API.
- * Source du référentiel : FinanceDatabase (licence MIT), filtré sur les sociétés cotées actives.
+ * Référentiel d'environ 26 000 titres réels, sans clé API : actions européennes et américaines, toutes les actions
+ * cotées au Nasdaq, les constituants du MSCI World (Japon, Canada, Australie, Hong Kong, Singapour, Israël,
+ * Nouvelle-Zélande compris), du Stoxx Europe 600, et les ETF cotés aux États-Unis et sur les grandes places européennes.
+ * Source du référentiel : FinanceDatabase (licence MIT), filtré sur les titres actifs ; liste MSCI World d'après les
+ * positions publiées de l'ETF iShares MSCI World (URTH).
  * Cours : API publique de graphiques Yahoo Finance, sans clé, en attendant un fournisseur sous licence
  * (EODHD). Si le cours ne répond pas, l'app demande le prix à la saisie.
  * Les symboles suivent le format EODHD (MC.PA, SAP.XETRA, VOD.LSE, AAPL.US) pour passer à EODHD sans migration.
  */
 
-// [symbole, nom, place, devise, secteur, industrie, pays, taille (5 = méga … 1 = micro), site, description, CIK SEC, membre du S&P 500]
-type Entry = [string, string, string, string, string, string, string, number, string, string, number, number];
+// [symbole, nom, place, devise, secteur (« ETF » pour un fonds), industrie (catégorie pour un ETF), pays (gérant pour un ETF),
+//  taille (5 = méga … 1 = micro), site, description, CIK SEC, membre du S&P 500, membre du MSCI World]
+type Entry = [string, string, string, string, string, string, string, number, string, string, number, number, number];
 const ROWS = raw as Entry[];
 const BY_SYM = new Map(ROWS.map((r) => [r[0], r]));
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 .&-]/g, " ").replace(/\s+/g, " ").trim();
@@ -28,9 +32,12 @@ const INDEX = ROWS.map((r) => ({ r, t: norm(r[0].split(".")[0]), n: norm(r[1] + 
 
 /** Taille du référentiel, affichée dans l'interface. */
 export const CATALOG_SIZE = ROWS.length;
+export const ETF_COUNT = ROWS.filter((r) => r[4] === "ETF").length;
+export const MSCI_WORLD_COUNT = ROWS.filter((r) => r[12]).length;
+export const isEtf = (symbol: string) => BY_SYM.get(symbol)?.[4] === "ETF";
 
-/** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL. */
-const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "" };
+/** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL ; 7203.TSE → 7203.T ; CBA.AU → CBA.AX ; D05.SG → D05.SI. */
+const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "", TSE: "T", AU: "AX", SG: "SI", WAR: "WA" };
 function yahoo(symbol: string) {
   const i = symbol.lastIndexOf(".");
   const code = symbol.slice(0, i), ex = symbol.slice(i + 1);
@@ -108,7 +115,7 @@ async function googleNews(name: string, country: string): Promise<NewsItem[]> {
 }
 
 function hit(r: Entry): SearchHit {
-  return { symbol: r[0], name: r[1], exchange: r[2], currency: r[3] };
+  return { symbol: r[0], name: r[1], exchange: r[4] === "ETF" ? `ETF · ${r[2]}` : r[2], currency: r[3] };
 }
 
 /** Cours introuvable : la fiche reste consultable et le prix se saisit à la main. */
@@ -143,6 +150,7 @@ export const catalogProvider: MarketProvider = {
     const q = norm(query);
     if (!q) return [];
     const scored: [number, Entry][] = [];
+    const words = q.split(" ");
     for (const { r, t, n } of INDEX) {
       let s = 0;
       if (t === q) s = 100;
@@ -151,9 +159,10 @@ export const catalogProvider: MarketProvider = {
       else if (t.startsWith(q)) s = 70;
       else if (n.includes(" " + q)) s = 60;
       else if (n.includes(q)) s = 40;
+      else if (words.length > 1 && words.every((w) => n.includes(w))) s = 35;
       if (!s) continue;
-      // Europe d'abord, puis la taille de l'entreprise
-      scored.push([s + r[7] * 3 + (r[0].endsWith(".US") ? 0 : 6), r]);
+      // Europe d'abord, puis la taille de l'entreprise ; à pertinence égale, l'action passe avant l'ETF, sauf les grands ETF connus (taille 5)
+      scored.push([s + r[7] * 3 + (r[0].endsWith(".US") ? 0 : 6) - (r[4] !== "ETF" ? 0 : r[7] === 5 ? -25 : 4), r]);
     }
     scored.sort((a, b) => b[0] - a[0]);
     return scored.slice(0, 15).map(([, r]) => hit(r));

@@ -68,7 +68,7 @@ export default async function Explorer({ searchParams }: P) {
       )}
       <div className="disc-hd">
         <h1>Découvrir</h1>
-        <SearchBox id="search-explorer" placeholder="Rechercher parmi 6 000 actions" />
+        <SearchBox id="search-explorer" placeholder="Rechercher une action ou un ETF" />
       </div>
 
       {th && (
