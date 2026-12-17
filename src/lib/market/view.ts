@@ -99,15 +99,24 @@ export function buildView(view: "resultat" | "bilan" | "flux", st: Statements, o
   add(g("netIncome", "Croissance du résultat net"));
   add(money("sharesBasic", "Actions en circulation (de base)"));
   add(money("sharesDiluted", "Actions en circulation (diluées)"));
-  add({ ...g(has(ser("sharesDiluted")) ? "sharesDiluted" : "sharesBasic", "Variation du nombre d'actions"), tone: false });
-  add(money("epsBasic", "BPA de base"));
-  add(money("epsDiluted", "BPA dilué", true));
-  add(g(has(ser("epsDiluted")) ? "epsDiluted" : "epsBasic", "Croissance du BPA"));
+  // Source sans nombre moyen d'actions : nombre d'actions en fin de période.
+  const shKey = has(ser("sharesDiluted")) ? "sharesDiluted" : has(ser("sharesBasic")) ? "sharesBasic" : "sharesOut";
+  if (shKey === "sharesOut") add(money("sharesOut", "Actions en circulation (fin de période)"));
+  add({ ...g(shKey, "Variation du nombre d'actions"), tone: false });
+  // BPA non publié pour une période (souvent la colonne TTM) : résultat net / nombre moyen d'actions.
+  const ni = ser("netIncome");
+  const fillEps = (r: ViewRow | null, shares: S) => r && { ...r, values: r.values.map((v, i) => v ?? div(ni[i], shares[i])) };
+  add(fillEps(money("epsBasic", "BPA de base"), ser("sharesBasic").map((v, i) => v ?? ser("sharesOut")[i])));
+  const epsD = fillEps(money("epsDiluted", "BPA dilué", true) ?? { key: "epsDiluted", label: "BPA dilué", values: ni.map(() => null), kind: "ps", strong: true }, ser("sharesDiluted").map((v, i) => v ?? ser("sharesBasic")[i] ?? ser("sharesOut")[i]))!;
+  add(epsD);
+  // Croissance du BPA sur la ligne affichée (BPA complétés compris) ; TTM comparé aux 12 mois précédents publiés.
+  const t0 = useTtm ? 1 : 0, epsPrev = prev(has(ser("epsDiluted")) ? "epsDiluted" : "epsBasic");
+  add({ key: "epsG", label: "Croissance du BPA", kind: "pct", sub: true, tone: true, values: epsD.values.map((v, j) => growth(v, j < t0 ? epsPrev[j] : epsD.values[j + o.step] ?? null)) });
   const main = rows.splice(0);
 
   // Indicateurs complémentaires.
   const rev = ser("revenue"), fcf = ser("fcf"), op = ser("operatingIncome"), pre = ser("pretax"), tax = ser("incomeTax");
-  const sh = ser("sharesDiluted").map((v, i) => v ?? ser("sharesBasic")[i]);
+  const sh = ser("sharesDiluted").map((v, i) => v ?? ser("sharesBasic")[i] ?? ser("sharesOut")[i]);
   add(money("fcf", "Free cash flow"));
   add({ key: "fcfPs", label: "Free cash flow par action", values: fcf.map((v, i) => div(v, sh[i])), kind: "ps" });
   add(ratio("gm", "Marge brute", ser("grossProfit"), rev));
