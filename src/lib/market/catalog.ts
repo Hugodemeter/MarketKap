@@ -1,7 +1,7 @@
 import "server-only";
 import raw from "@/data/catalog.json";
 import { demoProvider } from "./demo";
-import { secData } from "./sec";
+import { cikOf, secData } from "./sec";
 import { yahooKeyStats, yahooNews } from "./yahoo";
 import { yahooFundamentals, yahooShares } from "./yfund";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
@@ -37,6 +37,8 @@ export const CATALOG_SIZE = ROWS.length;
 export const ETF_COUNT = ROWS.filter((r) => r[4] === "ETF").length;
 export const MSCI_WORLD_COUNT = ROWS.filter((r) => r[12]).length;
 export const isEtf = (symbol: string) => BY_SYM.get(symbol)?.[4] === "ETF";
+/** CIK SEC : celui du référentiel (S&P 500), sinon la liste publique de la SEC pour toute action américaine. */
+const cik = async (r: Entry) => r[10] || (r[4] !== "ETF" ? await cikOf(r[0]).catch(() => 0) : 0);
 
 /** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL ; 7203.TSE → 7203.T ; CBA.AU → CBA.AX ; D05.SG → D05.SI. */
 const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "", TSE: "T", AU: "AX", SG: "SI", WAR: "WA" };
@@ -188,7 +190,7 @@ export const catalogProvider: MarketProvider = {
     if (isDemo(symbol)) return null;
     const r = BY_SYM.get(symbol);
     if (!r || r[4] === "ETF") return null;
-    const sec = r[10] ? await secData(r[10]) : null;
+    const c = await cik(r), sec = c ? await secData(c) : null;
     const d = sec ?? (await yahooFundamentals(yahoo(symbol), "quarter").then((y) => (y ? { quarters: y.fin } : null)));
     const rev = new Map((d?.quarters ?? []).map((q) => [q.label!, q.revenue]));
     const eps = new Map((d?.quarters ?? []).slice(-8).filter((q) => q.eps).map((q) => [q.label!, q.eps]));
@@ -203,7 +205,7 @@ export const catalogProvider: MarketProvider = {
     if (isDemo(symbol)) return null;
     const r = BY_SYM.get(symbol);
     if (!r || r[4] === "ETF") return null;
-    const d = r[10] ? await secData(r[10]) : null;
+    const c = await cik(r), d = c ? await secData(c) : null;
     if (d) return period === "quarter" ? d.st.quarter : d.st.annual;
     return (await yahooFundamentals(yahoo(symbol), period === "quarter" ? "quarter" : "annual"))?.st ?? null;
   },
@@ -223,14 +225,14 @@ export const catalogProvider: MarketProvider = {
   },
   async history(symbol, years = 5) {
     if (isDemo(symbol)) return demoProvider.history(symbol, years);
-    const c = await chart(symbol, years > 5 ? "10y" : `${Math.max(1, Math.round(years))}y`, "1d", 3600);
+    const c = await chart(symbol, years > 10 ? "max" : years > 5 ? "10y" : `${Math.max(1, Math.round(years))}y`, "1d", 3600);
     return c?.bars ?? [];
   },
   async financials(symbol, period = "annual") {
     if (isDemo(symbol)) return demoProvider.financials(symbol, period);
     const r = BY_SYM.get(symbol);
     if (!r || r[4] === "ETF") return [];
-    const d = r[10] ? await secData(r[10]) : null;
+    const c = await cik(r), d = c ? await secData(c) : null;
     const sec = (period === "quarter" ? d?.quarters : d?.fin) ?? [];
     if (sec.length) return sec;
     // Hors S&P 500 (Europe, Asie, autres actions américaines) : comptes publiés via Yahoo.

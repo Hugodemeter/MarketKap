@@ -95,7 +95,7 @@ export default async function StockPage({ params, searchParams }: P) {
             {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
           </nav>
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
-          {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 10).catch(() => [])} currency={cur} /></div>{posCard}</>}
+          {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
           {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} />}
           {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} fin={fin} currency={cur} />}
           {tab === "valorisation" && (last
@@ -167,7 +167,7 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
   const per = quarterly ? "trimestriel" : "annuel";
   const [f, bars, st] = await Promise.all([
     market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
-    v === "graphiques" ? market.history(symbol, 10).catch(() => [] as Bar[]) : ([] as Bar[]),
+    v === "graphiques" ? market.history(symbol, 20).catch(() => [] as Bar[]) : ([] as Bar[]),
     v !== "graphiques" && market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
   ]);
   const labels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
@@ -190,7 +190,7 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
       </nav>
       {v === "graphiques"
         ? (f.length ? <FinGrid charts={finCharts(f, periodPrices(f, bars, quarterly), quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
-        : st ? <StatementTable title={title} labels={st.labels} lines={lines} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur (actions hors États-Unis : disponibles avec EODHD).</p>}
+        : st ? <StatementTable title={title} labels={st.labels} lines={lines} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
 }
@@ -198,7 +198,7 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
 async function RatiosTab({ symbol, quote, fin, currency }: { symbol: string; quote: Quote; fin: AnnualFinancials[]; currency: string }) {
   const [st, bars, ks] = await Promise.all([
     market.statements ? market.statements(symbol, "annual").catch(() => null) : null,
-    market.history(symbol, 10).catch(() => [] as Bar[]),
+    market.history(symbol, 20).catch(() => [] as Bar[]),
     market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
   ]);
   const groups = fin.length ? ratios(fin, quote) : [];

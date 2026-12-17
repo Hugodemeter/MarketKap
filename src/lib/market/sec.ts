@@ -114,7 +114,8 @@ async function load(cik: number): Promise<SecData | null> {
   const eq = annual(f, ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "USD", true);
 
   const last = new Date().getFullYear();
-  const years = [...rev.keys()].filter((y) => y >= last - 11).sort((a, b) => a - b).slice(-10);
+  // Tout l'historique XBRL publié (les dépôts structurés commencent en 2009).
+  const years = [...rev.keys()].filter((y) => y >= 2007 && y <= last).sort((a, b) => a - b);
   const fin: AnnualFinancials[] = years.map((y) => {
     const revenue = rev.get(y) ?? 0, netIncome = ni.get(y) ?? 0, shares = sh.get(y) ?? 0;
     const o = ocf.get(y) ?? 0, c = -(capex.get(y) ?? 0);
@@ -161,7 +162,7 @@ async function load(cik: number): Promise<SecData | null> {
       netIncome, eps: qeps.get(k) ?? (shares ? netIncome / shares : 0), sharesOut: shares, operatingCashFlow: o, capex: c, freeCashFlow: o + c,
       dividendsPaid: qdiv.get(k) ?? 0, buybacks: qbb.get(k) ?? 0, cash: qcash.get(k) ?? 0, totalDebt: qdebt.get(k) ?? 0, totalEquity: qeq.get(k) ?? 0,
     };
-  }).filter((x) => x.revenue > 0).slice(-16);
+  }).filter((x) => x.revenue > 0).slice(-40);
 
   // Actions en circulation à la dernière date publiée (somme des catégories d'actions).
   const so = (j.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) as Fact[];
@@ -261,4 +262,23 @@ export function secData(cik: number): Promise<SecData | null> {
   memo.set(cik, { at: Date.now(), p });
   p.then((v) => { if (!v) memo.delete(cik); });
   return p;
+}
+
+/** CIK SEC de toutes les sociétés cotées aux États-Unis, d'après la liste publique de la SEC (mise à jour quotidienne). */
+let tickers: Promise<Map<string, number>> | null = null;
+let tickersAt = 0;
+function tickerMap(): Promise<Map<string, number>> {
+  if (!tickers || Date.now() - tickersAt > DAY) {
+    tickersAt = Date.now();
+    tickers = fetch("https://www.sec.gov/files/company_tickers.json", { headers: { "User-Agent": UA, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(9000) })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((j: Record<string, { cik_str: number; ticker: string }>) => new Map(Object.values(j).map((x) => [x.ticker.toUpperCase().replace(/\./g, "-"), x.cik_str])))
+      .catch(() => { tickersAt = 0; return new Map<string, number>(); });
+  }
+  return tickers;
+}
+/** CIK d'un symbole américain (« ZETA.US », « BRK-B.US ») ; 0 si inconnu. */
+export async function cikOf(symbol: string): Promise<number> {
+  if (!symbol.endsWith(".US")) return 0;
+  return (await tickerMap()).get(symbol.slice(0, -3).toUpperCase()) ?? 0;
 }
