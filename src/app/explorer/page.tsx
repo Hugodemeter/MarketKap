@@ -110,21 +110,27 @@ async function MiniPicks({ premium }: { premium: boolean }) {
     ? await Promise.all([yearPick(), allPicks().then((r) => r.filter((x) => x.fresh)), Promise.resolve(true)])
     : [null, [] as Awaited<ReturnType<typeof allPicks>>, await hasYearPick()];
   const day = picks[0];
+  // Comptes gratuits : on montre qu'il y a un pick et un objectif derrière, flouté. Le contenu flouté est factice : aucune donnée réelle n'est envoyée.
   const lock = (k: string) => (
-    <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b>Premium</b><small>Débloquer</small></Link>
+    <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b className="mini-blur" aria-hidden>XXXX</b><small>Débloquer</small><span className="mini-obj">Objectif : <span className="mini-blur" aria-hidden>+00 %</span></span></Link>
   );
   const perf = (v: number) => <small className={tone(v)}>{pct(v)}</small>;
+  const goal = (entry?: number | null, target?: number | null) => (entry && target ? target / entry - 1 : null);
+  const obj = (v: number | null, label = "Objectif") => v != null && <span className="mini-obj">{label} : <b className={tone(v)}>{pct(v)}</b></span>;
+  const weekGoals = picks.map((c) => goal(c.entryPrice, c.targetPrice)).filter((v): v is number => v != null);
+  const weekGoal = weekGoals.length ? weekGoals.reduce((a, b) => a + b, 0) / weekGoals.length : null;
+  const DAY = "Stock Pick du jour", WEEK = "Stock Pick de la semaine";
   return (
     <div className="mini3">
       {!premium ? (exists ? lock(`Top pick ${PICK_YEAR}`) : <div className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><i className="mini-dot" /><b>Bientôt</b><small>dévoilé</small></div>)
         : year ? (
-          <Link href={`/actions/${encodeURIComponent(year.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><Logo symbol={year.symbol} name={year.name} src={year.logo} size={28} /><b>{year.symbol.split(".")[0]}</b>{year.entryPrice ? perf(year.price / year.entryPrice - 1) : <small>Conviction</small>}</Link>
+          <Link href={`/actions/${encodeURIComponent(year.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><Logo symbol={year.symbol} name={year.name} src={year.logo} size={28} /><b>{year.symbol.split(".")[0]}</b>{year.entryPrice ? perf(year.price / year.entryPrice - 1) : <small>Conviction</small>}{obj(goal(year.entryPrice, year.targetPrice))}</Link>
         ) : <div className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><i className="mini-dot" /><b>Bientôt</b><small>dévoilé</small></div>}
-      {!premium ? lock("Pick du jour") : day ? (
-        <Link href={`/actions/${encodeURIComponent(day.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">Pick du jour</span><Logo symbol={day.symbol} name={day.name} src={market.logo(day.symbol)} size={28} /><b>{day.symbol.split(".")[0]}</b>{perf(day.perf)}</Link>
-      ) : <div className="mini"><span className="mini-k">Pick du jour</span><i className="mini-dot" /><b>À 9 h</b><small>chaque jour</small></div>}
-      {!premium ? lock("La semaine") : (
-        <Link href="/stock-picks" className="mini"><span className="mini-k">La semaine</span><span className="mini-stack">{picks.slice(0, 3).map((c) => <Logo key={c.id} symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={22} />)}{!picks.length && <i className="mini-dot" />}</span><b>{picks.length} picks</b><small>Tout voir</small></Link>
+      {!premium ? lock(DAY) : day ? (
+        <Link href={`/actions/${encodeURIComponent(day.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">{DAY}</span><Logo symbol={day.symbol} name={day.name} src={market.logo(day.symbol)} size={28} /><b>{day.symbol.split(".")[0]}</b>{perf(day.perf)}{obj(goal(day.entryPrice, day.targetPrice))}</Link>
+      ) : <div className="mini"><span className="mini-k">{DAY}</span><i className="mini-dot" /><b>À 9 h</b><small>chaque jour</small></div>}
+      {!premium ? lock(WEEK) : (
+        <Link href="/stock-picks" className="mini"><span className="mini-k">{WEEK}</span><span className="mini-stack">{picks.slice(0, 3).map((c) => <Logo key={c.id} symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={22} />)}{!picks.length && <i className="mini-dot" />}</span><b>{picks.length} picks</b><small>Tout voir</small>{obj(weekGoal, "Objectif moyen")}</Link>
       )}
     </div>
   );
