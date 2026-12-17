@@ -225,7 +225,14 @@ export const catalogProvider: MarketProvider = {
   },
   async history(symbol, years = 5) {
     if (isDemo(symbol)) return demoProvider.history(symbol, years);
-    const c = await chart(symbol, years > 10 ? "max" : years > 5 ? "10y" : `${Math.max(1, Math.round(years))}y`, "1d", 3600);
+    if (years > 10) {
+      // Au-delà de 10 ans, Yahoo ne rend que des points mensuels : mensuel avant, journalier sur les 10 dernières années.
+      const [d, m] = await Promise.all([chart(symbol, "10y", "1d", 3600), chart(symbol, "max", "1mo", 86400)]);
+      const daily = d?.bars ?? [];
+      const start = daily[0]?.time ?? "9999";
+      return [...(m?.bars ?? []).filter((b) => b.time < start), ...daily];
+    }
+    const c = await chart(symbol, years > 5 ? "10y" : `${Math.max(1, Math.round(years))}y`, "1d", 3600);
     return c?.bars ?? [];
   },
   async financials(symbol, period = "annual") {
