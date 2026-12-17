@@ -26,8 +26,8 @@ export async function GET() {
     out["finAgain_" + s] = await t(() => market.financials(s));
     out["hist_" + s] = await t(() => market.history(s, 10));
     out["prof_" + s] = await t(() => market.profile(s));
-    out["stat_" + s] = await t(() => market.statements(s));
-    out["keys_" + s] = await t(() => market.keyStats(s));
+    out["stat_" + s] = await t(() => market.statements!(s));
+    out["keys_" + s] = await t(() => market.keyStats!(s));
   }
   return Response.json(out);
 }
