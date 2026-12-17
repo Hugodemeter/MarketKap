@@ -294,7 +294,9 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
   const icNow = ic(eq, debt, cash, sti);
   const taxRate = (() => { const t = pos(tax, pre); return t != null && t >= 0 && t < 0.5 ? t : 0.21; })();
   const ceNow = ta != null && cl != null ? ta - cl : null;
-  const sharesNow = T("sharesOut") ?? T("sharesDiluted"), sharesAgo = yearAgo("sharesOut") ?? yearAgo("sharesDiluted");
+  // Même série des deux côtés (actions en circulation), sinon la comparaison n'a pas de sens ; variation absurde (> 20 %) écartée.
+  const sharesNow = T("sharesOut") ?? T("sharesDiluted"), sharesAgo0 = T("sharesOut") != null ? yearAgo("sharesOut") : yearAgo("sharesDiluted");
+  const sharesAgo = sharesNow && sharesAgo0 && Math.abs(sharesNow / sharesAgo0 - 1) < 0.2 ? sharesAgo0 : null;
   const dps = divs != null && sharesNow ? Math.abs(divs) / sharesNow : null;
   // Croissance sur un an des 12 derniers mois (8 trimestres nécessaires).
   const ttmPrev = (k: string) => { if (!q || n < 8) return null; const v = line(q, k).slice(n - 8, n - 4); return v.some((x) => x == null) ? null : v.reduce((a, b) => a! + b!, 0)!; };
