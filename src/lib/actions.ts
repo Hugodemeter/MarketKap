@@ -13,7 +13,8 @@ import { createSession, destroySession, requireUser } from "./auth";
 import { market } from "./market";
 import { getUser } from "./auth";
 import { isAdvisor } from "./roles";
-import { liveAnalysis } from "./picks";
+import { aiFields, factualText, liveAnalysis } from "./picks";
+import { writeAnalysis } from "./ai";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
 
@@ -158,8 +159,8 @@ async function requireAdvisor() {
 
 const callSchema = z.object({
   symbol: z.string().trim().toUpperCase().min(1, "Choisissez une action").max(20),
-  title: z.string().trim().min(3, "Donnez un titre au call").max(120),
-  thesis: z.string().trim().min(10, "Expliquez la thèse en quelques lignes").max(4000),
+  title: z.string().trim().max(120).optional().default(""),
+  thesis: z.string().trim().max(4000).optional().default(""),
   targetPrice: z.union([z.literal(""), z.coerce.number().positive("Objectif invalide")]).optional(),
   horizon: z.string().trim().max(40).optional(),
 });
@@ -171,10 +172,18 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
   const [q] = await market.quotes([p.data.symbol]).catch(() => []);
   if (!q) return { error: `Cours de « ${p.data.symbol} » introuvable.` };
   if (typeof p.data.targetPrice === "number" && p.data.targetPrice <= q.price) return { error: `L'objectif doit être au-dessus du cours actuel (${q.price.toFixed(2)}).` };
+  // Titre ou thèse laissés vides : l'IA rédige l'analyse (la thèse saisie sert alors de note) ; sans clé, texte tiré des comptes.
+  let text: { title: string; thesis: string; opinion?: string | null; opportunities?: string | null; risks?: string | null } = { title: p.data.title, thesis: p.data.thesis };
+  if (!p.data.title || !p.data.thesis) {
+    const ai = await writeAnalysis(p.data.symbol, p.data.thesis || undefined);
+    const base = ai ? aiFields(ai) : await factualText(p.data.symbol);
+    if (!base) return { error: "Données financières indisponibles pour rédiger la thèse : saisissez un titre et une thèse." };
+    text = { ...base, title: p.data.title || base.title, thesis: ai ? base.thesis : p.data.thesis || base.thesis };
+  }
   const db = await getDb();
   if (fd.get("pickYear")) await db.update(schema.calls).set({ pickYear: null }).where(eq(schema.calls.pickYear, PICK_YEAR));
   await db.insert(schema.calls).values({
-    authorId: user.id, symbol: p.data.symbol, name: q.name, title: p.data.title, thesis: p.data.thesis,
+    authorId: user.id, symbol: p.data.symbol, name: q.name, ...text,
     entryPrice: q.price, currency: q.currency, targetPrice: p.data.targetPrice === "" || p.data.targetPrice == null ? null : p.data.targetPrice,
     horizon: p.data.horizon || null,
     pickYear: fd.get("pickYear") ? PICK_YEAR : null,
@@ -211,6 +220,19 @@ export async function savePickAnalysis(id: string, fd: FormData) {
     thesis: t("thesis") ?? c.thesis, opinion: t("opinion"), risks: t("risks"), opportunities: t("opportunities"),
     targetPrice: target != null && target > 0 ? target : null,
   }).where(eq(schema.calls.id, id));
+  revalidatePath(`/actions/${encodeURIComponent(c.symbol)}`);
+  revalidatePath("/stock-picks", "layout");
+}
+
+/** Fait (re)rédiger par l'IA la thèse, l'avis, les opportunités et les risques d'un pick. */
+export async function regenPickAnalysis(id: string) {
+  await requireAdvisor();
+  const db = await getDb();
+  const [c] = await db.select({ symbol: schema.calls.symbol }).from(schema.calls).where(eq(schema.calls.id, id));
+  if (!c) return;
+  const ai = await writeAnalysis(c.symbol);
+  if (!ai) return;
+  await db.update(schema.calls).set(aiFields(ai)).where(eq(schema.calls.id, id));
   revalidatePath(`/actions/${encodeURIComponent(c.symbol)}`);
   revalidatePath("/stock-picks", "layout");
 }

@@ -21,6 +21,9 @@ import { MiniPriceChart } from "@/components/MiniPriceChart";
 const TABS = [["analyse", "Notre analyse"], ["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string }> };
 
+// Rédaction par l'IA : laisser jusqu'à 5 minutes.
+export const maxDuration = 300;
+
 export async function generateMetadata({ params }: P) {
   const { symbol } = await params;
   return { title: decodeURIComponent(symbol).toUpperCase() };

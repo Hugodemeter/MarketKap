@@ -1,8 +1,10 @@
 import "server-only";
+import { after } from "next/server";
 import { and, desc, eq, gte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen, evaluate, STRATEGY, type Pick } from "@/lib/strategy";
+import { aiEnabled, writeAnalysis, type AiAnalysis } from "@/lib/ai";
 
 const DAY = 86_400_000;
 
@@ -46,7 +48,7 @@ function thesisOf(p: Pick) {
  * hors des titres déjà retenus ces 90 derniers jours et des picks encore en cours. Appelé chaque matin par le cron.
  * Idempotent : ne fait rien si un pick automatique a déjà été publié ces 20 dernières heures.
  */
-export async function pickDaily() {
+export async function pickDaily({ ai = true }: { ai?: boolean } = {}) {
   const db = await getDb();
   const [last] = await db.select({ id: schema.calls.id, symbol: schema.calls.symbol }).from(schema.calls)
     .where(and(eq(schema.calls.source, "auto"), gte(schema.calls.createdAt, new Date(Date.now() - 20 * 3600_000)))).limit(1);
@@ -56,12 +58,38 @@ export async function pickDaily() {
   const ranked = (await screen().catch(() => [])).filter((x) => (x.metrics.growth ?? 0) > 0.15).sort((a, b) => b.score - a.score);
   const p = ranked.find((x) => !skip.has(x.symbol)) ?? ranked.find((x) => !recent.some((r) => r.symbol === x.symbol && r.status === "open"));
   if (!p) return null;
-  const title = `Chiffre d'affaires ${pc(p.metrics.growth)} par an sur 3 ans${p.metrics.marginDelta && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}`;
+  const title = titleOf(p);
   const [row] = await db.insert(schema.calls).values({
     authorId: null, source: "auto", symbol: p.symbol, name: p.name, title, thesis: thesisOf(p),
     entryPrice: p.price, currency: p.currency, targetPrice: null, horizon: "18 mois", analysis: snapshot(p),
   }).returning({ id: schema.calls.id, symbol: schema.calls.symbol });
+  // Rédaction par l'IA (si la clé est configurée) ; sinon la thèse factuelle ci-dessus reste en place.
+  if (ai && aiEnabled()) await aiRewrite(row.id, p.symbol);
   return { ...row, skipped: false };
+}
+
+async function aiRewrite(id: string, symbol: string) {
+  const text = await writeAnalysis(symbol);
+  if (text) await (await getDb()).update(schema.calls).set(aiFields(text)).where(eq(schema.calls.id, id));
+}
+
+/** Colonnes d'un pick remplies à partir du texte de l'IA. */
+export function aiFields(ai: AiAnalysis) {
+  return { title: ai.title.slice(0, 120), thesis: ai.thesis, opinion: ai.opinion, opportunities: ai.opportunities.join("\n"), risks: ai.risks.join("\n") };
+}
+
+/** Titre et thèse factuels (sans IA), tirés des comptes publiés. */
+export async function factualText(symbol: string) {
+  const [q] = await market.quotes([symbol]).catch(() => []);
+  if (!q) return null;
+  const [pr, f] = await Promise.all([market.profile(symbol).catch(() => null), market.financials(symbol).catch(() => [])]);
+  const e = evaluate(q, pr, f);
+  if (!e) return null;
+  return { title: titleOf(e), thesis: thesisOf(e) };
+}
+
+function titleOf(p: Pick) {
+  return `Chiffre d'affaires ${pc(p.metrics.growth)} par an sur 3 ans${p.metrics.marginDelta && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}`;
 }
 
 export type PickRow = typeof schema.calls.$inferSelect & { now: number; perf: number; fresh: boolean };
@@ -104,7 +132,11 @@ async function catchUp() {
     const [last] = await db.select({ createdAt: schema.calls.createdAt }).from(schema.calls).where(eq(schema.calls.source, "auto")).orderBy(desc(schema.calls.createdAt)).limit(1);
     const [any] = await db.select({ id: schema.calls.id }).from(schema.calls).limit(1);
     const dubaiHour = new Date(Date.now() + 4 * 3600_000).getUTCHours();
-    if (!any || (!last && dubaiHour >= 9) || (last && Date.now() - last.createdAt.getTime() > 24 * 3600_000 && dubaiHour >= 9)) await pickDaily();
+    if (!any || (!last && dubaiHour >= 9) || (last && Date.now() - last.createdAt.getTime() > 24 * 3600_000 && dubaiHour >= 9)) {
+      // Pas d'attente de l'IA pendant l'affichage : la rédaction se fait après la réponse.
+      const row = await pickDaily({ ai: false });
+      if (row && !row.skipped && aiEnabled()) after(() => aiRewrite(row.id, row.symbol));
+    }
   } catch { /* données indisponibles : on réessaiera */ }
 }
 

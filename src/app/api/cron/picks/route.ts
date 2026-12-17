@@ -4,6 +4,9 @@ import { pickWeekly } from "@/lib/toppick";
 import { pickDaily } from "@/lib/picks";
 
 /** Cron Vercel (vercel.json) : chaque matin à 9 h (Dubaï), nouveau stock pick du jour ; le lundi, aussi le Top Pick de la semaine. */
+// Rédaction par l'IA : laisser jusqu'à 5 minutes.
+export const maxDuration = 300;
+
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const ok = secret ? req.headers.get("authorization") === `Bearer ${secret}` : (req.headers.get("user-agent") ?? "").startsWith("vercel-cron/");

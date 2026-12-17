@@ -11,6 +11,9 @@ import { Logo } from "@/components/Logo";
 import { Kpi } from "@/components/Viz";
 import type { TopPick } from "@/lib/toppick";
 
+// Rédaction par l'IA : laisser jusqu'à 5 minutes.
+export const maxDuration = 300;
+
 export const metadata = { title: "Stock Picks" };
 
 const date = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dubai" });

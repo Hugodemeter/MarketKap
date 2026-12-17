@@ -4,7 +4,9 @@ import { compact, money, pct, tone } from "@/lib/format";
 import { evaluate, STRATEGY } from "@/lib/strategy";
 import { snapshot, type PickAnalysis } from "@/lib/picks";
 import { PICK_YEAR } from "@/lib/offers";
-import { closeCall, deleteCall, savePickAnalysis, setYearPick } from "@/lib/actions";
+import { closeCall, deleteCall, regenPickAnalysis, savePickAnalysis, setYearPick } from "@/lib/actions";
+import { aiEnabled } from "@/lib/ai";
+import { SubmitButton } from "@/components/SubmitButton";
 import type { AnnualFinancials, Profile, Quote } from "@/lib/market/types";
 import type { schema } from "@/db";
 
@@ -154,6 +156,9 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
               <label className="field">Objectif de cours ({pick.currency})<input name="targetPrice" type="number" min="0" step="any" defaultValue={pick.targetPrice ?? ""} placeholder="Vide = non fixé" /></label>
               <button className="acc">Enregistrer l&apos;analyse</button>
             </form>
+            {aiEnabled()
+              ? <form action={regenPickAnalysis.bind(null, pick.id)}><SubmitButton className="ghost" pending="L'IA rédige… (jusqu'à 2 min)">✦ Faire rédiger par l&apos;IA</SubmitButton></form>
+              : <p className="mute sm" style={{ margin: 0 }}>Rédaction par l&apos;IA : ajoutez la clé ANTHROPIC_API_KEY dans Vercel pour l&apos;activer.</p>}
             <div className="row">
               {pick.status === "open" && <form action={closeCall.bind(null, pick.id)}><button className="ghost">Clôturer</button></form>}
               {pick.status === "open" && <form action={setYearPick.bind(null, pick.id, pick.pickYear !== PICK_YEAR)}><button className="ghost">{pick.pickYear === PICK_YEAR ? `Retirer le #1 ${PICK_YEAR}` : `#1 ${PICK_YEAR}`}</button></form>}
