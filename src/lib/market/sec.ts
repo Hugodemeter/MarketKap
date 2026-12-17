@@ -196,6 +196,8 @@ const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?
   grossProfit: { t: ["GrossProfit"] },
   rnd: { t: ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"] },
   sga: { t: ["SellingGeneralAndAdministrativeExpense"] },
+  sm: { t: ["SellingAndMarketingExpense", "SellingExpense", "MarketingAndAdvertisingExpense"] },
+  ga: { t: ["GeneralAndAdministrativeExpense"] },
   opex: { t: ["OperatingExpenses", "CostsAndExpenses"] },
   operatingIncome: { t: ["OperatingIncomeLoss"] },
   interestIncome: { t: ["InvestmentIncomeInterest", "InterestIncomeOther"] },

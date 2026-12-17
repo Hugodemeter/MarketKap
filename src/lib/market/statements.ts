@@ -107,6 +107,7 @@ function derive(get: Get): Get {
     if (!has(s)) {
       if (k === "grossProfit") s = combine(get("revenue"), get("costOfRevenue"), (a, b) => a - Math.abs(b));
 
+      else if (k === "sga") { const a = get("sm"), b = get("ga"); if (has(a) && has(b)) s = combine(a, b, (x, y) => x + y); }
       else if (k === "fcf") s = combine(get("ocf"), get("capex"), (a, b) => a - Math.abs(b));
       else if (k === "leases") {
         // Total publié de chaque type de loyer, sinon somme de ses parts courante et non courante.
@@ -119,6 +120,8 @@ function derive(get: Get): Get {
       else if (k === "nonCurrentLiabilities") s = combine(get("totalLiabilities"), get("currentLiabilities"), (a, b) => a - b);
       else if (k === "cfNetIncome") s = get("netIncome");
     }
+    // Charges d'exploitation : années non publiées = marge brute − résultat opérationnel.
+    if (k === "opex") { const c = combine(g("grossProfit"), get("operatingIncome"), (a, b) => a - b); if (has(c)) s = s ? s.map((v, i) => v ?? c![i] ?? null) : c; }
     // EBITDA comme Stock Analysis : résultat opérationnel + amortissements (la série « EBITDA » des sources part souvent d'un autre résultat).
     if (k === "ebitda") { const c = combine(get("operatingIncome"), has(get("da")) ? get("da") : get("cfDa"), (a, b) => a + Math.abs(b)); if (has(c)) s = c; }
     // Nombre d'actions : une année sans rapport avec les suivantes (regroupement d'actions non retraité, ×20 ou plus) est écartée.

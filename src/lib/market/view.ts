@@ -100,8 +100,11 @@ export function buildView(view: "resultat" | "bilan" | "flux", st: Statements, o
   add(money("sharesBasic", "Actions en circulation (de base)"));
   add(money("sharesDiluted", "Actions en circulation (diluées)"));
   add({ ...g(has(ser("sharesDiluted")) ? "sharesDiluted" : "sharesBasic", "Variation du nombre d'actions"), tone: false });
-  add(money("epsBasic", "BPA de base"));
-  add(money("epsDiluted", "BPA dilué", true));
+  // BPA non publié pour une période (souvent la colonne TTM) : résultat net / nombre moyen d'actions.
+  const ni = ser("netIncome");
+  const fillEps = (r: ViewRow | null, shares: S) => r && { ...r, values: r.values.map((v, i) => v ?? div(ni[i], shares[i])) };
+  add(fillEps(money("epsBasic", "BPA de base"), ser("sharesBasic")));
+  add(fillEps(money("epsDiluted", "BPA dilué", true), ser("sharesDiluted").map((v, i) => v ?? ser("sharesBasic")[i])));
   add(g(has(ser("epsDiluted")) ? "epsDiluted" : "epsBasic", "Croissance du BPA"));
   const main = rows.splice(0);
 
