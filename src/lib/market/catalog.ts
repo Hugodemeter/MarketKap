@@ -5,6 +5,7 @@ import { cikOf, secData } from "./sec";
 import { yahooKeyStats, yahooNews } from "./yahoo";
 import { yahooFundamentals, yahooShares } from "./yfund";
 import { lastColumn, ttmFrom } from "./statements";
+import { alphaVantageStats } from "./alphavantage";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
 import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
@@ -195,12 +196,12 @@ export const catalogProvider: MarketProvider = {
     const d = sec ?? (await yahooFundamentals(yahoo(symbol), "quarter").then((y) => (y ? { quarters: y.fin } : null)));
     const rev = new Map((d?.quarters ?? []).map((q) => [q.label!, q.revenue]));
     const eps = new Map((d?.quarters ?? []).slice(-8).filter((q) => q.eps).map((q) => [q.label!, q.eps]));
-    const y = await yahooKeyStats(yahoo(symbol), rev, eps).catch(() => null);
-    if (y) return y;
+    const [y, av] = await Promise.all([yahooKeyStats(yahoo(symbol), rev, eps).catch(() => null), alphaVantageStats(symbol).catch(() => null)]);
+    if (y) return av ? { ...y, forwardPE: y.forwardPE ?? av.forwardPE, peg: y.peg ?? av.peg, targetPrice: y.targetPrice ?? av.targetPrice } : y;
     // Sans estimations (Yahoo refuse souvent les serveurs) : historique réel des comptes publiés.
     if (!d) return null;
     const earnings = d.quarters.slice(-8).map((q) => ({ period: q.label!, date: "", epsEst: null, epsAct: q.eps || null, revEst: null, revAct: q.revenue || null }));
-    return { forwardPE: null, peg: null, targetPrice: null, analysts: null, earnings, employees: null };
+    return { forwardPE: av?.forwardPE ?? null, peg: av?.peg ?? null, targetPrice: av?.targetPrice ?? null, analysts: null, earnings, employees: null };
   },
   async statements(symbol, period = "annual") {
     if (isDemo(symbol)) return null;
