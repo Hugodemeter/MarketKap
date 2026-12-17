@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** L'ancienne page du screener : les filtres sont désormais dans Découvrir. */
+/** Pas d'interface pour le screener pour l'instant (le moteur tourne en arrière-plan). */
 export default function ScreenerPage() {
-  redirect("/explorer#filtres");
+  redirect("/explorer");
 }
