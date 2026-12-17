@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { positionOf, type MyPosition } from "@/lib/stats";
 import { cagr, currentRatios, finCharts, ratioHistory } from "@/lib/analysis";
-import { line } from "@/lib/market/statements";
-import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
+import { convertStatements, line } from "@/lib/market/statements";
+import type { AnnualFinancials, Bar, NewsItem, Profile, Quote, Statements } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
 import { isPremium, requireMember } from "@/lib/billing";
@@ -12,7 +12,8 @@ import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
 import { FinGrid } from "@/components/FinGrid";
 import { Ratios } from "@/components/Ratios";
-import { StatementTable, RatioHistory } from "@/components/StatementTable";
+import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
+import { buildView } from "@/lib/market/view";
 import { EarningsDialog } from "@/components/EarningsDialog";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
@@ -170,24 +171,26 @@ const VIEWS = [["graphiques", "Graphiques"], ["resultat", "Compte de résultat"]
 async function FinData({ symbol, quarterly, currency, view }: { symbol: string; quarterly: boolean; currency: string; view?: string }) {
   const v = VIEWS.find(([k]) => k === view)?.[0] ?? "graphiques";
   const per = quarterly ? "trimestriel" : "annuel";
-  const [f, bars, st] = await Promise.all([
+  const [f, bars, st, ttm] = await Promise.all([
     market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
     v === "graphiques" ? market.history(symbol, 20).catch(() => [] as Bar[]) : ([] as Bar[]),
     market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
+    market.statements && v !== "graphiques" && !quarterly ? market.statements(symbol, "ttm").catch(() => null) : null,
   ]);
+  const sv = st && v !== "graphiques" ? buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) : null;
+  const stCur = st?.currency ?? currency;
   // Cours au jour de clôture réel de chaque période (exercices décalés, ex. 30 juin) quand la source le donne.
   const endBy = new Map(st?.labels.map((l, i) => [l, st.ends?.[i]]) ?? []);
   const fEnds = f.map((x) => endBy.get(x.label ?? String(x.year)));
   const gPrices = fEnds.every((e): e is string => !!e) ? endPrices(fEnds as string[], bars) : periodPrices(f, bars, quarterly);
   const labels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
-  const lines = st ? (v === "resultat" ? st.income : v === "bilan" ? st.balance : st.cashflow) : [];
   const title = VIEWS.find(([k]) => k === v)![1];
   return (
     <div className="finwhite">
       <div className="fw-top">
         <div>
           <h2>Finances</h2>
-          <p>{labels.length ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · ${v === "graphiques" ? `montants en ${currency}` : `en millions de ${currency}, sauf BPA`}` : "Aucune donnée pour cette période."}</p>
+          <p>{labels.length ? (v === "graphiques" ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · montants en ${currency}` : `${sv?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
         </div>
         <nav className="fw-seg" aria-label="Période">
           <Link href={`?onglet=fondamentaux&periode=annuel&vue=${v}`} scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
@@ -199,24 +202,37 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
       </nav>
       {v === "graphiques"
         ? (f.length ? <FinGrid charts={finCharts(f, gPrices, quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
-        : st ? <StatementTable title={title} labels={st.labels} lines={lines} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
+        : sv ? <StatementViewTable title={title} view={sv} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
 }
 
+/**
+ * Taux pour passer les comptes dans la devise de cotation (Shell publie en dollars, cote en livres).
+ * rate = null si le taux est introuvable : on n'affiche alors pas de ratio plutôt qu'un ratio faux.
+ */
+async function reportRate(sts: (Statements | null)[], currency: string): Promise<{ rate: number | null; from: string | null }> {
+  const from = sts.find((x) => x?.currency)?.currency ?? null;
+  if (!from || from === currency) return { rate: 1, from };
+  const x = await market.fx(from, currency).catch(() => NaN);
+  return { rate: Number.isFinite(x) && x > 0 ? x : null, from };
+}
+
 async function RatiosTab({ symbol, quote, currency }: { symbol: string; quote: Quote; currency: string }) {
   const S = (p: "annual" | "quarter" | "ttm") => (market.statements ? market.statements(symbol, p).catch(() => null) : Promise.resolve(null));
-  const [st, q, ttm, bars, ks] = await Promise.all([
+  const [st0, q0, ttm0, bars, ks] = await Promise.all([
     S("annual"), S("quarter"), S("ttm"),
     market.history(symbol, 30).catch(() => [] as Bar[]),
     market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
   ]);
+  const { rate, from } = await reportRate([st0, q0, ttm0], currency);
+  const [st, q, ttm] = [st0, q0, ttm0].map((x) => (rate ? convertStatements(x, rate, currency) : null));
   const groups = currentRatios({ ttm, q, annual: st, quote, forwardPE: ks?.forwardPE });
   const hist = st ? ratioHistory(st, st.ends ? endPrices(st.ends, bars) : labelPrices(st.labels, bars, false)) : [];
   if (!groups.length && !hist.length) return <p className="panel">Ratios indisponibles pour cette valeur.</p>;
   return (
     <div className="finwhite">
-      <div className="fw-top"><div><h2>Ratios</h2><p>Aujourd&apos;hui (12 derniers mois et cours actuel), puis exercice par exercice (cours du jour de clôture de l&apos;exercice).</p></div></div>
+      <div className="fw-top"><div><h2>Ratios</h2><p>Aujourd&apos;hui (12 derniers mois et cours actuel), puis exercice par exercice (cours du jour de clôture de l&apos;exercice).{rate !== 1 && from ? ` Comptes publiés en ${from}, convertis en ${currency} au cours du jour pour être comparés au cours de bourse.` : ""}</p></div></div>
       {groups.length > 0 && <Ratios groups={groups} currency={currency} />}
       {hist.length > 0 && <div className="st-list"><RatioHistory tables={hist} labels={st!.labels} currency={currency} /></div>}
     </div>
@@ -263,15 +279,17 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
     market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
     market.statements ? market.statements(symbol, "ttm").catch(() => null) : null,
   ]);
-  const tt = (k: string) => (ttmSt && ttmSt.labels[0] === "12 m" ? line(ttmSt, k)[0] ?? null : null);
+  const { rate: r0 } = await reportRate([ttmSt], currency);
+  const rate = r0 ?? NaN; // taux introuvable : montants et PER affichés « — » plutôt que faux
+  const tt = (k: string) => { const v = ttmSt && ttmSt.labels[0] === "12 m" ? line(ttmSt, k)[0] ?? null : null; return v == null || /^shares/.test(k) ? v : v * rate; };
   const ttmOk = qs.length >= 4;
   const sum = (k: keyof AnnualFinancials, from = 4, to = 0) => qs.slice(qs.length - from, qs.length - to || undefined).reduce((t, x) => t + (x[k] as number), 0);
   const last = fin.at(-1), prev = fin.at(-2);
-  const T = (k: keyof AnnualFinancials) => (ttmOk ? sum(k) : last ? (last[k] as number) : null);
-  const P = (k: keyof AnnualFinancials) => (qs.length >= 8 ? sum(k, 8, 4) : prev ? (prev[k] as number) : null);
+  const T = (k: keyof AnnualFinancials) => (ttmOk ? sum(k) * rate : last ? (last[k] as number) * rate : null);
+  const P = (k: keyof AnnualFinancials) => (qs.length >= 8 ? sum(k, 8, 4) * rate : prev ? (prev[k] as number) * rate : null);
   const g = (a: number | null, b: number | null) => (a != null && b != null && b > 0 ? a / b - 1 : null);
   // 12 derniers mois : mêmes chiffres que l'onglet Ratios (somme des trimestres ou série glissante de Yahoo).
-  const rev = tt("revenue") ?? T("revenue"), ni = tt("netIncome") ?? T("netIncome"), eps = tt("epsDiluted") ?? tt("epsBasic") ?? (tt("netIncome") != null && (tt("sharesDiluted") ?? tt("sharesOut")) ? tt("netIncome")! / (tt("sharesDiluted") ?? tt("sharesOut"))! : null) ?? (ttmOk ? sum("eps") : last?.eps ?? null);
+  const rev = tt("revenue") ?? T("revenue"), ni = tt("netIncome") ?? T("netIncome"), eps = tt("epsDiluted") ?? tt("epsBasic") ?? (tt("netIncome") != null && (tt("sharesDiluted") ?? tt("sharesOut")) ? tt("netIncome")! / (tt("sharesDiluted") ?? tt("sharesOut"))! : null) ?? (ttmOk ? sum("eps") * rate : last ? last.eps * rate : null);
   const revG = g(rev, P("revenue")), niG = g(ni, P("netIncome"));
   const price = quote.price, ok = Number.isFinite(price) && price > 0;
   const mc = Number.isFinite(quote.marketCap) && quote.marketCap > 0 ? quote.marketCap : null;

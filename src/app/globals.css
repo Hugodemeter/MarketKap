@@ -1410,3 +1410,8 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 @media (max-width:560px){.cho-opts{grid-template-columns:1fr}}
 .scr-title{margin:0;font-size:18px;font-weight:500}
 .disc .scr{padding-top:0}
+.st-sa tr.st-end th{font-weight:400;color:#a3a3a3;font-size:11px;background:#fafafa}
+.st-sa tr.sub th{padding-left:24px;color:#6b6b6b}
+.st-sa tr.sub td{color:#6b6b6b}
+.st-sa td.pos{color:#067647}
+.st-sa thead tr:first-child th:nth-child(2){color:#0a0a0a}

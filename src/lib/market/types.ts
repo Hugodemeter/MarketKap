@@ -72,7 +72,8 @@ export type KeyStats = {
 /** Ligne d'un état financier ; `values` aligné sur `Statements.labels`. */
 export type StatementLine = { key: string; label: string; values: (number | null)[]; kind?: "money" | "ps" | "shares"; strong?: boolean };
 /** `ends` : date de clôture de chaque période (AAAA-MM-JJ), pour prendre le cours du bon jour (exercices décalés). */
-export type Statements = { labels: string[]; ends?: string[]; income: StatementLine[]; balance: StatementLine[]; cashflow: StatementLine[] };
+/** `currency` : devise de publication des comptes (peut différer de la devise de cotation, ex. MicroAlgo publie en yuans, cote en dollars). */
+export type Statements = { labels: string[]; ends?: string[]; currency?: string | null; /** Pour une colonne TTM : les 12 mois précédents. */ prev?: Statements | null; income: StatementLine[]; balance: StatementLine[]; cashflow: StatementLine[] };
 
 /** « ttm » : 12 derniers mois (somme des 4 derniers trimestres, ou série « trailing » de Yahoo) et dernier bilan publié. */
 export type Period = "annual" | "quarter" | "ttm";

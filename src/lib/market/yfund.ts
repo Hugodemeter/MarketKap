@@ -17,7 +17,8 @@ const TYPES: Record<Section, Record<string, string[]>> = {
     rnd: ["ResearchAndDevelopment"], sga: ["SellingGeneralAndAdministration"], opex: ["OperatingExpense"],
     operatingIncome: ["OperatingIncome", "TotalOperatingIncomeAsReported", "EBIT"], interestIncome: ["InterestIncome", "InterestIncomeNonOperating"],
     interestExpense: ["InterestExpense", "InterestExpenseNonOperating"], otherNonOp: ["OtherNonOperatingIncomeExpenses", "OtherIncomeExpense"],
-    pretax: ["PretaxIncome"], incomeTax: ["TaxProvision"], netIncome: ["NetIncomeCommonStockholders", "NetIncome", "NetIncomeContinuousOperations"],
+    unusual: ["TotalUnusualItems"], pretax: ["PretaxIncome"], incomeTax: ["TaxProvision"],
+    continuing: ["NetIncomeContinuousOperations"], minority: ["MinorityInterests"], netIncome: ["NetIncomeCommonStockholders", "NetIncome", "NetIncomeContinuousOperations"],
     da: ["ReconciledDepreciation"], ebitda: ["EBITDA", "NormalizedEBITDA"], epsBasic: ["BasicEPS"], epsDiluted: ["DilutedEPS"],
     sharesBasic: ["BasicAverageShares"], sharesDiluted: ["DilutedAverageShares"],
   },
@@ -116,8 +117,9 @@ async function load(ysym: string, period: "annual" | "quarter" | "ttm"): Promise
     for (const [k, v] of m) if (Math.abs(Date.parse(k) - t) < 10 * 864e5) return v;
     return null;
   };
-  const raw = (key: string) => { const m = pickType(key); return m ? dates.map((d) => at(m, d)) : undefined; };
-  const get = (key: string) => {
+  const rawAt = (ds: string[]) => (key: string) => { const m = pickType(key); return m ? ds.map((d) => at(m, d)) : undefined; };
+  const getAt = (ds: string[]) => (key: string) => {
+    const raw = rawAt(ds);
     const s = raw(key);
     if (!s) return s;
     // Données Yahoo aberrantes pour certains comptes IFRS : « résultats non distribués » = résultat de l'exercice, « autres actifs courants » à −1.
@@ -125,7 +127,14 @@ async function load(ysym: string, period: "annual" | "quarter" | "ttm"): Promise
     if (key === "otherCurrentAssets") return s.map((v) => (v != null && Math.abs(v) <= 1e6 ? null : v));
     return s;
   };
-  const st = buildStatements(labels, get, {}, dates);
+  const get = getAt(dates);
+  const st: Statements = { ...buildStatements(labels, get, {}, dates), currency };
+  if (period === "ttm") {
+    // 12 mois glissants un an plus tôt (pour la croissance de la colonne TTM), si Yahoo publie cette date.
+    const t0 = Date.parse(dates[0]);
+    const pd = [...anchor.keys()].sort().reverse().find((d) => { const j = (t0 - Date.parse(d)) / 864e5; return j > 330 && j < 400; });
+    if (pd) st.prev = { ...buildStatements(["12 m"], getAt([pd]), {}, [pd]), currency };
+  }
   const v = (key: string, i: number) => { const s = key === "totalDebt" ? get("totalDebt") ?? [] : line(st, key); return s[i] ?? 0; };
   const fin: AnnualFinancials[] = dates.map((d, i) => {
     const rev = v("revenue", i), ni = v("netIncome", i), ocf = v("ocf", i), capex = -Math.abs(v("capex", i));
