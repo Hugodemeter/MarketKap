@@ -1,14 +1,17 @@
-// Route de vérification temporaire : la source de comptes Yahoo répond-elle depuis Vercel ?
+// Route de vérification temporaire : couverture des comptes Yahoo depuis Vercel.
+import { yahooFundamentals } from "@/lib/market/yfund";
+import { market } from "@/lib/market";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
-  const s = new URL(req.url).searchParams.get("s") ?? "MC.PA";
+  const sp = new URL(req.url).searchParams;
+  const syms = (sp.get("s") ?? "MC.PA").split(",");
   const out: Record<string, unknown> = {};
-  for (const host of ["query1", "query2"]) {
-    const url = `https://${host}.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(s)}?symbol=${encodeURIComponent(s)}&type=annualTotalRevenue,quarterlyTotalRevenue,annualNetIncome,annualOrdinarySharesNumber&period1=1420070400&period2=${Math.floor(Date.now() / 1000)}`;
-    try {
-      const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
-      out[host] = { status: r.status, body: (await r.text()).slice(0, 1500) };
-    } catch (e) { out[host] = String(e); }
-  }
+  await Promise.all(syms.map(async (s) => {
+    const [a, q] = await Promise.all([yahooFundamentals(s, "annual"), yahooFundamentals(s, "quarter")]);
+    const filled = (st: NonNullable<typeof a>["st"] | undefined) => st && [st.income, st.balance, st.cashflow].map((x) => x.filter((l) => l.values.some((v) => v != null)).length);
+    out[s] = { cur: a?.currency, annual: a?.st.labels, lines: filled(a?.st), lastFin: a?.fin.at(-1), quarters: q?.st.labels, qlines: filled(q?.st) };
+  }));
+  const m = sp.get("m");
+  if (m) out.app = { quote: await market.quotes([m]).catch((e) => String(e)), fin: (await market.financials(m).catch(() => [])).length, ks: await market.keyStats?.(m).catch((e) => String(e)) };
   return Response.json(out);
 }

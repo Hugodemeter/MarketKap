@@ -33,3 +33,20 @@ export async function chatMessages(room: Room, me: User): Promise<ChatMsg[]> {
     staff: staff.includes(r.email.toLowerCase()), author: staff.includes(r.email.toLowerCase()) ? "Scale Investor" : shortName(r.name),
   }));
 }
+
+export type RoomPreview = { room: Room; last: { author: string; body: string; at: string; mine: boolean } | null };
+
+/** Dernier message de chaque salon accessible, pour la liste des discussions. */
+export async function roomPreviews(me: User): Promise<RoomPreview[]> {
+  const db = await getDb();
+  const staff = (process.env.ADVISOR_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return Promise.all(ROOMS.map(async (room) => {
+    if (!canChat(me, room)) return { room, last: null };
+    const [r] = await db.select({ body: schema.chatMessages.body, at: schema.chatMessages.createdAt, userId: schema.chatMessages.userId, name: schema.users.name, email: schema.users.email })
+      .from(schema.chatMessages).innerJoin(schema.users, eq(schema.users.id, schema.chatMessages.userId))
+      .where(eq(schema.chatMessages.room, room)).orderBy(desc(schema.chatMessages.createdAt)).limit(1);
+    if (!r) return { room, last: null };
+    const isStaff = staff.includes(r.email.toLowerCase());
+    return { room, last: { author: isStaff ? "Scale Investor" : shortName(r.name), body: r.body.slice(0, 120), at: r.at.toISOString(), mine: r.userId === me.id } };
+  }));
+}
