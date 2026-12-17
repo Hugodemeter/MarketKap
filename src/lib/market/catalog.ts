@@ -4,6 +4,7 @@ import { demoProvider } from "./demo";
 import { cikOf, secData } from "./sec";
 import { yahooKeyStats, yahooNews } from "./yahoo";
 import { yahooFundamentals, yahooShares } from "./yfund";
+import { lastColumn, ttmFrom } from "./statements";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
 import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
@@ -206,8 +207,19 @@ export const catalogProvider: MarketProvider = {
     const r = BY_SYM.get(symbol);
     if (!r || r[4] === "ETF") return null;
     const c = await cik(r), d = c ? await secData(c) : null;
-    if (d) return period === "quarter" ? d.st.quarter : d.st.annual;
-    return (await yahooFundamentals(yahoo(symbol), period === "quarter" ? "quarter" : "annual"))?.st ?? null;
+    if (d) {
+      if (period !== "ttm") return period === "quarter" ? d.st.quarter : d.st.annual;
+      // 12 mois glissants : 4 derniers trimestres SEC, sinon série « trailing » de Yahoo, sinon dernier exercice.
+      const t = ttmFrom(d.st.quarter);
+      const lastQ = d.st.quarter.ends?.at(-1) ?? "", lastA = d.st.annual.ends?.at(-1) ?? "";
+      if (t && lastQ >= lastA) return t;
+      const y = (await yahooFundamentals(yahoo(symbol), "ttm"))?.st;
+      return y ?? lastColumn(d.st.annual);
+    }
+    const y = await yahooFundamentals(yahoo(symbol), period === "quarter" ? "quarter" : period === "ttm" ? "ttm" : "annual");
+    if (y || period !== "ttm") return y?.st ?? null;
+    const a = await yahooFundamentals(yahoo(symbol), "annual");
+    return a ? lastColumn(a.st) : null;
   },
   async profile(symbol) {
     if (isDemo(symbol)) return demoProvider.profile(symbol);
@@ -236,6 +248,7 @@ export const catalogProvider: MarketProvider = {
     return c?.bars ?? [];
   },
   async financials(symbol, period = "annual") {
+    if (period === "ttm") return [];
     if (isDemo(symbol)) return demoProvider.financials(symbol, period);
     const r = BY_SYM.get(symbol);
     if (!r || r[4] === "ETF") return [];

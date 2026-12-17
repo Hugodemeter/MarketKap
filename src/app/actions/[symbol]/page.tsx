@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { positionOf, type MyPosition } from "@/lib/stats";
-import { cagr, finCharts, ratioHistory, ratios } from "@/lib/analysis";
+import { cagr, currentRatios, finCharts, ratioHistory } from "@/lib/analysis";
+import { line } from "@/lib/market/statements";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
@@ -101,7 +102,7 @@ export default async function StockPage({ params, searchParams }: P) {
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
           {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
           {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} />}
-          {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} fin={fin} currency={cur} />}
+          {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} currency={cur} />}
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
@@ -172,8 +173,12 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
   const [f, bars, st] = await Promise.all([
     market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
     v === "graphiques" ? market.history(symbol, 20).catch(() => [] as Bar[]) : ([] as Bar[]),
-    v !== "graphiques" && market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
+    market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
   ]);
+  // Cours au jour de clôture réel de chaque période (exercices décalés, ex. 30 juin) quand la source le donne.
+  const endBy = new Map(st?.labels.map((l, i) => [l, st.ends?.[i]]) ?? []);
+  const fEnds = f.map((x) => endBy.get(x.label ?? String(x.year)));
+  const gPrices = fEnds.every((e): e is string => !!e) ? endPrices(fEnds as string[], bars) : periodPrices(f, bars, quarterly);
   const labels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
   const lines = st ? (v === "resultat" ? st.income : v === "bilan" ? st.balance : st.cashflow) : [];
   const title = VIEWS.find(([k]) => k === v)![1];
@@ -193,32 +198,38 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
         {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === v ? "page" : undefined}>{l}</Link>)}
       </nav>
       {v === "graphiques"
-        ? (f.length ? <FinGrid charts={finCharts(f, periodPrices(f, bars, quarterly), quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
+        ? (f.length ? <FinGrid charts={finCharts(f, gPrices, quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
         : st ? <StatementTable title={title} labels={st.labels} lines={lines} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
 }
 
-async function RatiosTab({ symbol, quote, fin, currency }: { symbol: string; quote: Quote; fin: AnnualFinancials[]; currency: string }) {
-  const [st, bars, ks] = await Promise.all([
-    market.statements ? market.statements(symbol, "annual").catch(() => null) : null,
-    market.history(symbol, 20).catch(() => [] as Bar[]),
+async function RatiosTab({ symbol, quote, currency }: { symbol: string; quote: Quote; currency: string }) {
+  const S = (p: "annual" | "quarter" | "ttm") => (market.statements ? market.statements(symbol, p).catch(() => null) : Promise.resolve(null));
+  const [st, q, ttm, bars, ks] = await Promise.all([
+    S("annual"), S("quarter"), S("ttm"),
+    market.history(symbol, 30).catch(() => [] as Bar[]),
     market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
   ]);
-  const groups = fin.length ? ratios(fin, quote) : [];
-  if (groups[0] && ks) {
-    groups[0].items.splice(1, 0, { label: "PER prévisionnel", value: ks.forwardPE, kind: "x" });
-    if (ks.peg != null) groups[0].items.push({ label: "PEG (analystes)", value: ks.peg, kind: "x" });
-  }
-  const hist = st ? ratioHistory(st, labelPrices(st.labels, bars, false)) : [];
+  const groups = currentRatios({ ttm, q, annual: st, quote, forwardPE: ks?.forwardPE });
+  const hist = st ? ratioHistory(st, st.ends ? endPrices(st.ends, bars) : labelPrices(st.labels, bars, false)) : [];
   if (!groups.length && !hist.length) return <p className="panel">Ratios indisponibles pour cette valeur.</p>;
   return (
     <div className="finwhite">
-      <div className="fw-top"><div><h2>Ratios</h2><p>Aujourd&apos;hui, puis exercice par exercice (cours de fin d&apos;exercice).</p></div></div>
+      <div className="fw-top"><div><h2>Ratios</h2><p>Aujourd&apos;hui (12 derniers mois et cours actuel), puis exercice par exercice (cours du jour de clôture de l&apos;exercice).</p></div></div>
       {groups.length > 0 && <Ratios groups={groups} currency={currency} />}
       {hist.length > 0 && <div className="st-list"><RatioHistory tables={hist} labels={st!.labels} currency={currency} /></div>}
     </div>
   );
+}
+
+/** Cours de clôture au jour de clôture de chaque période (ou la dernière séance avant). */
+function endPrices(ends: string[], bars: Bar[]) {
+  return ends.map((end) => {
+    let p: number | null = null;
+    for (const b of bars) { if (b.time <= end) p = b.close; else break; }
+    return bars.length && bars[0].time <= end ? p : null;
+  });
 }
 
 /** Récap : graphique du cours, chiffres clés (12 derniers mois quand les trimestres existent), profil et actualités. */
@@ -246,18 +257,21 @@ function MyPositionCard({ p }: { p: MyPosition }) {
 async function Recap({ symbol, quote, profile, fin, news, calls, currency, position }: {
   symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; calls: (typeof schema.calls.$inferSelect)[]; currency: string; position?: React.ReactNode;
 }) {
-  const [bars, qs, ks] = await Promise.all([
+  const [bars, qs, ks, ttmSt] = await Promise.all([
     market.history(symbol, 10).catch(() => [] as Bar[]),
     market.financials(symbol, "quarter").catch(() => [] as AnnualFinancials[]),
     market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
+    market.statements ? market.statements(symbol, "ttm").catch(() => null) : null,
   ]);
+  const tt = (k: string) => (ttmSt && ttmSt.labels[0] === "12 m" ? line(ttmSt, k)[0] ?? null : null);
   const ttmOk = qs.length >= 4;
   const sum = (k: keyof AnnualFinancials, from = 4, to = 0) => qs.slice(qs.length - from, qs.length - to || undefined).reduce((t, x) => t + (x[k] as number), 0);
   const last = fin.at(-1), prev = fin.at(-2);
   const T = (k: keyof AnnualFinancials) => (ttmOk ? sum(k) : last ? (last[k] as number) : null);
   const P = (k: keyof AnnualFinancials) => (qs.length >= 8 ? sum(k, 8, 4) : prev ? (prev[k] as number) : null);
   const g = (a: number | null, b: number | null) => (a != null && b != null && b > 0 ? a / b - 1 : null);
-  const rev = T("revenue"), ni = T("netIncome"), eps = ttmOk ? sum("eps") : last?.eps ?? null;
+  // 12 derniers mois : mêmes chiffres que l'onglet Ratios (somme des trimestres ou série glissante de Yahoo).
+  const rev = tt("revenue") ?? T("revenue"), ni = tt("netIncome") ?? T("netIncome"), eps = tt("epsDiluted") ?? tt("epsBasic") ?? (ttmOk ? sum("eps") : last?.eps ?? null);
   const revG = g(rev, P("revenue")), niG = g(ni, P("netIncome"));
   const price = quote.price, ok = Number.isFinite(price) && price > 0;
   const mc = Number.isFinite(quote.marketCap) && quote.marketCap > 0 ? quote.marketCap : null;
@@ -268,7 +282,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
   const earnings = ks?.earnings ?? [];
   const next = earnings.find((e) => e.epsAct == null);
   const x = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : num(v, 1));
-  const per = ttmOk ? " (12 m)" : last ? ` (${last.year})` : "";
+  const per = ttmOk || tt("revenue") != null ? " (12 m)" : last ? ` (${last.year})` : "";
   const G = ({ v }: { v: number | null }) => (v == null ? null : <small className={tone(v)}> {pct(v, 0)}</small>);
 
   const stats: [string, React.ReactNode][] = [

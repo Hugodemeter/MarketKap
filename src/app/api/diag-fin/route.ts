@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { market } from "@/lib/market";
-import { ratios } from "@/lib/analysis";
+import { currentRatios, ratioHistory } from "@/lib/analysis";
 
 export const maxDuration = 120;
 export const dynamic = "force-dynamic";
@@ -22,6 +22,17 @@ export async function GET(req: Request) {
     rows: Object.fromEntries([...st.income, ...st.balance, ...st.cashflow].map((l) => [l.key, l.values.slice(-6).map((v) => (l.kind === "ps" ? v : M(v)))])),
   } : st;
   const finc = Array.isArray(fin) ? fin.slice(-6).map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === "number" && Math.abs(v) > 1e5 ? M(v) : v]))) : fin;
-  const rat = quote && Array.isArray(fin) && fin.length ? ratios(fin, quote).map((g) => ({ t: g.title, i: g.items.map((x) => [x.label, x.value == null ? null : Math.round(x.value * 1000) / 1000]) })) : null;
-  return NextResponse.json({ quote, ks, fin: finc, st: stc, rat });
+  const [ttm, qst, bars] = await Promise.all([
+    market.statements ? market.statements(sym, "ttm").catch(() => null) : null,
+    market.statements ? market.statements(sym, "quarter").catch(() => null) : null,
+    market.history(sym, 30).catch(() => []),
+  ]);
+  const annual = st && typeof st === "object" ? st : null;
+  const R = (v: number | null) => (v == null ? null : Math.abs(v) > 1e5 ? M(v) : Math.round(v * 10000) / 10000);
+  const rat = quote ? currentRatios({ ttm, q: qst, annual, quote, forwardPE: ks && typeof ks === "object" ? ks.forwardPE : null }).map((g) => ({ t: g.title, i: g.items.map((x) => [x.label, R(x.value)]) })) : null;
+  const ends = annual?.ends ?? [];
+  const prices = ends.map((end) => { let p: number | null = null; for (const b of bars) { if (b.time <= end) p = b.close; else break; } return p; });
+  const hist = annual ? ratioHistory(annual, prices).map((t) => ({ t: t.title, rows: t.rows.map((r) => [r.label, ...r.values.slice(-4).map(R)]) })) : null;
+  const ttmc = ttm ? Object.fromEntries([...ttm.income, ...ttm.balance, ...ttm.cashflow].map((l) => [l.key, l.kind === "ps" ? l.values[0] : M(l.values[0])])) : null;
+  return NextResponse.json({ quote, ks, ends: ends.slice(-6), prices: prices.slice(-6), ttm: ttmc, rat, hist, fin: finc, st: stc });
 }

@@ -178,7 +178,8 @@ export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTa
   const S = (f: (i: number) => number | null) => Array.from({ length: n }, (_, i) => f(i));
   const shares = (i: number) => v(shO, i) ?? v(shD, i);
   const mcap = (i: number) => (prices[i] != null && shares(i) ? prices[i]! * shares(i)! : null);
-  const debt = (i: number) => (v(sd, i) ?? 0) + (v(ld, i) ?? 0) || null;
+  const td = L("totalDebt");
+  const debt = (i: number) => v(td, i) ?? ((v(sd, i) ?? 0) + (v(ld, i) ?? 0) || null);
   const netDebt = (i: number) => (debt(i) ?? 0) - (v(cash, i) ?? 0) - (v(sti, i) ?? 0);
   const ev = (i: number) => (mcap(i) == null ? null : mcap(i)! + netDebt(i));
   const avg = (a: (number | null)[], i: number) => (i > 0 && a[i] != null && a[i - 1] != null ? (a[i]! + a[i - 1]!) / 2 : v(a, i));
@@ -258,4 +259,102 @@ export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTa
     ] },
   ];
   return T.map((t) => ({ ...t, rows: t.rows.filter((r) => r.values.some((x) => x != null && Number.isFinite(x))) })).filter((t) => t.rows.length);
+}
+
+/**
+ * Ratios « aujourd'hui », définis comme Stock Analysis : flux sur les 12 derniers mois, dernier bilan publié,
+ * capitalisation au cours actuel. Dette totale = court terme + long terme + dettes locatives ;
+ * dette nette = dette totale − trésorerie − placements à court terme ; VE = capitalisation + dette nette.
+ * `q` (trimestres) sert aux moyennes de bilan sur un an et à la croissance sur un an ; `annual` aux croissances sur 3 et 5 ans.
+ */
+export function currentRatios(o: { ttm: Statements | null; q: Statements | null; annual: Statements | null; quote: Quote; forwardPE?: number | null }): RatioGroup[] {
+  const { ttm, q, annual, quote } = o;
+  if (!ttm) return [];
+  const T = (k: string) => line(ttm, k)[0] ?? null;
+  const price = quote.price, mcap = quote.marketCap > 0 ? quote.marketCap : null;
+  const d = (a: number | null, b: number | null) => (a != null && b != null && b !== 0 && Number.isFinite(a / b) ? a / b : null);
+  const pos = (a: number | null, b: number | null) => (b != null && b > 0 ? d(a, b) : null);
+  const rev = T("revenue"), gp = T("grossProfit"), op = T("operatingIncome"), ni = T("netIncome"), ebitda = T("ebitda"), eps = T("epsDiluted") ?? T("epsBasic");
+  const ocf = T("ocf"), fcf = T("fcf"), divs = T("dividends"), tax = T("incomeTax"), pre = T("pretax"), cogs = T("costOfRevenue");
+  const cash = T("cash"), sti = T("shortInvest") ?? 0, rec = T("receivables"), ca = T("currentAssets"), cl = T("currentLiabilities");
+  const debt = T("totalDebt"), eq = T("equity"), ta = T("totalAssets"), gw = T("goodwill") ?? 0, intg = T("intangibles") ?? 0;
+  const netDebt = debt != null || cash != null ? (debt ?? 0) - (cash ?? 0) - sti : null;
+  const ev = mcap != null && netDebt != null ? mcap + netDebt : mcap;
+  // Moyenne du bilan sur un an (dernier trimestre et même trimestre un an plus tôt), comme Stock Analysis.
+  const n = q?.labels.length ?? 0;
+  const yearAgo = (k: string) => (q && n >= 5 ? line(q, k)[n - 5] ?? null : null);
+  const avg = (k: string) => { const a = T(k), b = yearAgo(k); return a != null && b != null ? (a + b) / 2 : a; };
+  const ic = (eqv: number | null, debtv: number | null, cashv: number | null, stiv: number | null) => (eqv == null ? null : eqv + (debtv ?? 0) - (cashv ?? 0) - (stiv ?? 0));
+  const icNow = ic(eq, debt, cash, sti), icAgo = ic(yearAgo("equity"), yearAgo("totalDebt"), yearAgo("cash"), yearAgo("shortInvest"));
+  const icAvg = icNow != null && icAgo != null ? (icNow + icAgo) / 2 : icNow;
+  const taxRate = (() => { const t = pos(tax, pre); return t != null && t >= 0 && t < 0.5 ? t : 0.21; })();
+  const ceNow = ta != null && cl != null ? ta - cl : null, ceAgo = yearAgo("totalAssets") != null && yearAgo("currentLiabilities") != null ? yearAgo("totalAssets")! - yearAgo("currentLiabilities")! : null;
+  const sharesNow = T("sharesOut") ?? T("sharesDiluted"), sharesAgo = yearAgo("sharesOut") ?? yearAgo("sharesDiluted");
+  const dps = divs != null && sharesNow ? Math.abs(divs) / sharesNow : null;
+  // Croissance sur un an des 12 derniers mois (8 trimestres nécessaires).
+  const ttmPrev = (k: string) => { if (!q || n < 8) return null; const v = line(q, k).slice(n - 8, n - 4); return v.some((x) => x == null) ? null : v.reduce((a, b) => a! + b!, 0)!; };
+  const g1 = (k: string, now: number | null) => { const p = ttmPrev(k); return now != null && p != null && p > 0 ? now / p - 1 : null; };
+  const A = (k: string) => (annual ? line(annual, k) : []);
+  const cg = (k: string, y: number) => { const s = A(k).filter((v): v is number => v != null); return cagr(s, y); };
+  const pe = pos(price, eps);
+  const epsG5 = cg("epsDiluted", 5) ?? cg("epsBasic", 5);
+  return [
+    { title: "Valorisation", items: [
+      { label: "Capitalisation", value: mcap, kind: "money" },
+      { label: "Valeur d'entreprise", value: ev, kind: "money" },
+      { label: "PER (12 m)", value: pe, kind: "x" },
+      { label: "PER prévisionnel", value: o.forwardPE ?? null, kind: "x" },
+      { label: "PEG (BPA 5 ans)", value: pe && epsG5 && epsG5 > 0 ? pe / (epsG5 * 100) : null, kind: "x" },
+      { label: "Cours / ventes", value: pos(mcap, rev), kind: "x" },
+      { label: "Cours / valeur comptable", value: pos(mcap, eq), kind: "x" },
+      { label: "Cours / actif net tangible", value: eq != null ? pos(mcap, eq - gw - intg) : null, kind: "x" },
+      { label: "Cours / FCF", value: pos(mcap, fcf), kind: "x" },
+      { label: "Cours / flux d'exploitation", value: pos(mcap, ocf), kind: "x" },
+      { label: "VE / CA", value: pos(ev, rev), kind: "x" },
+      { label: "VE / EBITDA", value: pos(ev, ebitda), kind: "x" },
+      { label: "VE / EBIT", value: pos(ev, op), kind: "x" },
+      { label: "VE / FCF", value: pos(ev, fcf), kind: "x" },
+      { label: "Rendement bénéficiaire", value: pos(eps, price), kind: "pct" },
+      { label: "Rendement FCF", value: pos(fcf, mcap), kind: "pct" },
+    ] },
+    { title: "Rentabilité (12 derniers mois)", items: [
+      { label: "Marge brute", value: pos(gp, rev), kind: "pct" },
+      { label: "Marge opérationnelle", value: pos(op, rev), kind: "pct" },
+      { label: "Marge EBITDA", value: pos(ebitda, rev), kind: "pct" },
+      { label: "Marge nette", value: pos(ni, rev), kind: "pct" },
+      { label: "Marge FCF", value: pos(fcf, rev), kind: "pct" },
+      { label: "ROE", value: pos(ni, avg("equity")), kind: "pct" },
+      { label: "ROA", value: pos(ni, avg("totalAssets")), kind: "pct" },
+      { label: "ROIC", value: op != null ? pos(op * (1 - taxRate), icAvg) : null, kind: "pct" },
+      { label: "ROCE", value: pos(op, ceNow != null && ceAgo != null ? (ceNow + ceAgo) / 2 : ceNow), kind: "pct" },
+      { label: "Taux d'imposition effectif", value: pos(tax, pre), kind: "pct" },
+    ] },
+    { title: "Croissance", items: [
+      { label: "Chiffre d'affaires (12 m, sur un an)", value: g1("revenue", rev), kind: "pct" },
+      { label: "BPA dilué (12 m, sur un an)", value: g1("epsDiluted", eps), kind: "pct" },
+      { label: "Chiffre d'affaires, 3 ans par an", value: cg("revenue", 3), kind: "pct" },
+      { label: "Chiffre d'affaires, 5 ans par an", value: cg("revenue", 5), kind: "pct" },
+      { label: "BPA dilué, 5 ans par an", value: epsG5, kind: "pct" },
+      { label: "Free cash flow, 5 ans par an", value: cg("fcf", 5), kind: "pct" },
+    ] },
+    { title: "Bilan et solidité", items: [
+      { label: "Trésorerie et placements", value: cash != null ? cash + sti : null, kind: "money" },
+      { label: "Dette totale (loyers compris)", value: debt, kind: "money" },
+      { label: "Dette nette", value: netDebt, kind: "money" },
+      { label: "Dette / capitaux propres", value: debt != null ? pos(debt, eq) : null, kind: "x" },
+      { label: "Dette / EBITDA", value: debt != null ? pos(debt, ebitda) : null, kind: "x" },
+      { label: "Dette nette / EBITDA", value: pos(netDebt, ebitda), kind: "x" },
+      { label: "Dette / FCF", value: debt != null ? pos(debt, fcf) : null, kind: "years" },
+      { label: "Liquidité générale", value: pos(ca, cl), kind: "x" },
+      { label: "Liquidité immédiate (quick ratio)", value: cash != null ? pos(cash + sti + (rec ?? 0), cl) : null, kind: "x" },
+      { label: "Rotation de l'actif", value: pos(rev, avg("totalAssets")), kind: "x" },
+      { label: "Rotation des stocks", value: cogs != null ? pos(Math.abs(cogs), avg("inventory")) : null, kind: "x" },
+    ] },
+    { title: "Dividende et actionnaires", items: [
+      { label: "Rendement du dividende", value: pos(dps, price), kind: "pct" },
+      { label: "Taux de distribution", value: divs != null ? pos(Math.abs(divs), ni) : null, kind: "pct" },
+      { label: "Rendement des rachats (baisse du nombre d'actions)", value: sharesNow && sharesAgo ? 1 - sharesNow / sharesAgo : null, kind: "pct" },
+      { label: "Rendement total pour l'actionnaire", value: pos(dps, price) != null || (sharesNow && sharesAgo) ? (pos(dps, price) ?? 0) + (sharesNow && sharesAgo ? 1 - sharesNow / sharesAgo : 0) : null, kind: "pct" },
+    ] },
+  ].map((g) => ({ ...g, items: g.items.filter((i) => i.value != null || i.label.startsWith("PER")) })).filter((g) => g.items.some((i) => i.value != null)) as RatioGroup[];
 }

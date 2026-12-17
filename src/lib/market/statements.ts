@@ -43,6 +43,8 @@ export const BALANCE: Def[] = [
   { key: "shortDebt", label: "Dette à court terme" },
   { key: "currentLiabilities", label: "Passif courant", strong: true },
   { key: "longDebt", label: "Dette à long terme" },
+  { key: "leases", label: "Dettes locatives (loyers)" },
+  { key: "totalDebt", label: "Dette totale (loyers compris)", strong: true },
   { key: "nonCurrentLiabilities", label: "Passif non courant" },
   { key: "totalLiabilities", label: "Total des dettes", strong: true },
   { key: "commonStock", label: "Capital social" },
@@ -80,6 +82,19 @@ const has = (s?: Series) => !!s && s.some((v) => v != null && v !== 0);
 const combine = (a: Series | undefined, b: Series | undefined, f: (x: number, y: number) => number): Series | undefined =>
   a && b ? a.map((x, i) => (x != null && b[i] != null ? f(x, b[i]!) : null)) : undefined;
 
+const neg = (a?: Series) => a?.map((x) => (x == null ? null : -x));
+/** Somme ligne à ligne en ignorant les trous ; null si aucune série n'a de valeur à cette date. `base` fixe les dates où le résultat existe. */
+function sum(list: (Series | undefined)[], base?: Series): Series | undefined {
+  const ok = list.filter((x): x is Series => !!x && x.some((v) => v != null));
+  if (!ok.length) return undefined;
+  const n = Math.max(...ok.map((x) => x.length));
+  return Array.from({ length: n }, (_, i) => {
+    if (base && base[i] == null) return null;
+    const vals = ok.map((x) => x[i]).filter((v): v is number => v != null);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  });
+}
+
 /** Complète les lignes dérivables (marge brute, EBITDA, FCF, dette nette…) quand la source ne les publie pas. */
 function derive(get: Get): Get {
   const memo = new Map<string, Series | undefined>();
@@ -90,13 +105,14 @@ function derive(get: Get): Get {
       if (k === "grossProfit") s = combine(get("revenue"), get("costOfRevenue"), (a, b) => a - Math.abs(b));
       else if (k === "ebitda") s = combine(get("operatingIncome"), get("da") ?? get("cfDa"), (a, b) => a + Math.abs(b));
       else if (k === "fcf") s = combine(get("ocf"), get("capex"), (a, b) => a - Math.abs(b));
-      else if (k === "netDebt") {
-        const debt = combine(get("shortDebt") ?? get("shortDebt"), get("longDebt"), (a, b) => a + b) ?? get("longDebt");
-        s = combine(debt, get("cash"), (a, b) => a - b);
-      } else if (k === "nonCurrentAssets") s = combine(get("totalAssets"), get("currentAssets"), (a, b) => a - b);
+      else if (k === "leases") s = sum([get("leaseCur"), get("leaseLong"), get("finLeaseCur"), get("finLeaseLong")]);
+      else if (k === "totalDebt") s = sum([g("shortDebt"), g("longDebt"), g("leases")]);
+      else if (k === "nonCurrentAssets") s = combine(get("totalAssets"), get("currentAssets"), (a, b) => a - b);
       else if (k === "nonCurrentLiabilities") s = combine(get("totalLiabilities"), get("currentLiabilities"), (a, b) => a - b);
       else if (k === "cfNetIncome") s = get("netIncome");
     }
+    // Dette nette : toujours recalculée comme Stock Analysis (dette totale, loyers compris, − trésorerie − placements à court terme).
+    if (k === "netDebt") { const d = g("totalDebt"); s = d ? sum([d, neg(g("cash")), neg(g("shortInvest"))], d) : undefined; }
     memo.set(k, s);
     return s;
   };
@@ -113,9 +129,27 @@ function section(defs: Def[], get: Get, extras: StatementLine[] = []): Statement
 }
 
 /** Assemble les trois états à partir d'un accès par clé canonique, plus d'éventuelles lignes supplémentaires propres à la source. */
-export function buildStatements(labels: string[], get: Get, extras: Partial<Record<"income" | "balance" | "cashflow", StatementLine[]>> = {}): Statements {
+export function buildStatements(labels: string[], get: Get, extras: Partial<Record<"income" | "balance" | "cashflow", StatementLine[]>> = {}, ends?: string[]): Statements {
   const g = derive(get);
-  return { labels, income: section(INCOME, g, extras.income), balance: section(BALANCE, g, extras.balance), cashflow: section(CASHFLOW, g, extras.cashflow) };
+  return { labels, ends, income: section(INCOME, g, extras.income), balance: section(BALANCE, g, extras.balance), cashflow: section(CASHFLOW, g, extras.cashflow) };
+}
+
+/**
+ * 12 derniers mois à partir des états trimestriels : flux = somme des 4 derniers trimestres (les 4 doivent exister),
+ * bilan = dernier trimestre publié. Null s'il manque des trimestres.
+ */
+export function ttmFrom(q: Statements | null | undefined): Statements | null {
+  if (!q || q.labels.length < 4) return null;
+  const n = q.labels.length;
+  const flow = (l: StatementLine): StatementLine | null => {
+    const last4 = l.values.slice(n - 4);
+    if (l.kind === "shares") return last4[3] == null ? null : { ...l, values: [last4[3]] };
+    if (last4.some((v) => v == null)) return null;
+    return { ...l, values: [last4.reduce((a, b) => a! + b!, 0)] };
+  };
+  const stock = (l: StatementLine): StatementLine | null => (l.values[n - 1] == null ? null : { ...l, values: [l.values[n - 1]] });
+  const keep = (a: (StatementLine | null)[]) => a.filter((x): x is StatementLine => !!x);
+  return { labels: ["12 m"], ends: q.ends ? [q.ends[n - 1]] : undefined, income: keep(q.income.map(flow)), balance: keep(q.balance.map(stock)), cashflow: keep(q.cashflow.map(flow)) };
 }
 
 /** Valeur d'une ligne d'un état par clé (null si absente). */
@@ -132,4 +166,11 @@ export function line(st: Statements | null | undefined, key: string): Series {
 export function humanize(k: string) {
   const s = k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Dernière colonne d'états (repli quand les 12 derniers mois ne sont pas calculables). */
+export function lastColumn(st: Statements): Statements {
+  const n = st.labels.length;
+  const col = (ls: StatementLine[]) => ls.filter((l) => l.values[n - 1] != null).map((l) => ({ ...l, values: [l.values[n - 1]] }));
+  return { labels: [st.labels[n - 1]], ends: st.ends ? [st.ends[n - 1]] : undefined, income: col(st.income), balance: col(st.balance), cashflow: col(st.cashflow) };
 }

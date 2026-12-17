@@ -71,9 +71,11 @@ export type KeyStats = {
 
 /** Ligne d'un état financier ; `values` aligné sur `Statements.labels`. */
 export type StatementLine = { key: string; label: string; values: (number | null)[]; kind?: "money" | "ps" | "shares"; strong?: boolean };
-export type Statements = { labels: string[]; income: StatementLine[]; balance: StatementLine[]; cashflow: StatementLine[] };
+/** `ends` : date de clôture de chaque période (AAAA-MM-JJ), pour prendre le cours du bon jour (exercices décalés). */
+export type Statements = { labels: string[]; ends?: string[]; income: StatementLine[]; balance: StatementLine[]; cashflow: StatementLine[] };
 
-export type Period = "annual" | "quarter";
+/** « ttm » : 12 derniers mois (somme des 4 derniers trimestres, ou série « trailing » de Yahoo) et dernier bilan publié. */
+export type Period = "annual" | "quarter" | "ttm";
 
 export interface MarketProvider {
   readonly id: "eodhd" | "fmp" | "catalog" | "demo";

@@ -30,10 +30,10 @@ const TYPES: Record<Section, Record<string, string[]>> = {
     currentLiabilities: ["CurrentLiabilities"], longDebt: ["LongTermDebt", "LongTermDebtAndCapitalLeaseObligation"],
     nonCurrentLiabilities: ["TotalNonCurrentLiabilitiesNetMinorityInterest"], totalLiabilities: ["TotalLiabilitiesNetMinorityInterest"],
     commonStock: ["CommonStock", "CapitalStock"], retained: ["RetainedEarnings"], equity: ["StockholdersEquity", "CommonStockEquity"],
-    netDebt: ["NetDebt"], sharesOut: ["OrdinarySharesNumber", "ShareIssued"], totalDebt: ["TotalDebt"],
+    sharesOut: ["OrdinarySharesNumber", "ShareIssued"], totalDebt: ["TotalDebt"],
   },
   cashflow: {
-    cfNetIncome: ["NetIncomeFromContinuingOperations"], cfDa: ["DepreciationAndAmortization", "DepreciationAmortizationDepletion"],
+    cfDa: ["DepreciationAndAmortization", "DepreciationAmortizationDepletion"],
     sbc: ["StockBasedCompensation"], workingCapital: ["ChangeInWorkingCapital"], ocf: ["OperatingCashFlow", "CashFlowFromContinuingOperatingActivities"],
     capex: ["CapitalExpenditure"], acquisitions: ["PurchaseOfBusiness", "NetBusinessPurchaseAndSale"], investPurchases: ["PurchaseOfInvestment"],
     investSales: ["SaleOfInvestment"], icf: ["InvestingCashFlow"], debtIssued: ["IssuanceOfDebt", "LongTermDebtIssuance"],
@@ -48,7 +48,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 type Point = { asOfDate: string; periodType?: string; currencyCode?: string; reportedValue?: { raw?: number } };
 type Raw = Map<string, Map<string, number>>; // type → date de clôture → valeur
 
-async function fetchSeries(ysym: string, prefix: "annual" | "quarterly", types: string[]): Promise<{ data: Raw; currency: string | null }> {
+async function fetchSeries(ysym: string, prefix: "annual" | "quarterly" | "trailing", types: string[]): Promise<{ data: Raw; currency: string | null }> {
   const data: Raw = new Map();
   let currency: string | null = null;
   // Requêtes découpées pour garder des URL raisonnables.
@@ -78,9 +78,25 @@ async function fetchSeries(ysym: string, prefix: "annual" | "quarterly", types: 
 
 export type YFund = { st: Statements; fin: AnnualFinancials[]; currency: string | null };
 
-async function load(ysym: string, period: "annual" | "quarter"): Promise<YFund | null> {
-  const prefix = period === "quarter" ? "quarterly" : "annual";
-  const { data, currency } = await fetchSeries(ysym, prefix, ALL);
+const FLOW = [...new Set([...Object.values(TYPES.income), ...Object.values(TYPES.cashflow)].flat())];
+const STOCK = [...new Set(Object.values(TYPES.balance).flat())];
+
+async function load(ysym: string, period: "annual" | "quarter" | "ttm"): Promise<YFund | null> {
+  const prefix = period === "quarter" ? "quarterly" : period === "ttm" ? "trailing" : "annual";
+  let { data, currency } = await fetchSeries(ysym, prefix, period === "ttm" ? FLOW : ALL);
+  if (period === "ttm" && data.size) {
+    // 12 mois glissants : flux « trailing » de Yahoo (gère aussi les comptes semestriels) + dernier bilan publié.
+    const q = await fetchSeries(ysym, "quarterly", STOCK);
+    const a = await fetchSeries(ysym, "annual", STOCK);
+    const last = (m: Map<string, number>) => { const k = [...m.keys()].sort().at(-1)!; return [k, m.get(k)!] as const; };
+    const anchorMap = [...TYPES.income.revenue, ...TYPES.income.netIncome].map((t) => data.get(t)).find((m) => m?.size);
+    const anchorDate = anchorMap ? [...anchorMap.keys()].sort().at(-1)! : [...data.values()][0].keys().next().value!;
+    for (const t of STOCK) {
+      const cand = [q.data.get(t), a.data.get(t)].filter((m): m is Map<string, number> => !!m?.size).map(last).sort((x, y) => y[0].localeCompare(x[0]))[0];
+      if (cand) data.set(t, new Map([[anchorDate, cand[1]]]));
+    }
+    currency ??= q.currency ?? a.currency;
+  }
   if (!data.size) return null;
   const pickType = (key: string) => {
     for (const s of Object.keys(TYPES) as Section[]) for (const t of TYPES[s][key] ?? []) if (data.get(t)?.size) return data.get(t)!;
@@ -90,8 +106,8 @@ async function load(ysym: string, period: "annual" | "quarter"): Promise<YFund |
   const anchor = revenue ?? netIncome;
   if (!anchor) return null;
   // Périodes : dates de clôture du compte de résultat, de la plus ancienne à la plus récente.
-  const dates = [...anchor.keys()].sort().slice(period === "quarter" ? -12 : -10);
-  const labels = dates.map((d) => (period === "quarter" ? qLabel(d) : d.slice(0, 4)));
+  const dates = [...anchor.keys()].sort().slice(period === "quarter" ? -12 : period === "ttm" ? -1 : -10);
+  const labels = dates.map((d) => (period === "quarter" ? qLabel(d) : period === "ttm" ? "12 m" : d.slice(0, 4)));
   // Bilan : clôture la plus proche (à 10 jours près) si les dates diffèrent un peu.
   const at = (m: Map<string, number> | undefined, d: string) => {
     if (!m) return null;
@@ -100,8 +116,16 @@ async function load(ysym: string, period: "annual" | "quarter"): Promise<YFund |
     for (const [k, v] of m) if (Math.abs(Date.parse(k) - t) < 10 * 864e5) return v;
     return null;
   };
-  const get = (key: string) => { const m = pickType(key); return m ? dates.map((d) => at(m, d)) : undefined; };
-  const st = buildStatements(labels, get);
+  const raw = (key: string) => { const m = pickType(key); return m ? dates.map((d) => at(m, d)) : undefined; };
+  const get = (key: string) => {
+    const s = raw(key);
+    if (!s) return s;
+    // Données Yahoo aberrantes pour certains comptes IFRS : « résultats non distribués » = résultat de l'exercice, « autres actifs courants » à −1.
+    if (key === "retained") { const ni = raw("netIncome"); if (ni && s.every((v, i) => v == null || v === ni[i])) return undefined; }
+    if (key === "otherCurrentAssets" && s.every((v) => v == null || Math.abs(v) <= 1)) return undefined;
+    return s;
+  };
+  const st = buildStatements(labels, get, {}, dates);
   const v = (key: string, i: number) => { const s = key === "totalDebt" ? get("totalDebt") ?? [] : line(st, key); return s[i] ?? 0; };
   const fin: AnnualFinancials[] = dates.map((d, i) => {
     const rev = v("revenue", i), ni = v("netIncome", i), ocf = v("ocf", i), capex = -Math.abs(v("capex", i));
@@ -120,7 +144,7 @@ async function load(ysym: string, period: "annual" | "quarter"): Promise<YFund |
 
 const memo = new Map<string, Promise<YFund | null>>();
 /** Comptes Yahoo d'un titre (symbole au format Yahoo : MC.PA, SAP.DE, 7203.T…), mis en cache 12 h. */
-export function yahooFundamentals(ysym: string, period: "annual" | "quarter" = "annual"): Promise<YFund | null> {
+export function yahooFundamentals(ysym: string, period: "annual" | "quarter" | "ttm" = "annual"): Promise<YFund | null> {
   const k = `${ysym}|${period}`;
   if (!memo.has(k)) {
     const p = load(ysym, period).catch(() => null);

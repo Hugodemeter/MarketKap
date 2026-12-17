@@ -173,7 +173,20 @@ async function load(cik: number): Promise<SecData | null> {
     if (!byEnd.has(k)) byEnd.set(k, x);
   }
   const shares = byEnd.size ? [...byEnd.values()].reduce((s, x) => s + x.val, 0) : fin.at(-1)?.sharesOut ?? null;
-  return { fin, quarters, shares, st: secStatements(f, fin.map((x) => x.year), quarters.map((x) => x.label!)) };
+  // Date de clôture de l'exercice (ex. 30 juin pour Microsoft), d'après le dernier 10-K : sert à prendre le cours du bon jour.
+  let fyEnd = "12-31";
+  for (const name of ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "NetIncomeLoss"]) {
+    const l = (f["us-gaap"]?.[name]?.units?.USD ?? []).filter((x) => /^(10-K|20-F|40-F)/.test(x.form ?? "") && x.start && Math.abs(days(x.start, x.end) - 365) <= 40);
+    const last = l.reduce<Fact | null>((m, x) => (!m || x.end > m.end ? x : m), null);
+    if (last) { fyEnd = last.end.slice(5); break; }
+  }
+  const endOf = (y: number) => `${Number(fyEnd.slice(0, 2)) <= 3 ? y + 1 : y}-${fyEnd}`;
+  const st = secStatements(f, fin.map((x) => x.year), quarters.map((x) => x.label!), fin.map((x) => endOf(x.year)));
+  // Dette : même définition que les états (court + long terme + dettes locatives).
+  const td = (S: Statements, i: number) => [...S.balance].find((l) => l.key === "totalDebt")?.values[i] ?? null;
+  fin.forEach((x, i) => { const v = td(st.annual, i); if (v != null) x.totalDebt = v; });
+  quarters.forEach((x, i) => { const v = td(st.quarter, i); if (v != null) x.totalDebt = v; });
+  return { fin, quarters, shares, st };
 }
 
 /** Concepts us-gaap par ligne canonique ; `neg` : paiement publié en positif, affiché en sortie de trésorerie. */
@@ -213,6 +226,10 @@ const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?
   shortDebt: { t: ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"], instant: true },
   currentLiabilities: { t: ["LiabilitiesCurrent"], instant: true },
   longDebt: { t: ["LongTermDebtNoncurrent", "LongTermDebt"], instant: true },
+  leaseCur: { t: ["OperatingLeaseLiabilityCurrent"], instant: true },
+  leaseLong: { t: ["OperatingLeaseLiabilityNoncurrent"], instant: true },
+  finLeaseCur: { t: ["FinanceLeaseLiabilityCurrent"], instant: true },
+  finLeaseLong: { t: ["FinanceLeaseLiabilityNoncurrent"], instant: true },
   nonCurrentLiabilities: { t: ["LiabilitiesNoncurrent"], instant: true },
   totalLiabilities: { t: ["Liabilities"], instant: true },
   commonStock: { t: ["CommonStocksIncludingAdditionalPaidInCapital", "CommonStockValue"], instant: true },
@@ -238,7 +255,7 @@ const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?
 };
 
 /** États complets (annuels et trimestriels) à partir des mêmes faits XBRL. */
-function secStatements(f: Facts, years: number[], qlabels: string[]): { annual: Statements; quarter: Statements } {
+function secStatements(f: Facts, years: number[], qlabels: string[], ends: string[]): { annual: Statements; quarter: Statements } {
   const qk = qlabels.map((l) => { const [t, y] = l.split(" "); return `${y}-${t.slice(1)}`; });
   const A = new Map<string, (number | null)[]>(), Q = new Map<string, (number | null)[]>();
   for (const [k, d] of Object.entries(TAGS)) {
@@ -249,8 +266,8 @@ function secStatements(f: Facts, years: number[], qlabels: string[]): { annual: 
     Q.set(k, qk.map((x) => (q.has(x) ? v(q.get(x)!) : null)));
   }
   return {
-    annual: buildStatements(years.map(String), (k) => A.get(k)),
-    quarter: buildStatements(qlabels, (k) => Q.get(k)),
+    annual: buildStatements(years.map(String), (k) => A.get(k), {}, ends),
+    quarter: buildStatements(qlabels, (k) => Q.get(k), {}, qk.map((x) => { const [y, q] = x.split("-").map(Number); return `${y}-${String(q * 3).padStart(2, "0")}-${q === 1 || q === 4 ? 31 : 30}`; })),
   };
 }
 
