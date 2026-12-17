@@ -90,7 +90,7 @@ export default async function NotrePortefeuille() {
                 <li key={m.id}>
                   <span className={`lv-side ${m.side}`}>{m.side === "buy" ? "Achat" : "Vente"}</span>
                   <div>
-                    <b>{m.name}</b> <span className="mute sm">{m.kind}{m.weightAfter != null && m.kind !== "Vente totale" ? ` · ${pct(m.weightAfter, 0, false)} du portefeuille` : ""}</span>
+                    <b>{m.name}</b> <span className="mute sm">{m.kind}{m.weightAfter != null && m.kind !== "Vente totale" && m.kind !== "Vente" ? ` · ${pct(m.weightAfter, 0, false)} du portefeuille` : ""}</span>
                     <small className="mute">{at(m.createdAt)} · à {money(m.price, m.currency)}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}</small>
                     {m.note && <p>{m.note}</p>}
                   </div>

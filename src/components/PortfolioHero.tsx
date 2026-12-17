@@ -69,7 +69,7 @@ export function PortfolioHero({ points, total, currency, day, dayPct, actions }:
           {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
         </svg>
       ) : <div className="ph-empty">La courbe apparaîtra dès votre première action ajoutée.</div>}
-      {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: col }} />}
+      {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: "#0a0a0a" }} />}
       </div>
       <nav className="ph-tabs" aria-label="Période">
         {PERIODS.map(([l, c]) => <button key={c} type="button" aria-pressed={per === c} onClick={() => { setPer(c); setHov(null); }}>{l}</button>)}
@@ -127,7 +127,7 @@ export function BalanceCard({ points, total, currency, dayPct, actions }: {
               {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
             </svg>
           ) : <div className="ph-empty" style={{ height: 90 }}>La courbe apparaîtra avec votre première action.</div>}
-          {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: col }} />}
+          {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: "#0a0a0a" }} />}
         </div>
       </div>
     </section>

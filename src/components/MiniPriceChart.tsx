@@ -48,7 +48,7 @@ export function MiniPriceChart({ bars, currency }: { bars: Bar[]; currency: stri
         <path d={`${line}L${x(data.length - 1)},${H - B}L0,${H - B}Z`} fill="url(#mpcg)" />
         <path d={line} fill="none" stroke="#0a0a0a" strokeWidth="1" strokeLinejoin="round" />
         {dates.map((k, j) => <text key={j} x={x(k)} y={H - 6} className="tick" textAnchor={j === 0 ? "start" : j === 4 ? "end" : "middle"}>{fmtD(data[k].time)}</text>)}
-        {cur && <g><line x1={x(i!)} x2={x(i!)} y1={T} y2={H - B} className="zero" /><circle cx={x(i!)} cy={y(cur.close)} r="3.5" fill="#fff" stroke="#0a0a0a" strokeWidth="1" /></g>}
+        {cur && <g><line x1={x(i!)} x2={x(i!)} y1={T} y2={H - B} className="zero" /><circle cx={x(i!)} cy={y(cur.close)} r="2.5" fill="#0a0a0a" stroke="#0a0a0a" strokeWidth="1" /></g>}
       </svg>
     </div>
   );

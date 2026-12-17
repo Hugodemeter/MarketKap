@@ -1061,3 +1061,5 @@ body,.lh{background:#fff}
 .big,.kpi .k-v,.ratios b,.card .hd b,.dhero .hv,.strip b,.fg-last,.fg-tr b,.kv dd,.mpc-top b,.ph-v,.ph-ch,.ph-today b,.h-v,.h-v b,.hold-tot,.idx b,.q-p b,.t-p,.h-pl,.bal-v,.lc-v,.lc-pill,.lc-mini b,.pos-grid b,.lh-tile b,.lh-price,.lp-proof b,.lp-score,.kpi4 b,td.r,.tpk-f b,.r>b,.lv-w b,.lv-pf,b.up,b.dn,.oa-perf b,.dleg b{
   font-family:Inter,system-ui,sans-serif;font-weight:400;font-feature-settings:"tnum";letter-spacing:-.01em}
 .big,.dhero .hv,.ph-v,.bal-v,.lc-v,.lh-price,.lp-score{font-weight:300;letter-spacing:-.02em}
+.bal-ch,.bal-ch span,.ph-ch,.ph-today b,.up,.dn,b.up,b.dn{font-weight:400;font-feature-settings:"tnum"}
+.ph-dot{width:7px;height:7px;box-shadow:0 0 0 3px #fff}

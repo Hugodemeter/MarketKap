@@ -384,12 +384,7 @@ export async function addLiveTrade(_: FormState, fd: FormData): Promise<FormStat
   const user = await requireAdvisor();
   const p = liveSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
-  const { heldQuantity } = await import("./live");
-  if (p.data.side === "sell") {
-    const held = await heldQuantity(p.data.symbol);
-    if (held <= 0) return { error: "Cette ligne n'est pas dans le portefeuille." };
-    if (p.data.quantity > held + 1e-9) return { error: `Vous ne détenez que ${held.toLocaleString("fr-FR")} titres.` };
-  }
+  // Achats comme ventes sont acceptés pour n'importe quelle valeur, même hors du portefeuille suivi.
   const [q] = await market.quotes([p.data.symbol]).catch(() => []);
   const prof = q ? null : await market.profile(p.data.symbol).catch(() => null);
   const price = typeof p.data.price === "number" ? p.data.price : q && Number.isFinite(q.price) ? q.price : NaN;

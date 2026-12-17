@@ -9,7 +9,7 @@ export type LivePosition = {
   symbol: string; name: string; currency: string;
   quantity: number; avgCost: number; now: number; perf: number; weight: number; valueEur: number; since: Date;
 };
-export type LiveMove = LiveTrade & { kind: "Nouvelle ligne" | "Renforcement" | "Allègement" | "Vente totale"; weightAfter: number | null };
+export type LiveMove = LiveTrade & { kind: "Nouvelle ligne" | "Renforcement" | "Allègement" | "Vente totale" | "Vente"; weightAfter: number | null };
 
 /** Tous les mouvements, du plus ancien au plus récent. */
 export async function liveTrades() {
@@ -40,10 +40,12 @@ export async function livePortfolio() {
       if (p.q <= 1e-9) p.since = t.createdAt;
       p.cost += t.quantity * t.price; p.q += t.quantity;
     } else {
+      const had = p.q > 1e-9;
       const q = Math.min(t.quantity, p.q);
       const avg = p.q ? p.cost / p.q : 0;
       p.q -= q; p.cost -= avg * q;
-      kinds.set(t.id, p.q <= 1e-9 ? "Vente totale" : "Allègement");
+      // Vente d'un titre absent du portefeuille suivi : simple mouvement publié, sans effet sur les positions.
+      kinds.set(t.id, !had ? "Vente" : p.q <= 1e-9 ? "Vente totale" : "Allègement");
     }
     p.last = t.price;
     book.set(t.symbol, p);
