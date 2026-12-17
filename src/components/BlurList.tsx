@@ -8,6 +8,8 @@ const DECOYS: [string, string, string, string][] = [
   ["Mid-cap de croissance", "Marges en hausse", "+27 %", "en cours"],
   ["Pure player", "CA +25 % par an", "+9 %", "en cours"],
   ["Conviction 2027", "Objectif à 18 mois", "+35 %", "en cours"],
+  ["Champion caché", "FCF en forte hausse", "+14 %", "en cours"],
+  ["Leader de niche", "Dilution faible", "+22 %", "en cours"],
 ];
 const COLORS = ["#CEFD85", "#cfe3ff", "#ffe0c2", "#e6d9ff", "#d4f5ec"];
 

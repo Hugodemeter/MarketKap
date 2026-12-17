@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { eq, inArray } from "drizzle-orm";
 import { isPremium, requireMember } from "@/lib/billing";
-import { topPickOfWeek } from "@/lib/toppick";
+import { allPicks } from "@/lib/picks";
+import { market } from "@/lib/market";
 import { BlurList } from "@/components/BlurList";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
@@ -42,7 +43,7 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <div className="dc-three eq two">
+      <div className="dc-three eq">
         <section className="panel dc-hold">
           <Holdings currency={base} limit={5}
             add={pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}
@@ -50,28 +51,51 @@ export default async function Dashboard() {
             total={{ dayEur: s.day, dayPct, totEur: gain + s.realized, totPct: cost ? (gain + s.realized) / cost : null, realized: s.realized }} />
         </section>
         <div className="panel">
-          <div className="phd"><h2>Top Pick de la semaine</h2>{premium && <Link href="/explorer">Découvrir</Link>}</div>
+          <div className="phd"><h2>Stock pick du jour</h2>{premium && <Link href="/stock-picks">Stock Picks</Link>}</div>
           {premium
-            ? <Suspense fallback={<p className="mute">Sélection en cours…</p>}><DashPick /></Suspense>
-            : <BlurList title="Notre Top Pick de la semaine" />}
+            ? <Suspense fallback={<p className="mute">Chargement…</p>}><DayPick /></Suspense>
+            : <BlurList title="Le stock pick du jour" />}
+        </div>
+        <div className="panel">
+          <div className="phd"><h2>Top picks de la semaine</h2>{premium && <Link href="/stock-picks">Tout voir</Link>}</div>
+          {premium
+            ? <Suspense fallback={<p className="mute">Chargement…</p>}><WeekPicks /></Suspense>
+            : <BlurList title="Nos 7 top picks de la semaine" rows={7} />}
         </div>
       </div>
     </div>
   );
 }
 
-async function DashPick() {
-  const t = await topPickOfWeek();
-  if (!t) return <p className="mute">Le Top Pick de la semaine sera publié ici.</p>;
-  const perf = t.entryPrice ? t.price / t.entryPrice - 1 : null;
+/** Le pick le plus récent (publié chaque matin à 9 h). */
+async function DayPick() {
+  const [t] = (await allPicks()).filter((r) => r.fresh);
+  if (!t) return <p className="mute">Le prochain stock pick sera publié demain à 9 h.</p>;
   return (
-    <Link className="toppick" href={`/actions/${encodeURIComponent(t.symbol)}`}>
-      <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={t.logo} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
+    <Link className="toppick" href={`/stock-picks/${t.id}`}>
+      <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={market.logo(t.symbol)} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
       <p>{t.title}</p>
       <span className="tpk-f">
-        <span><b>{money(t.price, t.currency)}</b>{perf != null && <em className={tone(perf)}> {pct(perf)} depuis le call</em>}</span>
+        <span><b>{money(t.now, t.currency)}</b> <em className={tone(t.perf)}>{pct(t.perf)} depuis le pick</em></span>
         {t.targetPrice && <small>Objectif {money(t.targetPrice, t.currency)}</small>}
       </span>
     </Link>
+  );
+}
+
+/** Les 7 derniers stock picks (un par jour sur la semaine). */
+async function WeekPicks() {
+  const week = (await allPicks()).filter((r) => r.fresh).slice(0, 7);
+  if (!week.length) return <p className="mute">Les stock picks de la semaine apparaîtront ici.</p>;
+  return (
+    <div className="list">
+      {week.map((c) => (
+        <Link className="li" key={c.id} href={`/stock-picks/${c.id}`}>
+          <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })}</small></span></span>
+          <span />
+          <span className="r"><b className={tone(c.perf)}>{pct(c.perf)}</b><small>{money(c.now, c.currency)}</small></span>
+        </Link>
+      ))}
+    </div>
   );
 }
