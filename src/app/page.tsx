@@ -81,7 +81,7 @@ export default async function Home() {
       <section className="lh-w lh-hero">
         <div>
           <h1>Repère. <em>Analyse.</em> Investis.</h1>
-          <p className="lh-sub">Les actions à fort potentiel de croissance, analysées pour toi. Suis ton portefeuille en temps réel, comprends chaque entreprise et prends de meilleures décisions.</p>
+          <p className="lh-sub">Les actions à fort potentiel de croissance, trouvées et analysées pour toi. Suis ton portefeuille en temps réel, comprends chaque entreprise et prends de meilleures décisions.</p>
           <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Commencer</Link></div>
           <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
         </div>
