@@ -1107,3 +1107,7 @@ h1,h2,h3{letter-spacing:-.01em}
 .mp-seg button{border:0;background:none;font:inherit;font-size:12.5px;padding:4px 12px;border-radius:999px;color:var(--mute);cursor:pointer}
 .mp-seg button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px #0000001a}
 button.mp-pl{border:0;font:inherit;font-size:12.5px;cursor:pointer;font-feature-settings:"tnum";color:inherit}button.mp-pl.up{color:var(--up)}button.mp-pl.dn{color:var(--dn)}
+/* P&L : chiffres colorés seuls, sans pastille ; valeur et variation plus serrées */
+.mp-pl,button.mp-pl,.mp-pl.up,.mp-pl.dn{background:none!important;padding:0!important;border-radius:0}
+.bal{row-gap:0}.bal-v{margin-top:6px;line-height:1.05}.bal-ch{margin-top:2px}.bal-ft{margin-top:14px}
+.bal-tg,.mp-pl{min-height:0!important;height:auto!important;line-height:1.35;box-shadow:none!important;border:0!important}
