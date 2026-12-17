@@ -9,6 +9,8 @@ import { PickFeature } from "@/components/PickCard";
 import { BlurList } from "@/components/BlurList";
 import { Logo } from "@/components/Logo";
 import { Kpi } from "@/components/Viz";
+import { MiniPicks } from "@/components/MiniPicks";
+import { Suspense } from "react";
 import type { TopPick } from "@/lib/toppick";
 
 // Rédaction par l'IA : laisser jusqu'à 5 minutes.
@@ -41,7 +43,8 @@ export default async function StockPicksPage() {
       <div className="pagehd">
         <div><h1>Stock Picks</h1><p className="mute">Une action chaque matin à 9 h, passée au filtre de la méthode, et un récap chaque semaine.</p></div>
       </div>
-      <div className="kpi4 three" style={{ marginBottom: 16 }}>
+      <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} advisor={advisor} /></Suspense>
+      <div className="kpi4 three" style={{ marginBottom: 16, marginTop: 16 }}>
         <Kpi hi icon="megaphone" title="Stock picks publiés" value={String(rows.length)} sub="un chaque matin à 9 h" />
         <Kpi icon="chart" title="Performance moyenne" value={pct(avg(old))} unit={first ? `sur ${span}` : undefined} sub={`moyenne de ${old.length} stock pick${old.length > 1 ? "s" : ""}${since ? `, depuis ${since}` : ""}`} />
         <Kpi icon="target" title="Picks de la semaine" value={premium ? pct(avg(week)) : "🔒"} sub={premium ? "performance moyenne" : "réservé Premium"} />
@@ -56,7 +59,7 @@ export default async function StockPicksPage() {
               : <div className="panel empty"><p className="mute">Le prochain stock pick sera publié demain à 9 h.</p></div>}
           </section>
 
-          <section className="panel sp-sec">
+          <section className="panel sp-sec" id="semaine">
             <div className="phd"><h2>Sum up de la semaine</h2><span className="mute sm">les {WEEK_COUNT} derniers picks</span></div>
             {!premium ? <BlurList title={`Nos ${WEEK_COUNT} top picks de la semaine`} rows={7} /> : !week.length ? <p className="mute">Aucun stock pick cette semaine pour le moment.</p> : (
               <>

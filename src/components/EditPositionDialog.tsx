@@ -4,11 +4,11 @@ import { editPosition, type FormState } from "@/lib/actions";
 import { Logo } from "./Logo";
 
 /** Bouton « Modifier » d'une position : popup pré-remplie avec la quantité et le prix d'achat moyen. */
-export function EditPositionDialog({ portfolioId, symbol, name, logo, quantity, avgCost, currency }: { portfolioId: string; symbol: string; name: string; logo?: string; quantity: number; avgCost: number; currency: string }) {
+export function EditPositionDialog({ portfolioId, symbol, name, logo, quantity, avgCost, currency, save }: { portfolioId?: string; symbol: string; name: string; logo?: string; quantity: number; avgCost: number; currency: string; save?: (s: FormState, fd: FormData) => Promise<FormState> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [qty, setQty] = useState(String(quantity));
   const [price, setPrice] = useState(String(+avgCost.toFixed(4)));
-  const [state, action, pending] = useActionState<FormState, FormData>(editPosition.bind(null, portfolioId, symbol), undefined);
+  const [state, action, pending] = useActionState<FormState, FormData>(save ?? editPosition.bind(null, portfolioId ?? "", symbol), undefined);
   const open = () => { setQty(String(quantity)); setPrice(String(+avgCost.toFixed(4))); ref.current?.showModal(); };
   useEffect(() => { if (state?.ok) { const t = setTimeout(() => ref.current?.close(), 700); return () => clearTimeout(t); } }, [state]);
   return (

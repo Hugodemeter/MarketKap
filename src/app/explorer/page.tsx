@@ -10,6 +10,8 @@ import { market } from "@/lib/market";
 import { compact, money, pct, tone } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
 import { Logo } from "@/components/Logo";
+import { MiniPicks } from "@/components/MiniPicks";
+import { isAdvisor } from "@/lib/roles";
 import { Trending } from "@/components/Trending";
 import { indexQuotes, lightQuotes, type LightQuote } from "@/lib/market/catalog";
 import { POPULAR, THEMES } from "@/lib/discover";
@@ -49,7 +51,8 @@ function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
 }
 
 export default async function Explorer({ searchParams }: P) {
-  const premium = isPremium(await requireMember());
+  const me = await requireMember();
+  const premium = isPremium(me);
   const { secteur, tout, theme } = await searchParams;
   const universe = [...new Set([...POPULAR, ...THEMES.flatMap((t) => t.symbols)])];
   const [idx, lq] = await Promise.all([
@@ -78,7 +81,7 @@ export default async function Explorer({ searchParams }: P) {
         </section>
       )}
 
-      <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} /></Suspense>
+      <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} advisor={isAdvisor(me)} /></Suspense>
 
       {lq.length > 0 && (
         <section className="block">
@@ -100,38 +103,6 @@ export default async function Explorer({ searchParams }: P) {
       )}
 
       <Suspense fallback={<section className="block"><div className="phd" id="univers"><h2>Toutes les entreprises analysées</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><Univers secteur={secteur} tout={tout} /></Suspense>
-    </div>
-  );
-}
-
-/** En haut de Découvrir (ordinateur et téléphone) : les 3 picks en 3 petites cartes côte à côte. Rien n'est envoyé aux comptes gratuits. */
-async function MiniPicks({ premium }: { premium: boolean }) {
-  const [year, picks, exists] = premium
-    ? await Promise.all([yearPick(), allPicks().then((r) => r.filter((x) => x.fresh)), Promise.resolve(true)])
-    : [null, [] as Awaited<ReturnType<typeof allPicks>>, await hasYearPick()];
-  const day = picks[0];
-  // Comptes gratuits : on montre qu'il y a un pick et un objectif derrière, flouté. Le contenu flouté est factice : aucune donnée réelle n'est envoyée.
-  const lock = (k: string) => (
-    <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b className="mini-blur" aria-hidden>XXXX</b><small>Débloquer</small><span className="mini-obj">Objectif : <span className="mini-blur" aria-hidden>+00 %</span></span></Link>
-  );
-  const perf = (v: number) => <small className={tone(v)}>{pct(v)}</small>;
-  const goal = (entry?: number | null, target?: number | null) => (entry && target ? target / entry - 1 : null);
-  const obj = (v: number | null, label = "Objectif") => v != null && <span className="mini-obj">{label} : <b className={tone(v)}>{pct(v)}</b></span>;
-  const weekGoals = picks.map((c) => goal(c.entryPrice, c.targetPrice)).filter((v): v is number => v != null);
-  const weekGoal = weekGoals.length ? weekGoals.reduce((a, b) => a + b, 0) / weekGoals.length : null;
-  const DAY = "Stock Pick du jour", WEEK = "Stock Pick de la semaine";
-  return (
-    <div className="mini3">
-      {!premium ? (exists ? lock(`Top pick ${PICK_YEAR}`) : <div className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><i className="mini-dot" /><b>Bientôt</b><small>dévoilé</small></div>)
-        : year ? (
-          <Link href={`/actions/${encodeURIComponent(year.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><Logo symbol={year.symbol} name={year.name} src={year.logo} size={28} /><b>{year.symbol.split(".")[0]}</b>{year.entryPrice ? perf(year.price / year.entryPrice - 1) : <small>Conviction</small>}{obj(goal(year.entryPrice, year.targetPrice))}</Link>
-        ) : <div className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><i className="mini-dot" /><b>Bientôt</b><small>dévoilé</small></div>}
-      {!premium ? lock(DAY) : day ? (
-        <Link href={`/actions/${encodeURIComponent(day.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">{DAY}</span><Logo symbol={day.symbol} name={day.name} src={market.logo(day.symbol)} size={28} /><b>{day.symbol.split(".")[0]}</b>{perf(day.perf)}{obj(goal(day.entryPrice, day.targetPrice))}</Link>
-      ) : <div className="mini"><span className="mini-k">{DAY}</span><i className="mini-dot" /><b>À 9 h</b><small>chaque jour</small></div>}
-      {!premium ? lock(WEEK) : (
-        <Link href="/stock-picks" className="mini"><span className="mini-k">{WEEK}</span><span className="mini-stack">{picks.slice(0, 3).map((c) => <Logo key={c.id} symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={22} />)}{!picks.length && <i className="mini-dot" />}</span><b>{picks.length} picks</b><small>Tout voir</small>{obj(weekGoal, "Objectif moyen")}</Link>
-      )}
     </div>
   );
 }

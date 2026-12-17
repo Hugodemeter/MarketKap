@@ -42,13 +42,13 @@ export default async function NotrePortefeuille() {
     const { positions, moves, perf } = await livePortfolio();
     const last = moves[0];
     const rows = [...positions].sort((a, b) => b.perf - a.perf).map((p) => p.perf);
-    const winners = rows.filter((v) => v > 0).length;
+    const avg = rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length : null;
     return (
       <div className="wrap lv">
         {head}
         <div className="kpi4 three" style={{ marginBottom: 16 }}>
           <Kpi hi icon="chart" title="Performance latente" value={perf == null ? "—" : pct(perf)} sub="des lignes en portefeuille, depuis l'achat" />
-          <Kpi icon="wallet" title="Lignes gagnantes" value={rows.length ? `${winners} / ${rows.length}` : "—"} sub="lignes en hausse depuis l'achat" />
+          <Kpi icon="wallet" title="P&L moyen" value={avg == null ? "—" : pct(avg)} sub={`moyenne de nos ${rows.length} ligne${rows.length > 1 ? "s" : ""}, depuis l'achat`} />
           <Kpi icon="spark" title="Dernier mouvement" value={last ? ago(last.createdAt) : "—"} sub={last ? `${last.side === "buy" ? "Achat" : "Vente"} · action réservée Premium` : "aucun pour l'instant"} />
         </div>
         <div className="lv-grid">
@@ -86,7 +86,7 @@ export default async function NotrePortefeuille() {
 
       {advisor && (
         <section className="panel" style={{ marginBottom: 16 }}>
-          <div className="phd"><h2>Publier un mouvement</h2><span className="mute sm">Visible seulement par toi</span></div>
+          <div className="phd"><h2>Publier un mouvement</h2><Link href="/admin/notre-portefeuille" className="mute sm">Gérer comme un portefeuille →</Link></div>
           <LiveTradeForm />
         </section>
       )}

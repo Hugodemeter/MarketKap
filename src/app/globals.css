@@ -1270,3 +1270,10 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 }
 /* Titres sur 2 lignes max sur mobile, même hauteur pour les 3 cartes. */
 @media (max-width:760px){.mini3 .mini-k{min-height:2.4em}}
+/* Cartes picks cliquables en entier, avec un lien interne possible (« Fixer l'objectif »). */
+.mini3 .mini-wrap{position:relative}
+.mini3 .mini-cover{position:absolute;inset:0;border-radius:inherit;z-index:0}
+.mini3 .mini-wrap>*:not(.mini-cover){position:relative;z-index:1;pointer-events:none}
+.mini3 .mini-wrap>a.mini-fix{pointer-events:auto;color:var(--ink,#111);text-decoration:underline;text-underline-offset:2px}
+.mini3 .mini-lock .mini-obj b{color:#fff}
+.mini3 .mini-lock .mini-obj b.up{color:#7ee2a8}.mini3 .mini-lock .mini-obj b.dn{color:#ff9b9b}

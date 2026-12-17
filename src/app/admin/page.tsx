@@ -40,7 +40,7 @@ export default async function Admin({ searchParams }: P) {
 
   return (
     <div className="wrap adm">
-      <div className="pagehd"><div><h1>Admin</h1><p className="mute">Inscrits, abonnements et accès Premium. Visible par toi seul.</p></div></div>
+      <div className="pagehd"><div><h1>Admin</h1><p className="mute">Inscrits, abonnements et accès Premium. Visible par toi seul.</p></div><Link href="/admin/notre-portefeuille" className="acc">Gérer Notre portefeuille</Link></div>
       <div className="kpi4" style={{ marginBottom: 16 }}>
         <Kpi hi icon="chart" title="Inscrits" value={String(users.length)} sub={`+${week} ces 7 derniers jours`} />
         <Kpi icon="coins" title="Premium payants" value={String(counts.paye)} sub={`${(counts.paye * 29.7).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € par mois environ`} />

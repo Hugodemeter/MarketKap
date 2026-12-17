@@ -1,7 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { baseUrl, findOffer } from "@/lib/billing";
@@ -449,6 +449,7 @@ export async function addLiveTrade(_: FormState, fd: FormData): Promise<FormStat
   const base = await baseUrl();
   after(async () => { const { notifyLiveTrade } = await import("./notify"); await notifyLiveTrade(trade, base).catch(() => {}); });
   revalidatePath("/notre-portefeuille");
+  revalidatePath("/admin/notre-portefeuille");
   revalidatePath("/tableau-de-bord");
   return { ok: true };
 }
@@ -458,8 +459,37 @@ export async function deleteLiveTrade(id: string) {
   await requireAdvisor();
   const db = await getDb();
   await db.delete(schema.liveTrades).where(eq(schema.liveTrades.id, id));
+  revalidatePath("/admin/notre-portefeuille");
   revalidatePath("/notre-portefeuille");
   revalidatePath("/tableau-de-bord");
+}
+
+/**
+ * Admin, gestion comme un portefeuille client : corrige une ligne de notre portefeuille (quantité, PRU).
+ * Les mouvements de ce titre sont remplacés par un achat unique daté du premier achat, sans alerte aux clients.
+ */
+export async function editLivePosition(symbol: string, _: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireAdvisor();
+  const quantity = Number(fd.get("quantity")), price = Number(fd.get("price"));
+  if (!(quantity >= 0) || !(price > 0)) return { error: "Quantité ou prix invalide." };
+  const db = await getDb();
+  const rows = await db.select().from(schema.liveTrades).where(eq(schema.liveTrades.symbol, symbol)).orderBy(asc(schema.liveTrades.createdAt));
+  if (!rows.length) return { error: "Ligne introuvable." };
+  const first = rows[0];
+  await db.delete(schema.liveTrades).where(eq(schema.liveTrades.symbol, symbol));
+  if (quantity > 0) await db.insert(schema.liveTrades).values({
+    authorId: user.id, symbol, name: first.name, side: "buy", quantity, price, currency: first.currency, note: first.note, createdAt: first.createdAt,
+  });
+  revalidatePath("/notre-portefeuille"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
+  return { ok: true };
+}
+
+/** Admin : retire une ligne de notre portefeuille et tous ses mouvements (correction, sans alerte aux clients). */
+export async function deleteLivePosition(symbol: string) {
+  await requireAdvisor();
+  const db = await getDb();
+  await db.delete(schema.liveTrades).where(eq(schema.liveTrades.symbol, symbol));
+  revalidatePath("/notre-portefeuille"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
 }
 
 /** Le client choisit de recevoir (ou non) un e-mail à chaque mouvement de notre portefeuille. */
