@@ -44,7 +44,7 @@ export function Dcf({ symbol, price, currency, fcf0, histGrowth }: { symbol: str
       <div className="panel">
         <h2>Valeur intrinsèque estimée</h2>
         <div className="big">{money(res.value, currency)}</div>
-        <p className={up >= 0 ? "up" : "dn"} style={{ margin: "8px 0 0", fontWeight: 600 }}>
+        <p className={up >= 0 ? "up" : "dn"} style={{ margin: "8px 0 0", fontWeight: 500 }}>
           {up >= 0 ? "Potentiel de " : "Surévaluation de "}{pct(Math.abs(up), 0, false)} par rapport au cours
         </p>
         <div className="gauge">

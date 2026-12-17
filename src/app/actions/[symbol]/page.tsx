@@ -302,7 +302,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
             <div className="rw-hd"><h3>Notre stock pick</h3><Link href="?onglet=analyse" scroll={false}>Lire notre analyse</Link></div>
             {calls.slice(0, 1).map((c) => (
               <div key={c.id}>
-                <p style={{ margin: "0 0 6px", fontWeight: 600 }}>{c.title}</p>
+                <p style={{ margin: "0 0 6px", fontWeight: 500 }}>{c.title}</p>
                 <p className="rw-q">{c.thesis}</p>
                 <small className="rw-sm">Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(price / c.entryPrice - 1)}>{pct(price / c.entryPrice - 1)}</b></small>
               </div>
