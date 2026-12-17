@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, lte, or, sql, type 
 import { getDb } from "@/db";
 import { savedScreens, screenHistory, screenerRows, SCREENER_DDL } from "@/db/screener";
 import { market } from "@/lib/market";
-import { stockEntries } from "@/lib/market/catalog";
+import { reportCurrency, stockEntries } from "@/lib/market/catalog";
 import { cagr, currentRatios } from "@/lib/analysis";
 import { line } from "@/lib/market/statements";
 import type { Quote, Statements } from "@/lib/market/types";
@@ -22,6 +22,9 @@ export function ensureScreener(): Promise<void> {
   return (g.__screenerReady ??= (async () => {
     const db = await getDb();
     for (const ddl of SCREENER_DDL) await db.execute(sql.raw(ddl));
+    // Version 2 : conversion des comptes publiés dans une autre devise ; les lignes Yahoo calculées avant sont refaites.
+    const v = await db.execute(sql`insert into app_settings (key, value) values ('screener_version', '2') on conflict (key) do update set value = '2' where app_settings.value <> '2' returning key`);
+    if (v.rows.length) await db.execute(sql`update screener_rows set fin_at = null where source = 'Yahoo'`);
     const entries = stockEntries();
     const [{ n }] = (await db.execute(sql`select count(*)::int as n from screener_rows`)).rows as { n: number }[];
     if (n >= entries.length) return;
@@ -66,11 +69,30 @@ async function fxEur(cur: string): Promise<number | null> {
   return v;
 }
 
+/** Multiplie les montants (pas les nombres d'actions) d'états financiers par un taux de change. */
+function convert(st: Statements | null, rate: number): Statements | null {
+  if (!st || rate === 1) return st;
+  const m = (ls: Statements["income"]) => ls.map((l) => (l.kind === "shares" ? l : { ...l, values: l.values.map((v) => (v == null ? v : v * rate)) }));
+  return { ...st, income: m(st.income), balance: m(st.balance), cashflow: m(st.cashflow) };
+}
+
 /** Comptes complets + cours : recalcule tous les critères d'une action. */
 async function computeFull(symbol: string, currency: string): Promise<Partial<Row>> {
   const S = (p: "annual" | "quarter" | "ttm") => (market.statements ? market.statements(symbol, p).catch(() => null) : Promise.resolve(null));
-  const [annual, q, ttm, quotes] = await Promise.all([S("annual"), S("quarter"), S("ttm"), market.quotes([symbol]).catch(() => [] as Quote[])]);
+  const [annual0, q0, ttm0, quotes, repCur] = await Promise.all([
+    S("annual"), S("quarter"), S("ttm"), market.quotes([symbol]).catch(() => [] as Quote[]),
+    market.id === "catalog" ? reportCurrency(symbol).catch(() => null) : Promise.resolve(null),
+  ]);
   const quote = quotes[0];
+  // Comptes publiés dans une autre devise que la cotation : convertis dans la devise de cotation,
+  // sinon le PER, le P/FCF, la VE/EBITDA… mélangeraient deux devises.
+  let rate = 1;
+  if (repCur && repCur !== currency) {
+    const x = await market.fx(repCur, currency).catch(() => NaN);
+    if (!(Number.isFinite(x) && x > 0)) throw new Error(`taux ${repCur}/${currency} indisponible`);
+    rate = x;
+  }
+  const annual = convert(annual0, rate), q = convert(q0, rate), ttm = convert(ttm0, rate);
   const price = quote && Number.isFinite(quote.price) ? quote.price : null;
   const fx = await fxEur(currency);
   const now = new Date();
@@ -117,7 +139,7 @@ async function computeFull(symbol: string, currency: string): Promise<Partial<Ro
     fcf_eur: fx && ok(fcf) ? fcf * fx : null, cash_eur: fx && ok(cashAll) ? cashAll * fx : null,
     pe: val.pe, peg: val.peg, ev_ebitda: val.ev_ebitda, ps: val.ps, pfcf: val.pfcf,
     base, fin_end: finEnd && /^\d{4}-\d{2}-\d{2}$/.test(finEnd) ? finEnd : null,
-    source: symbol.endsWith(".US") ? "SEC" : "Yahoo", fin_at: now, error: null,
+    source: (symbol.endsWith(".US") ? "SEC" : "Yahoo") + (rate !== 1 ? ` (${repCur} → ${currency})` : ""), fin_at: now, error: null,
   };
 }
 
