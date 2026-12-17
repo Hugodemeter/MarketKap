@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { findOffer } from "@/lib/billing";
+import { asPeriod, findOffer } from "@/lib/billing";
 import { euro } from "@/lib/offers";
 import { AuthForm } from "@/components/AuthForm";
 
@@ -9,7 +9,8 @@ export const metadata = { title: "Créer un compte" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string }> }) {
   const q = await searchParams;
   const o = findOffer(q.offre);
-  if (await getUser()) redirect(o ? `/abonnement/paiement?offre=${o.id}` : "/tableau-de-bord");
-  const plan = o && { id: o.id, name: o.name, period: "mensuel", price: `${euro(o.daily)} / jour, soit ${euro(o.monthly)} par mois` };
+  const period = asPeriod(q.periode);
+  if (await getUser()) redirect(o ? `/abonnement/paiement?offre=${o.id}&periode=${period}` : "/tableau-de-bord");
+  const plan = o && { id: o.id, name: o.name, period, price: period === "annuel" ? `${euro(o.yearly)} par an, soit ${euro(+(o.yearly / 12).toFixed(2))} par mois` : `${euro(o.monthly)} par mois` };
   return <section><AuthForm mode="signup" plan={plan || undefined} /></section>;
 }

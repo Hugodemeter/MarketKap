@@ -21,8 +21,10 @@ export function stripe() {
 }
 
 export const findOffer = (id: unknown) => OFFERS.find((o) => o.id === id);
-/** Offre unique : facturation mensuelle uniquement. */
-export const asPeriod = (_p?: unknown): Period => "mensuel";
+/** Mensuel par défaut, annuel sur demande (?periode=annuel). */
+export const asPeriod = (p?: unknown): Period => (p === "annuel" ? "annuel" : "mensuel");
+/** Montant facturé en euros pour une offre et une période. */
+export const amountOf = (o: Offer, period: Period) => (period === "annuel" ? o.yearly : o.monthly);
 
 /** Abonnement Stripe en cours (hors accès conseiller). */
 export const subscribed = (u: User | null) => !!u?.subStatus && ACTIVE.has(u.subStatus);
@@ -50,7 +52,8 @@ const priceCache = new Map<string, string>();
 
 /** Prix Stripe de la formule, retrouvé par sa clé (mk_<formule>_<période>) ou créé au premier usage. */
 async function priceId(o: Offer, period: Period) {
-  const key = `mk_${o.id}_${period}`;
+  // Le montant fait partie de la clé : un changement de prix crée un nouveau prix Stripe (les prix Stripe sont immuables).
+  const key = `mk_${o.id}_${period}_${Math.round(amountOf(o, period) * 100)}`;
   const hit = priceCache.get(key);
   if (hit) return hit;
   const s = stripe();
@@ -61,7 +64,7 @@ async function priceId(o: Offer, period: Period) {
     const product = products?.data[0] ?? (await s.products.create({ name: `MarketKap ${o.name}`, metadata: { mk_offer: o.id } }));
     const price = await s.prices.create({
       product: product.id, currency: "eur", lookup_key: key,
-      unit_amount: Math.round((period === "annuel" ? o.monthly * 12 : o.monthly) * 100),
+      unit_amount: Math.round(amountOf(o, period) * 100),
       recurring: { interval: period === "annuel" ? "year" : "month" },
     });
     id = price.id;
