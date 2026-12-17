@@ -7,7 +7,7 @@ export function Spark({ values, w = 90, h = 32, color = "var(--acc)" }: { values
   const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - lo) / rg) * (h - 4)).toFixed(1)}`).join(" ");
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
@@ -43,7 +43,7 @@ export function Donut({ parts, label, sub }: { parts: [string, number][]; label:
         acc += len;
         return el;
       })}
-      <text x="90" y={sub ? 86 : 95} textAnchor="middle" fill="var(--ink)" fontSize="20" fontWeight="700">{label}</text>
+      <text x="90" y={sub ? 86 : 95} textAnchor="middle" fill="var(--ink)" fontSize="20" fontWeight="400">{label}</text>
       {sub && <text x="90" y="106" textAnchor="middle" fill="var(--mute)" fontSize="11">{sub}</text>}
     </svg>
   );

@@ -1056,3 +1056,8 @@ body,.lh{background:#fff}
 .pos-grid b small{display:block;font-size:12px;font-weight:500;margin-top:2px}
 @media(max-width:1100px){.pos-grid{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}.pos-grid>div:nth-child(4n+1){border-left:0;padding-left:0}}
 @media(max-width:640px){.pos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pos-grid>div{border-left:0;padding:10px 0 0;border-top:1px solid var(--line)}.pos-grid>div:nth-child(-n+2){border-top:0;padding-top:0}.pos-grid>div:nth-child(odd){padding-right:10px}.pos-grid b{font-size:15px}}
+
+/* Chiffres : une seule typo partout (Inter, chiffres tabulaires), en graisse fine. */
+.big,.kpi .k-v,.ratios b,.card .hd b,.dhero .hv,.strip b,.fg-last,.fg-tr b,.kv dd,.mpc-top b,.ph-v,.ph-ch,.ph-today b,.h-v,.h-v b,.hold-tot,.idx b,.q-p b,.t-p,.h-pl,.bal-v,.lc-v,.lc-pill,.lc-mini b,.pos-grid b,.lh-tile b,.lh-price,.lp-proof b,.lp-score,.kpi4 b,td.r,.tpk-f b,.r>b,.lv-w b,.lv-pf,b.up,b.dn,.oa-perf b,.dleg b{
+  font-family:Inter,system-ui,sans-serif;font-weight:400;font-feature-settings:"tnum";letter-spacing:-.01em}
+.big,.dhero .hv,.ph-v,.bal-v,.lc-v,.lh-price,.lp-score{font-weight:300;letter-spacing:-.02em}

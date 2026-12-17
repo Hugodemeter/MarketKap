@@ -43,12 +43,12 @@ export function MiniPriceChart({ bars, currency }: { bars: Bar[]; currency: stri
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Évolution du cours" onMouseLeave={() => setHov(null)}
         onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const f = ((e.clientX - r.left) / r.width) * W / (W - R); setHov(Math.max(0, Math.min(data.length - 1, Math.round(f * (data.length - 1))))); }}>
-        <defs><linearGradient id="mpcg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={col} stopOpacity=".14" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id="mpcg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#0a0a0a" stopOpacity=".06" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
         {ticks.map((t) => <g key={t}><line x1={0} x2={W - R} y1={y(t)} y2={y(t)} className="grid" /><text x={W - R + 8} y={y(t)} dy=".32em" className="tick">{money(t, currency, t >= 1000 ? 0 : 2)}</text></g>)}
         <path d={`${line}L${x(data.length - 1)},${H - B}L0,${H - B}Z`} fill="url(#mpcg)" />
-        <path d={line} fill="none" stroke={col} strokeWidth="1.6" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#0a0a0a" strokeWidth="1" strokeLinejoin="round" />
         {dates.map((k, j) => <text key={j} x={x(k)} y={H - 6} className="tick" textAnchor={j === 0 ? "start" : j === 4 ? "end" : "middle"}>{fmtD(data[k].time)}</text>)}
-        {cur && <g><line x1={x(i!)} x2={x(i!)} y1={T} y2={H - B} className="zero" /><circle cx={x(i!)} cy={y(cur.close)} r="3.5" fill="#fff" stroke={col} strokeWidth="1.6" /></g>}
+        {cur && <g><line x1={x(i!)} x2={x(i!)} y1={T} y2={H - B} className="zero" /><circle cx={x(i!)} cy={y(cur.close)} r="3.5" fill="#fff" stroke="#0a0a0a" strokeWidth="1" /></g>}
       </svg>
     </div>
   );
