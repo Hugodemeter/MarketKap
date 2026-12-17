@@ -16,6 +16,7 @@ import { getUser } from "./auth";
 import { isAdvisor } from "./roles";
 import { aiFields, factualText, liveAnalysis } from "./picks";
 import { writeAnalysis } from "./ai";
+import { normalizePhone } from "./phone";
 
 export type FormState = { error?: string; ok?: boolean; needPrice?: boolean } | undefined;
 
@@ -25,18 +26,27 @@ const signupSchema = z.object({
   name: z.string().trim().min(1, "Indiquez votre nom").max(80),
   email: z.email("Adresse e-mail invalide").trim().toLowerCase(),
   password: z.string().min(8, "Le mot de passe doit faire au moins 8 caractères").max(200),
-  phone: z.string().trim().max(30).regex(/^[+0-9 ().-]*$/, "Numéro de téléphone invalide").optional().default(""),
 });
+
+/** Téléphone obligatoire : indicatif du pays choisi + numéro, enregistré au format international. */
+function phoneOf(fd: FormData): { phone: string } | { error: string } {
+  const raw = String(fd.get("phone") ?? "").trim();
+  if (!raw) return { error: "Indiquez votre numéro de téléphone." };
+  const phone = normalizePhone(String(fd.get("phoneCountry") ?? "FR"), raw);
+  return phone ? { phone } : { error: "Numéro de téléphone invalide : vérifiez le pays et le numéro." };
+}
 
 export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const p = signupSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
+  const ph = phoneOf(fd);
+  if ("error" in ph) return ph;
   const db = await getDb();
   const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, p.data.email));
   if (exists.length) return { error: "Un compte existe déjà avec cette adresse." };
   const [u] = await db
     .insert(schema.users)
-    .values({ name: p.data.name, email: p.data.email, phone: p.data.phone || null, passwordHash: await bcrypt.hash(p.data.password, 12) })
+    .values({ name: p.data.name, email: p.data.email, phone: ph.phone, passwordHash: await bcrypt.hash(p.data.password, 12) })
     .returning({ id: schema.users.id });
   await db.insert(schema.portfolios).values({ userId: u.id, name: "Mon portefeuille" });
   await createSession(u.id);
@@ -320,19 +330,20 @@ export async function editPosition(portfolioId: string, symbol: string, _: FormS
 const profileSchema = z.object({
   name: z.string().trim().min(1, "Indiquez votre nom").max(80),
   email: z.email("Adresse e-mail invalide").trim().toLowerCase(),
-  phone: z.string().trim().max(30).regex(/^[+0-9 ().-]*$/, "Numéro de téléphone invalide").optional().default(""),
 });
 
 export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const p = profileSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
+  const ph = phoneOf(fd);
+  if ("error" in ph) return ph;
   const db = await getDb();
   if (p.data.email !== user.email) {
     const taken = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, p.data.email));
     if (taken.length) return { error: "Cette adresse est déjà utilisée par un autre compte." };
   }
-  await db.update(schema.users).set({ name: p.data.name, email: p.data.email, phone: p.data.phone || null }).where(eq(schema.users.id, user.id));
+  await db.update(schema.users).set({ name: p.data.name, email: p.data.email, phone: ph.phone }).where(eq(schema.users.id, user.id));
   revalidatePath("/", "layout");
   return { ok: true };
 }

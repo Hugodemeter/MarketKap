@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { PhoneField } from "./PhoneField";
 import { changePassword, updateProfile, type FormState } from "@/lib/actions";
 
 export function ProfileForm({ name, email, phone }: { name: string; email: string; phone?: string | null }) {
@@ -8,7 +9,7 @@ export function ProfileForm({ name, email, phone }: { name: string; email: strin
     <form action={action} className="set-form">
       <label className="field">Nom<input name="name" defaultValue={name} autoComplete="name" required /></label>
       <label className="field">E-mail<input name="email" type="email" defaultValue={email} autoComplete="email" required /></label>
-      <label className="field">Téléphone<input name="phone" type="tel" defaultValue={phone ?? ""} autoComplete="tel" maxLength={30} /></label>
+      <PhoneField initial={phone} id="set-phone" />
       {state?.error && <p className="err" role="alert">{state.error}</p>}
       {state?.ok && <p className="okmsg" role="status">Informations enregistrées.</p>}
       <div><button className="pill-btn dark" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</button></div>

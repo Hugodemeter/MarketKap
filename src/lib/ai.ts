@@ -21,9 +21,11 @@ export type AiAnalysis = z.infer<typeof AiAnalysis>;
 /**
  * Deux voies, sans rien changer au reste :
  * - ANTHROPIC_API_KEY présente : API Anthropic directe ;
- * - sinon, sur Vercel : AI Gateway de Vercel, payé sur le crédit IA du compte Vercel, sans clé (jeton OIDC du déploiement).
+ * - sinon AI_GATEWAY_ENABLED=1 (ou une clé AI_GATEWAY_API_KEY) : AI Gateway de Vercel, sans clé Anthropic (jeton OIDC).
+ *   Le crédit offert par Vercel n'ouvre pas les modèles Claude : il faut du crédit acheté. Hugo a choisi de rester gratuit
+ *   (2026-12-17) : désactivé par défaut, la conviction est alors calculée à partir des chiffres.
  */
-export const aiEnabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL);
+export const aiEnabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.AI_GATEWAY_ENABLED === "1");
 const viaGateway = () => !process.env.ANTHROPIC_API_KEY;
 /** Rédaction : Sonnet 5.5 (2 $ / 10 $ par million de jetons). Recherche : Haiku 5.5, 20 fois moins cher, qui lit les pages web. */
 const MODELS = { write: ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"], research: ["claude-haiku-5-5", "anthropic/claude-haiku-5.5"] } as const;
