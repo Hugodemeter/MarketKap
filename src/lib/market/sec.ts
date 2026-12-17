@@ -275,7 +275,8 @@ function secStatements(f: Facts, years: number[], qlabels: string[], ends: strin
   // Résultat net part du groupe : sans « NetIncomeLoss », résultat consolidé (ProfitLoss) moins la part des minoritaires.
   for (const M of [A, Q]) {
     const ni = M.get("netIncome")!, pl = M.get("profitLoss")!, mi = M.get("minority")!;
-    M.set("netIncome", ni.map((v, i) => v ?? (pl[i] == null ? null : pl[i]! + (mi[i] ?? 0))));
+    // Certains déposants (émetteurs étrangers) publient « NetIncomeLoss » égal au résultat consolidé : on retire aussi les minoritaires.
+    M.set("netIncome", ni.map((v, i) => (v != null && !(mi[i] && pl[i] != null && Math.abs(v - pl[i]!) < 1) ? v : pl[i] == null ? v : pl[i]! + (mi[i] ?? 0))));
   }
   return {
     annual: { ...buildStatements(years.map(String), (k) => A.get(k), {}, ends), currency: "USD" },
