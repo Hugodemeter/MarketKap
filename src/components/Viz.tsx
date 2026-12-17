@@ -49,11 +49,11 @@ export function Donut({ parts, label, sub }: { parts: [string, number][]; label:
   );
 }
 
-export function Kpi({ icon, title, value, sub, hi, viz }: { icon: string; title: string; value: string; sub?: React.ReactNode; hi?: boolean; viz?: React.ReactNode }) {
+export function Kpi({ icon, title, value, unit, sub, hi, viz }: { icon: string; title: string; value: string; unit?: string; sub?: React.ReactNode; hi?: boolean; viz?: React.ReactNode }) {
   return (
     <div className={`kpi${hi ? " hi" : ""}`}>
       <div className="k-hd"><span className="k-ic"><Icon name={icon} /></span>{title}</div>
-      <div><div className="k-v">{value}</div>{sub && <div className="k-s">{sub}</div>}</div>
+      <div><div className="k-v">{value}{unit && <small className="k-u">{unit}</small>}</div>{sub && <div className="k-s">{sub}</div>}</div>
       {viz && <div className="k-viz">{viz}</div>}
     </div>
   );

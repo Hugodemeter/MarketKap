@@ -29,6 +29,11 @@ export default async function StockPicksPage() {
   const week = fresh;
   const old = rows.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
   const avg = (a: PickRow[]) => (a.length ? a.reduce((s, r) => s + r.perf, 0) / a.length : null);
+  // Durée couverte par la moyenne : du plus ancien pick clôturé à aujourd'hui.
+  const first = old.length ? old.reduce((m, r) => (r.createdAt < m ? r.createdAt : m), old[0].createdAt) : null;
+  const months = first ? Math.max(1, Math.round((Date.now() - first.getTime()) / (30.44 * 86400_000))) : 0;
+  const span = months >= 24 && months % 12 === 0 ? `${months / 12} ans` : `${months} mois`;
+  const since = first?.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "Asia/Dubai" });
   const best = week.length ? week.reduce((m, r) => (r.perf > m.perf ? r : m)) : null;
 
   return (
@@ -38,7 +43,7 @@ export default async function StockPicksPage() {
       </div>
       <div className="kpi4 three" style={{ marginBottom: 16 }}>
         <Kpi hi icon="megaphone" title="Stock picks publiés" value={String(rows.length)} sub="un chaque matin à 9 h" />
-        <Kpi icon="chart" title="Performance moyenne" value={pct(avg(old))} sub={`de ${old.length} stock pick${old.length > 1 ? "s" : ""}`} />
+        <Kpi icon="chart" title="Performance moyenne" value={pct(avg(old))} unit={first ? `sur ${span}` : undefined} sub={`moyenne de ${old.length} stock pick${old.length > 1 ? "s" : ""}${since ? `, depuis ${since}` : ""}`} />
         <Kpi icon="target" title="Picks de la semaine" value={premium ? pct(avg(week)) : "🔒"} sub={premium ? "performance moyenne" : "réservé Premium"} />
       </div>
 

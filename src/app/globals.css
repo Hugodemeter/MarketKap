@@ -1259,3 +1259,14 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .lv-pos-free li{grid-template-columns:minmax(0,1fr) auto}
 .lv-blur{filter:blur(5px);user-select:none}
 .lv-ghost-logo{width:36px;height:36px;border-radius:50%;background:#e7e7e7;filter:blur(2px);flex:0 0 auto}
+
+/* KPI : durée en petit à côté du chiffre (« +124 % sur 21 mois »). */
+.kpi .k-v .k-u{font-size:13px;font-weight:400;color:var(--mute);margin-left:8px;letter-spacing:0;white-space:nowrap}
+/* 3 cartes stock picks : version compacte dès que la place manque (tablette, petit ordinateur), toujours côte à côte. */
+@media (max-width:1100px) and (min-width:761px){
+  .mini3 .mini{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:14px}
+  .mini3 .mini b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mini3 .mini-k,.mini3 .mini-obj{white-space:normal;line-height:1.25}
+}
+/* Titres sur 2 lignes max sur mobile, même hauteur pour les 3 cartes. */
+@media (max-width:760px){.mini3 .mini-k{min-height:2.4em}}
