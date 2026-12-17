@@ -4,6 +4,7 @@ import { isAdvisor } from "@/lib/roles";
 import { canChat, chatMessages, isRoom, roomPreviews, type Room } from "@/lib/chat";
 import { ChatRoom } from "@/components/ChatRoom";
 import { PremiumLock } from "@/components/PremiumLock";
+import { LocalTime } from "@/components/LocalTime";
 
 export const metadata = { title: "VIP" };
 export const dynamic = "force-dynamic";
@@ -11,12 +12,6 @@ export const dynamic = "force-dynamic";
 const ROOMS: Record<Room, { name: string; who: string; note: string; ini: string }> = {
   commun: { name: "Chat commun", who: "Membres Premium", note: "Échangez avec tous les membres.", ini: "C" },
   scale: { name: "Chat Scale", who: "Membres Scale", note: "Le salon réservé aux membres Scale.", ini: "S" },
-};
-
-const when = (iso: string) => {
-  const d = new Date(iso), t = new Date();
-  if (d.toDateString() === t.toDateString()) return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai" });
-  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Asia/Dubai" });
 };
 
 /**
@@ -42,7 +37,7 @@ export default async function Vip({ searchParams }: { searchParams: Promise<{ sa
               <li key={k}>
                 <Link href={`/vip?salon=${k}`} aria-current={k === room ? "page" : undefined} scroll={false}>
                   <i className="wa-av">{R.ini}</i>
-                  <span className="wa-rt"><b>{R.name}</b>{last && <time>{when(last.at)}</time>}</span>
+                  <span className="wa-rt"><b>{R.name}</b>{last && <LocalTime iso={last.at} />}</span>
                   <span className="wa-rp">{locked ? <>🔒 {k === "scale" ? "Réservé aux membres Scale" : "Réservé aux membres Premium"}</> : last ? <>{last.mine ? "Vous" : last.author} : {last.body}</> : "Aucun message pour l'instant"}</span>
                 </Link>
               </li>
