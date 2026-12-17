@@ -1111,3 +1111,7 @@ button.mp-pl{border:0;font:inherit;font-size:12.5px;cursor:pointer;font-feature-
 .mp-pl,button.mp-pl,.mp-pl.up,.mp-pl.dn{background:none!important;padding:0!important;border-radius:0}
 .bal{row-gap:0}.bal-v{margin-top:6px;line-height:1.05}.bal-ch{margin-top:2px}.bal-ft{margin-top:14px}
 .bal-tg,.mp-pl{min-height:0!important;height:auto!important;line-height:1.35;box-shadow:none!important;border:0!important}
+/* Carte valeur : la carte s'étire à la hauteur de "Mes positions" ; l'espace libre va au-dessus du graphique, pas entre la valeur et le P&L */
+.bal{display:flex!important;flex-direction:column;gap:0}
+.bal-hd{margin-bottom:0}.bal-v{margin-top:8px}.bal-ch{margin-top:4px}
+.bal-ft{margin-top:auto!important;padding-top:16px}
