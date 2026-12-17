@@ -11,6 +11,7 @@ import { money, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
+import { Positions } from "@/components/Positions";
 import { desc } from "drizzle-orm";
 import { unseenLive } from "@/lib/live";
 
@@ -33,27 +34,9 @@ export default async function Dashboard() {
     <div className="wrap">
       <div className="dc-top">
         <BalanceCard points={s.holdings} total={total} currency={base} dayPct={dayPct} dayEur={s.day} />
-        <section className="mp-card" aria-label="Mes positions">
-          <div className="mp-hd"><h2>Mes positions</h2><span className="mp-act">{pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}<Link href="/portefeuilles">Tout voir →</Link></span></div>
-          {rows.length ? (
-            <table className="mp-t">
-              <thead><tr><th>Action</th><th>Cours</th><th className="mp-w">Poids</th><th>P&amp;L</th></tr></thead>
-              <tbody>
-                {rows.slice(0, 5).map((r) => {
-                  const w = total ? r.value / total : 0;
-                  return (
-                    <tr key={r.symbol}>
-                      <td><Link href={`/actions/${encodeURIComponent(r.symbol)}`} className="mp-as"><Logo symbol={r.symbol} name={r.name} src={r.logo} size={30} /><span><b>{r.symbol.split(".")[0]}</b><small>{r.name}</small></span></Link></td>
-                      <td>{money(r.price, r.currency)}</td>
-                      <td className="mp-w"><span className="mp-wv">{pct(w, 0, false)}<i><b style={{ width: `${Math.round(w * 100)}%` }} /></i></span></td>
-                      <td><span className={`mp-pl ${tone(r.gainPct)}`}>{pct(r.gainPct, 0)}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : <p className="mute">Vos positions apparaîtront ici dès votre première action ajoutée.</p>}
-        </section>
+        <Positions base={base}
+          actions={pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}
+          rows={rows.slice(0, 6).map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
       </div>
 
       <Link href="/notre-portefeuille" className="lv-bar">
