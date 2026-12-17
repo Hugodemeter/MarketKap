@@ -378,7 +378,7 @@ export async function setPremiumGrant(userId: string, on: boolean) {
   revalidatePath("/admin");
 }
 
-/** Donne ou retire l'accès au salon « Scale » de l'espace VIP. */
+/** Donne ou retire l'accès au salon « Scale » de la Communauté. */
 export async function setScaleMember(userId: string, on: boolean) {
   await requireAdvisor();
   const db = await getDb();
@@ -386,7 +386,7 @@ export async function setScaleMember(userId: string, on: boolean) {
   revalidatePath("/admin");
 }
 
-/* ---------- Espace VIP (chat) ---------- */
+/* ---------- Communauté (chat) ---------- */
 
 /** Publie un message dans un salon, si le membre y a accès. */
 export async function sendChatMessage(room: string, body: string): Promise<{ error?: string; ok?: boolean }> {
