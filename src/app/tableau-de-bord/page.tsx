@@ -35,7 +35,6 @@ export default async function Dashboard() {
       <div className="dc-top">
         <BalanceCard points={s.holdings} total={total} currency={base} dayPct={dayPct} />
         <section className="lime-card" aria-label="Méthode">
-          <span className="lc-tag">MÉTHODE ✦</span>
           <div>
             <span>P&amp;L total</span>
             <div className={`lc-v ${tone(gain + s.realized) === "dn" ? "dn" : ""}`}>{gain + s.realized >= 0 ? "+" : "−"}{money(Math.abs(gain + s.realized), base)}</div>

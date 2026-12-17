@@ -21,13 +21,13 @@ export function MiniBars({ values, hi = false }: { values: number[]; hi?: boolea
       {values.map((v, i) => {
         const hgt = Math.max(6, (Math.abs(v) / max) * 52);
         const last = i === values.length - 1;
-        return <rect key={i} x={i * 12} y={56 - hgt} width="8" height={hgt} rx="4" fill={hi ? (last ? "var(--accink)" : "#16200a55") : last ? "var(--acc)" : "var(--bar)"} />;
+        return <rect key={i} x={i * 12} y={56 - hgt} width="8" height={hgt} rx="4" fill={hi ? (last ? "var(--accink)" : "#ffffff55") : last ? "var(--acc)" : "var(--bar)"} />;
       })}
     </svg>
   );
 }
 
-export const PALETTE = ["var(--acc)", "var(--vio)", "#f6b045", "#5cc8ff", "#ff8a65", "#8fe388", "#e879f9", "#9aa19b"];
+export const PALETTE = ["var(--acc)", "var(--vio)", "#b7b7b7", "#b5b5b5", "#a0a0a0", "#d4d4d4", "#9a9a9a", "#9aa19b"];
 
 /** Anneau de répartition. */
 export function Donut({ parts, label, sub }: { parts: [string, number][]; label: string; sub?: string }) {

@@ -27,12 +27,12 @@ const FAQ: [string, string][] = [
 
 function ArtAdd() {
   return (
-    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270M150 20V160" strokeDasharray="3 6" opacity=".6" /><g transform="rotate(-6 150 93)"><rect x="100" y="38" width="100" height="110" rx="12" /><path d="M118 70h50M118 88h62M118 106h40" /></g><circle cx="198" cy="128" r="16" fill="#CEFD85" stroke="#161616" /><path d="M191 128h14M198 121v14" stroke="#161616" /></g></svg>
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270M150 20V160" strokeDasharray="3 6" opacity=".6" /><g transform="rotate(-6 150 93)"><rect x="100" y="38" width="100" height="110" rx="12" /><path d="M118 70h50M118 88h62M118 106h40" /></g><circle cx="198" cy="128" r="16" fill="#ececec" stroke="#161616" /><path d="M191 128h14M198 121v14" stroke="#161616" /></g></svg>
   );
 }
 function ArtFunnel() {
   return (
-    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><circle cx="150" cy="90" r="70" strokeDasharray="2 6" /><circle cx="150" cy="90" r="48" /><circle cx="150" cy="90" r="26" /><circle cx="150" cy="90" r="8" fill="#CEFD85" stroke="none" /><text x="150" y="30" fill="#fff" stroke="none" fontSize="10" textAnchor="middle">MARCHÉ</text><text x="150" y="52" fill="#fff" stroke="none" fontSize="9" textAnchor="middle">NICHE</text></g></svg>
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><circle cx="150" cy="90" r="70" strokeDasharray="2 6" /><circle cx="150" cy="90" r="48" /><circle cx="150" cy="90" r="26" /><circle cx="150" cy="90" r="8" fill="#ececec" stroke="none" /><text x="150" y="30" fill="#fff" stroke="none" fontSize="10" textAnchor="middle">MARCHÉ</text><text x="150" y="52" fill="#fff" stroke="none" fontSize="9" textAnchor="middle">NICHE</text></g></svg>
   );
 }
 function ArtTarget() {
@@ -88,9 +88,9 @@ export default async function Home() {
         <div className="lh-shot" aria-hidden="true">
           <div className="row">
             <div className="sc"><small>Mon portefeuille</small><b>27 296 €</b><span className="up">▲ +1,2 % aujourd&apos;hui</span>
-              <svg viewBox="0 0 200 70" preserveAspectRatio="none"><defs><linearGradient id="lhg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#CEFD85" /><stop offset="1" stopColor="#CEFD85" stopOpacity="0" /></linearGradient></defs><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10 L200 70 L0 70Z" fill="url(#lhg)" /><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10" fill="none" stroke="#161616" strokeWidth="2" /></svg>
+              <svg viewBox="0 0 200 70" preserveAspectRatio="none"><defs><linearGradient id="lhg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ececec" /><stop offset="1" stopColor="#ececec" stopOpacity="0" /></linearGradient></defs><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10 L200 70 L0 70Z" fill="url(#lhg)" /><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10" fill="none" stroke="#161616" strokeWidth="2" /></svg>
             </div>
-            <div className="sc l"><small>MÉTHODE ✦</small><b>+18,4 %</b><small>depuis l&apos;achat</small><div className="lh-six">6 lignes sur 8-10</div></div>
+            <div className="sc l"><small>Performance</small><b>+18,4 %</b><small>depuis l&apos;achat</small><div className="lh-six">6 lignes sur 8-10</div></div>
           </div>
           <div className="sc lst"><div><span>ASML Holding</span><b className="up">▲ 1,8 %</b></div><div><span>Schneider Electric</span><b className="up">▲ 0,9 %</b></div><div><span>Axon Enterprise</span><b className="dn">▼ 1,2 %</b></div></div>
         </div>

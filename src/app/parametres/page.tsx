@@ -45,7 +45,7 @@ export default async function Settings() {
           <h2>Abonnement</h2>
           <div className="set-plan">
             <div><span className="mute sm">Formule actuelle</span><b>{paid ? `Premium · ${euro(PREMIUM.daily)} / jour` : user.premiumGranted ? "Premium offert" : premium ? "Premium (accès conseiller)" : "Gratuit"}</b></div>
-            {user.subStatus && <span className="lc-pill" style={{ background: "#f1fbe3", color: "#2f5306" }}>{subLabel}</span>}
+            {user.subStatus && <span className="lc-pill" style={{ background: "#f7f7f7", color: "#464646" }}>{subLabel}</span>}
           </div>
           {user.currentPeriodEnd && paid && <p className="mute sm">Prochain renouvellement le {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}
           <div className="sub-act">

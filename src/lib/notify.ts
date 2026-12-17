@@ -80,12 +80,12 @@ async function sendEmails(users: { email: string; name: string }[], t: LiveTrade
   const verb = t.side === "buy" ? "Achat" : "Vente";
   const html = (name: string) => `<!doctype html><html><body style="margin:0;background:#f6f6f4;font-family:Inter,Arial,sans-serif;color:#161616">
 <div style="max-width:520px;margin:0 auto;padding:28px 20px">
-<p style="margin:0 0 18px;font-weight:800;font-size:18px">Market<span style="background:#CEFD85;padding:0 4px;border-radius:4px">Kap</span></p>
+<p style="margin:0 0 18px;font-weight:800;font-size:18px">Market<span style="background:#ececec;padding:0 4px;border-radius:4px">Kap</span></p>
 <div style="background:#fff;border:1px solid #e8e8e4;border-radius:16px;padding:22px">
 <p style="margin:0 0 6px;font-size:13px;color:#6b6b66">Notre portefeuille · en direct</p>
-<p style="margin:0 0 14px;font-size:20px;font-weight:700"><span style="display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;vertical-align:middle;margin-right:8px;${t.side === "buy" ? "background:#CEFD85;color:#161616" : "background:#161616;color:#fff"}">${verb}</span>${esc(t.name)}</p>
+<p style="margin:0 0 14px;font-size:20px;font-weight:700"><span style="display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;vertical-align:middle;margin-right:8px;${t.side === "buy" ? "background:#ececec;color:#161616" : "background:#161616;color:#fff"}">${verb}</span>${esc(t.name)}</p>
 <p style="margin:0 0 14px;font-size:15px">Bonjour ${esc(name.split(" ")[0] || "")}, nous venons de passer un ${verb.toLowerCase()} sur ${esc(t.name)} à ${esc(fmt(t.price, t.currency))}.</p>
-${t.note ? `<p style="margin:0 0 14px;font-size:15px;line-height:1.5;border-left:3px solid #CEFD85;padding-left:12px">${esc(t.note)}</p>` : ""}
+${t.note ? `<p style="margin:0 0 14px;font-size:15px;line-height:1.5;border-left:3px solid #ececec;padding-left:12px">${esc(t.note)}</p>` : ""}
 <a href="${url}" style="display:inline-block;background:#161616;color:#fff;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px">Voir notre portefeuille</a>
 </div>
 <p style="font-size:12px;color:#8a8a84;line-height:1.5;margin:16px 4px 0">Information sur notre propre portefeuille, pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital.<br>Vous recevez cet e-mail en tant que membre Premium. <a href="${url.replace("/notre-portefeuille", "/parametres")}" style="color:#8a8a84">Gérer mes alertes</a></p>

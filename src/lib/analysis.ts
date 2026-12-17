@@ -115,7 +115,8 @@ export function dcf(i: { fcf0: number; g1: number; g2: number; r: number; exit: 
 export type ChartUnit = "money" | "perShare" | "pct" | "count" | "x";
 export type FinChart = { key: string; title: string; unit: ChartUnit; stacked?: boolean; series: { name: string; color: string; values: (number | null)[] }[] };
 
-const C = { green: "#5f9413", indigo: "#5b6cff", rose: "#e0607e", teal: "#21a294", amber: "#e3972e", red: "#e5484d", sky: "#3b9fe0", violet: "#8b5cf6", slate: "#7c8798", gold: "#d4b106" };
+// Palette neutre (noir, gris) : seul le rouge reste pour les pertes.
+const C = { green: "#171717", indigo: "#525252", rose: "#8a8a8a", teal: "#3f3f3f", amber: "#a3a3a3", red: "#e5484d", sky: "#666666", violet: "#7a7a7a", slate: "#b5b5b5", gold: "#cfcfcf" };
 
 /**
  * Indicateurs affichés en grille. `prices` donne le cours à la clôture de chaque période (valorisation).
@@ -144,7 +145,7 @@ export function finCharts(f: AnnualFinancials[], prices: (number | null)[], quar
     { key: "dps", title: "Dividende par action", unit: "perShare", series: [{ name: "Dividende", color: C.teal, values: v((x) => div(x.dividendsPaid, x.sharesOut)) }] },
     { key: "roc", title: "Retour aux actionnaires", unit: "money", stacked: true, series: [
       { name: "Dividendes", color: C.teal, values: v((x) => x.dividendsPaid) },
-      { name: "Rachats d'actions", color: "#8fd3c9", values: v((x) => x.buybacks) },
+      { name: "Rachats d'actions", color: "#bdbdbd", values: v((x) => x.buybacks) },
     ] },
     { key: "shares", title: "Actions en circulation", unit: "count", series: [{ name: "Actions", color: C.slate, values: v((x) => x.sharesOut || null) }] },
     { key: "returns", title: "Rentabilité", unit: "pct", series: [

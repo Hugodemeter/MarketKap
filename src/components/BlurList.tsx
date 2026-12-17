@@ -11,7 +11,7 @@ const DECOYS: [string, string, string, string][] = [
   ["Champion caché", "FCF en forte hausse", "+14 %", "en cours"],
   ["Leader de niche", "Dilution faible", "+22 %", "en cours"],
 ];
-const COLORS = ["#CEFD85", "#cfe3ff", "#ffe0c2", "#e6d9ff", "#d4f5ec"];
+const COLORS = ["#ececec", "#e1e1e1", "#e4e4e4", "#dfdfdf", "#ededed"];
 
 /** Liste d'actions floutée avec l'offre Premium par-dessus. */
 export function BlurList({ title, rows = 5 }: { title: string; rows?: number }) {

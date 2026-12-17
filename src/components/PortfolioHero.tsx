@@ -66,7 +66,7 @@ export function PortfolioHero({ points, total, currency, day, dayPct, actions }:
           onMouseLeave={() => setHov(null)} onTouchEnd={() => setHov(null)}
           onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
           <path d={smooth(xy)} fill="none" stroke={col} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-          {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d5d9df" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
+          {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
         </svg>
       ) : <div className="ph-empty">La courbe apparaîtra dès votre première action ajoutée.</div>}
       {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: col }} />}
@@ -124,7 +124,7 @@ export function BalanceCard({ points, total, currency, dayPct, actions }: {
               <defs><linearGradient id="balg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={col} stopOpacity=".14" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
               <path d={`${path}L${W},${H}L0,${H}Z`} fill="url(#balg)" />
               <path d={path} fill="none" stroke={col} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-              {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d5d9df" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
+              {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
             </svg>
           ) : <div className="ph-empty" style={{ height: 90 }}>La courbe apparaîtra avec votre première action.</div>}
           {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: col }} />}
