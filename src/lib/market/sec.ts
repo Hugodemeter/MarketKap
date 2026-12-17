@@ -226,6 +226,8 @@ const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?
   shortDebt: { t: ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"], instant: true },
   currentLiabilities: { t: ["LiabilitiesCurrent"], instant: true },
   longDebt: { t: ["LongTermDebtNoncurrent", "LongTermDebt"], instant: true },
+  leaseOp: { t: ["OperatingLeaseLiability"], instant: true },
+  leaseFin: { t: ["FinanceLeaseLiability"], instant: true },
   leaseCur: { t: ["OperatingLeaseLiabilityCurrent"], instant: true },
   leaseLong: { t: ["OperatingLeaseLiabilityNoncurrent"], instant: true },
   finLeaseCur: { t: ["FinanceLeaseLiabilityCurrent"], instant: true },

@@ -105,7 +105,12 @@ function derive(get: Get): Get {
       if (k === "grossProfit") s = combine(get("revenue"), get("costOfRevenue"), (a, b) => a - Math.abs(b));
       else if (k === "ebitda") s = combine(get("operatingIncome"), get("da") ?? get("cfDa"), (a, b) => a + Math.abs(b));
       else if (k === "fcf") s = combine(get("ocf"), get("capex"), (a, b) => a - Math.abs(b));
-      else if (k === "leases") s = sum([get("leaseCur"), get("leaseLong"), get("finLeaseCur"), get("finLeaseLong")]);
+      else if (k === "leases") {
+        // Total publié de chaque type de loyer, sinon somme de ses parts courante et non courante.
+        const op = has(get("leaseOp")) ? get("leaseOp") : sum([get("leaseCur"), get("leaseLong")]);
+        const fi = has(get("leaseFin")) ? get("leaseFin") : sum([get("finLeaseCur"), get("finLeaseLong")]);
+        s = sum([op, fi]);
+      }
       else if (k === "totalDebt") s = sum([g("shortDebt"), g("longDebt"), g("leases")]);
       else if (k === "nonCurrentAssets") s = combine(get("totalAssets"), get("currentAssets"), (a, b) => a - b);
       else if (k === "nonCurrentLiabilities") s = combine(get("totalLiabilities"), get("currentLiabilities"), (a, b) => a - b);

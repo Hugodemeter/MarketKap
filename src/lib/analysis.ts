@@ -274,7 +274,9 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
   const price = quote.price, mcap = quote.marketCap > 0 ? quote.marketCap : null;
   const d = (a: number | null, b: number | null) => (a != null && b != null && b !== 0 && Number.isFinite(a / b) ? a / b : null);
   const pos = (a: number | null, b: number | null) => (b != null && b > 0 ? d(a, b) : null);
-  const rev = T("revenue"), gp = T("grossProfit"), op = T("operatingIncome"), ni = T("netIncome"), ebitda = T("ebitda"), eps = T("epsDiluted") ?? T("epsBasic");
+  const rev = T("revenue"), gp = T("grossProfit"), op = T("operatingIncome"), ni = T("netIncome"), ebitda = T("ebitda");
+  // BPA 12 mois : somme des BPA trimestriels publiés, sinon résultat net / nombre moyen d'actions dilué.
+  const eps = T("epsDiluted") ?? (ni != null && (T("sharesDiluted") ?? T("sharesBasic")) ? ni / (T("sharesDiluted") ?? T("sharesBasic"))! : T("epsBasic"));
   const ocf = T("ocf"), fcf = T("fcf"), divs = T("dividends"), tax = T("incomeTax"), pre = T("pretax"), cogs = T("costOfRevenue");
   const cash = T("cash"), sti = T("shortInvest") ?? 0, rec = T("receivables"), ca = T("currentAssets"), cl = T("currentLiabilities");
   const debt = T("totalDebt"), eq = T("equity"), ta = T("totalAssets"), gw = T("goodwill") ?? 0, intg = T("intangibles") ?? 0;
@@ -285,15 +287,15 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
   const yearAgo = (k: string) => (q && n >= 5 ? line(q, k)[n - 5] ?? null : null);
   const avg = (k: string) => { const a = T(k), b = yearAgo(k); return a != null && b != null ? (a + b) / 2 : a; };
   const ic = (eqv: number | null, debtv: number | null, cashv: number | null, stiv: number | null) => (eqv == null ? null : eqv + (debtv ?? 0) - (cashv ?? 0) - (stiv ?? 0));
-  const icNow = ic(eq, debt, cash, sti), icAgo = ic(yearAgo("equity"), yearAgo("totalDebt"), yearAgo("cash"), yearAgo("shortInvest"));
-  const icAvg = icNow != null && icAgo != null ? (icNow + icAgo) / 2 : icNow;
+  const icNow = ic(eq, debt, cash, sti);
   const taxRate = (() => { const t = pos(tax, pre); return t != null && t >= 0 && t < 0.5 ? t : 0.21; })();
-  const ceNow = ta != null && cl != null ? ta - cl : null, ceAgo = yearAgo("totalAssets") != null && yearAgo("currentLiabilities") != null ? yearAgo("totalAssets")! - yearAgo("currentLiabilities")! : null;
+  const ceNow = ta != null && cl != null ? ta - cl : null;
   const sharesNow = T("sharesOut") ?? T("sharesDiluted"), sharesAgo = yearAgo("sharesOut") ?? yearAgo("sharesDiluted");
   const dps = divs != null && sharesNow ? Math.abs(divs) / sharesNow : null;
   // Croissance sur un an des 12 derniers mois (8 trimestres nécessaires).
   const ttmPrev = (k: string) => { if (!q || n < 8) return null; const v = line(q, k).slice(n - 8, n - 4); return v.some((x) => x == null) ? null : v.reduce((a, b) => a! + b!, 0)!; };
   const g1 = (k: string, now: number | null) => { const p = ttmPrev(k); return now != null && p != null && p > 0 ? now / p - 1 : null; };
+  const epsPrev = (() => { const a = ttmPrev("epsDiluted"); if (a != null) return a; const nip = ttmPrev("netIncome"); const sh = q && n >= 8 ? line(q, "sharesDiluted")[n - 5] : null; return nip != null && sh ? nip / sh : null; })();
   const A = (k: string) => (annual ? line(annual, k) : []);
   const cg = (k: string, y: number) => { const s = A(k).filter((v): v is number => v != null); return cagr(s, y); };
   const pe = pos(price, eps);
@@ -325,13 +327,13 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
       { label: "Marge FCF", value: pos(fcf, rev), kind: "pct" },
       { label: "ROE", value: pos(ni, avg("equity")), kind: "pct" },
       { label: "ROA", value: pos(ni, avg("totalAssets")), kind: "pct" },
-      { label: "ROIC", value: op != null ? pos(op * (1 - taxRate), icAvg) : null, kind: "pct" },
-      { label: "ROCE", value: pos(op, ceNow != null && ceAgo != null ? (ceNow + ceAgo) / 2 : ceNow), kind: "pct" },
+      { label: "ROIC", value: op != null ? pos(op * (1 - taxRate), icNow) : null, kind: "pct" },
+      { label: "ROCE", value: pos(op, ceNow), kind: "pct" },
       { label: "Taux d'imposition effectif", value: pos(tax, pre), kind: "pct" },
     ] },
     { title: "Croissance", items: [
       { label: "Chiffre d'affaires (12 m, sur un an)", value: g1("revenue", rev), kind: "pct" },
-      { label: "BPA dilué (12 m, sur un an)", value: g1("epsDiluted", eps), kind: "pct" },
+      { label: "BPA dilué (12 m, sur un an)", value: eps != null && epsPrev != null && epsPrev > 0 ? eps / epsPrev - 1 : null, kind: "pct" },
       { label: "Chiffre d'affaires, 3 ans par an", value: cg("revenue", 3), kind: "pct" },
       { label: "Chiffre d'affaires, 5 ans par an", value: cg("revenue", 5), kind: "pct" },
       { label: "BPA dilué, 5 ans par an", value: epsG5, kind: "pct" },
