@@ -187,7 +187,12 @@ export const catalogProvider: MarketProvider = {
     const d = r[10] ? await secData(r[10]) : null;
     const rev = new Map((d?.quarters ?? []).map((q) => [q.label!, q.revenue]));
     const eps = new Map((d?.quarters ?? []).slice(-8).filter((q) => q.eps).map((q) => [q.label!, q.eps]));
-    return yahooKeyStats(yahoo(symbol), rev, eps).catch(() => null);
+    const y = await yahooKeyStats(yahoo(symbol), rev, eps).catch(() => null);
+    if (y) return y;
+    // Sans estimations (Yahoo refuse souvent les serveurs) : historique réel des comptes SEC.
+    if (!d) return null;
+    const earnings = d.quarters.slice(-8).map((q) => ({ period: q.label!, date: "", epsEst: null, epsAct: q.eps || null, revEst: null, revAct: q.revenue || null }));
+    return { forwardPE: null, peg: null, targetPrice: null, analysts: null, earnings, employees: null };
   },
   async statements(symbol, period = "annual") {
     if (isDemo(symbol)) return null;

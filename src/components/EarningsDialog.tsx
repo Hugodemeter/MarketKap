@@ -66,7 +66,7 @@ export function EarningsDialog({ symbol, earnings, currency, children }: { symbo
                 </tbody>
               </table>
             </div>
-            <p className="ern-note">Estimations : moyenne du consensus des analystes. Information, pas un conseil en investissement.</p>
+            <p className="ern-note">{earnings.some((e) => e.epsEst != null) ? "Estimations : moyenne du consensus des analystes." : "Chiffres réels publiés. Les estimations des analystes et le calendrier arrivent avec la source de données EODHD."} Information, pas un conseil en investissement.</p>
           </>)}
         </div>
       </dialog>
