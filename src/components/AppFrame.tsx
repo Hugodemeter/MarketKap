@@ -9,6 +9,8 @@ type P = { loggedIn: boolean; nav: React.ReactNode; foot: React.ReactNode; side:
 export function AppFrame({ loggedIn, nav, foot, side, top, children }: P) {
   const path = usePathname();
   if (!loggedIn && PUBLIC.includes(path)) return <div className="public">{nav}<main>{children}</main>{foot}</div>;
+  // Écran d'accueil après inscription : plein écran, sans menu.
+  if (path === "/bienvenue") return <main className="bare">{children}</main>;
   return (
     <div className="shell">
       {side}

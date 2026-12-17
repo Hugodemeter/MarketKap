@@ -38,6 +38,7 @@ async function recipients(authorId: string | null) {
     id: schema.users.id, email: schema.users.email, name: schema.users.name, plan: schema.users.plan, planPeriod: schema.users.planPeriod,
     subStatus: schema.users.subStatus, stripeCustomerId: schema.users.stripeCustomerId, currentPeriodEnd: schema.users.currentPeriodEnd,
     premiumGranted: schema.users.premiumGranted, phone: schema.users.phone, liveEmail: schema.users.liveEmail, scaleMember: schema.users.scaleMember,
+    stripeSubscriptionId: schema.users.stripeSubscriptionId, createdAt: schema.users.createdAt,
   }).from(schema.users);
   return rows.filter((u) => u.id !== authorId && isPremium(u as User));
 }

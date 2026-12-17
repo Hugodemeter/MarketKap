@@ -54,3 +54,7 @@ export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractio
 
 /** Année de « Notre #1 stock pick » affichée dans Découvrir. */
 export const PICK_YEAR = 2027;
+
+/** Offre de bienvenue : -50 % sur le premier mois de Premium mensuel, pour les comptes créés depuis moins de 7 jours et jamais abonnés. */
+export const WELCOME = { percent: 50, days: 7 };
+export const welcomePrice = (o: Offer) => Math.round(o.monthly * (100 - WELCOME.percent)) / 100;
