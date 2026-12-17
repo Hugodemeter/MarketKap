@@ -227,7 +227,7 @@ async function RatiosTab({ symbol, quote, currency }: { symbol: string; quote: Q
   ]);
   const { rate, from } = await reportRate([st0, q0, ttm0], currency);
   const [st, q, ttm] = [st0, q0, ttm0].map((x) => (rate ? convertStatements(x, rate, currency) : null));
-  const groups = currentRatios({ ttm, q, annual: st, quote, forwardPE: ks?.forwardPE });
+  const groups = currentRatios({ ttm, q, annual: st, quote, forwardPE: ks?.forwardPE, peg: ks?.peg });
   const hist = st ? ratioHistory(st, st.ends ? endPrices(st.ends, bars) : labelPrices(st.labels, bars, false)) : [];
   if (!groups.length && !hist.length) return <p className="panel">Ratios indisponibles pour cette valeur.</p>;
   return (
@@ -310,7 +310,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
     [`BPA${per}`, eps == null ? "—" : money(eps, currency)],
     ["PER", x(pe)],
     ...(ks?.forwardPE != null ? [["PER prévisionnel", x(ks.forwardPE)] as [string, React.ReactNode]] : []),
-    [ks?.peg != null ? "PEG" : "PEG (croissance historique)", x(peg)],
+    ...(ks?.peg != null ? [["PEG", x(ks.peg)] as [string, React.ReactNode]] : []),
     ["Objectif moyen des analystes", tgt ? <>{money(tgt, currency)}{up != null && <small className={tone(up)}> {pct(up, 0)}</small>}</> : "—"],
   ];
   const nextLabel = next?.date ? new Date(next.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "Voir";

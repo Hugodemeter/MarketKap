@@ -270,7 +270,7 @@ export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTa
  * dette nette = dette totale − trésorerie − placements à court terme ; VE = capitalisation + dette nette.
  * `q` (trimestres) sert aux moyennes de bilan sur un an et à la croissance sur un an ; `annual` aux croissances sur 3 et 5 ans.
  */
-export function currentRatios(o: { ttm: Statements | null; q: Statements | null; annual: Statements | null; quote: Quote; forwardPE?: number | null }): RatioGroup[] {
+export function currentRatios(o: { ttm: Statements | null; q: Statements | null; annual: Statements | null; quote: Quote; forwardPE?: number | null; peg?: number | null }): RatioGroup[] {
   const { ttm, q, annual, quote } = o;
   if (!ttm) return [];
   const T = (k: string) => line(ttm, k)[0] ?? null;
@@ -313,7 +313,7 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
       { label: "Valeur d'entreprise", value: ev, kind: "money" },
       { label: "PER (12 m)", value: pe, kind: "x" },
       ...(o.forwardPE != null ? [{ label: "PER prévisionnel", value: o.forwardPE, kind: "x" as const }] : []),
-      { label: "PEG (croissance historique du BPA)", value: pe && epsG5 && epsG5 > 0 ? pe / (epsG5 * 100) : null, kind: "x" },
+      ...(o.peg != null ? [{ label: "PEG", value: o.peg, kind: "x" as const }] : []),
       { label: "Cours / ventes", value: pos(mcap, rev), kind: "x" },
       { label: "Cours / valeur comptable", value: pos(mcap, eq), kind: "x" },
       { label: "Cours / actif net tangible", value: eq != null ? pos(mcap, eq - gw - intg) : null, kind: "x" },
