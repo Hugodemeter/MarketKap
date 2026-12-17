@@ -4,7 +4,7 @@ import { createCall, type FormState } from "@/lib/actions";
 import { SearchBox } from "./SearchBox";
 import { PICK_YEAR } from "@/lib/offers";
 
-/** Publication d'un call par le conseiller : action, thèse en une phrase, prix cible (méthode T.O.B.O.). */
+/** Publication d’un stock pick par le conseiller : action, thèse en une phrase, prix cible (méthode T.O.B.O.). */
 export function CallForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(createCall, undefined);
   const [sym, setSym] = useState("");
@@ -22,9 +22,9 @@ export function CallForm() {
         <label>Horizon<select name="horizon" id="call-horizon" defaultValue="12 mois"><option>6 mois</option><option>12 mois</option><option>18 mois</option><option>24 mois</option></select></label>
       </div>
       <label className="row sm" style={{ alignItems: "center", gap: 8 }}><input type="checkbox" name="pickYear" value="1" style={{ width: "auto" }} />En faire notre #1 stock pick pour {PICK_YEAR}</label>
-      <button className="acc" disabled={pending || !sym}>{pending ? "Publication…" : "Publier le call"}</button>
+      <button className="acc" disabled={pending || !sym}>{pending ? "Publication…" : "Publier le stock pick"}</button>
       {state?.error && <p className="err" role="alert">{state.error}</p>}
-      {state?.ok && <p className="sm up" role="status">Call publié : vos clients le voient maintenant.</p>}
+      {state?.ok && <p className="sm up" role="status">Stock pick publié : vos clients Premium le voient maintenant.</p>}
     </form>
   );
 }

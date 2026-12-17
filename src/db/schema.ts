@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, text, timestamp, numeric, date, uuid, index, pgEnum } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text, timestamp, numeric, date, uuid, index, pgEnum, jsonb } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -65,7 +65,7 @@ export const calls = pgTable(
   "calls",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    authorId: uuid("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
     symbol: text("symbol").notNull(),
     name: text("name").notNull(),
     title: text("title").notNull(),
@@ -80,6 +80,10 @@ export const calls = pgTable(
     closedAt: timestamp("closed_at", { withTimezone: true }),
     /** Année pour laquelle ce call est « notre #1 stock pick » (un seul par année). */
     pickYear: integer("pick_year"),
+    /** « auto » = stock pick du jour choisi par le filtre de la méthode (cron 9 h), « manual » = publié par le conseiller. */
+    source: text("source").notNull().default("manual"),
+    /** Instantané de l'analyse financière au moment du pick (croissance, marges, FCF, dilution, critères validés). */
+    analysis: jsonb("analysis"),
   },
   (t) => [index("calls_created_idx").on(t.createdAt)],
 );

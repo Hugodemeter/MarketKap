@@ -6,7 +6,7 @@ export const PREMIUM: Offer = {
   id: "premium", name: "Premium", desc: "La méthode complète, au moment où ça compte.", daily: 0.99, monthly: 29.7,
   perks: [
     "Notre Top Pick de la semaine",
-    "Nos calls en direct, avec thèse et objectif",
+    "Le stock pick du jour et le récap de la semaine",
     "Alertes sur nos meilleures actions en direct",
     "Le conseiller IA branché à ton portefeuille",
   ],
@@ -14,7 +14,7 @@ export const PREMIUM: Offer = {
 
 export const FREE = {
   name: "Gratuit", desc: "Pour suivre ton portefeuille et découvrir la méthode.",
-  perks: ["Portefeuille et P&L en temps réel", "Fiches de 6 000 entreprises", "Explorer et filtres de la méthode", "Historique des calls clôturés"],
+  perks: ["Portefeuille et P&L en temps réel", "Fiches de 6 000 entreprises", "Explorer et filtres de la méthode", "Anciens stock picks"],
 };
 
 export const OFFERS: Offer[] = [PREMIUM];

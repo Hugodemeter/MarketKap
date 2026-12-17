@@ -13,6 +13,7 @@ import { createSession, destroySession, requireUser } from "./auth";
 import { market } from "./market";
 import { getUser } from "./auth";
 import { isAdvisor } from "./roles";
+import { liveAnalysis } from "./picks";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
 
@@ -177,11 +178,24 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
     entryPrice: q.price, currency: q.currency, targetPrice: p.data.targetPrice === "" || p.data.targetPrice == null ? null : p.data.targetPrice,
     horizon: p.data.horizon || null,
     pickYear: fd.get("pickYear") ? PICK_YEAR : null,
+    source: "manual", analysis: await liveAnalysis(p.data.symbol).catch(() => null),
   });
   revalidatePath("/explorer");
-  revalidatePath("/calls");
+  revalidatePath("/stock-picks", "layout");
   revalidatePath("/tableau-de-bord");
   return { ok: true };
+}
+
+/** Fixe (ou retire) l'objectif de cours d'un stock pick, par exemple sur un pick automatique. */
+export async function setPickTarget(id: string, fd: FormData) {
+  await requireAdvisor();
+  const raw = String(fd.get("targetPrice") ?? "").replace(",", ".").trim();
+  const v = raw === "" ? null : Number(raw);
+  if (v != null && !(v > 0)) return;
+  const db = await getDb();
+  await db.update(schema.calls).set({ targetPrice: v }).where(eq(schema.calls.id, id));
+  revalidatePath(`/stock-picks/${id}`);
+  revalidatePath("/stock-picks", "layout");
 }
 
 /** Désigne (ou retire) un call comme « Notre #1 stock pick » de l'année ; un seul à la fois. */
@@ -190,7 +204,7 @@ export async function setYearPick(id: string, on: boolean) {
   const db = await getDb();
   if (on) await db.update(schema.calls).set({ pickYear: null }).where(eq(schema.calls.pickYear, PICK_YEAR));
   await db.update(schema.calls).set({ pickYear: on ? PICK_YEAR : null }).where(eq(schema.calls.id, id));
-  revalidatePath("/calls");
+  revalidatePath("/stock-picks", "layout");
   revalidatePath("/explorer");
 }
 
@@ -201,14 +215,14 @@ export async function closeCall(id: string) {
   if (!c || c.status === "closed") return;
   const [q] = await market.quotes([c.symbol]).catch(() => []);
   await db.update(schema.calls).set({ status: "closed", exitPrice: q?.price ?? c.entryPrice, closedAt: new Date() }).where(eq(schema.calls.id, id));
-  revalidatePath("/calls");
+  revalidatePath("/stock-picks", "layout");
 }
 
 export async function deleteCall(id: string) {
   await requireAdvisor();
   const db = await getDb();
   await db.delete(schema.calls).where(eq(schema.calls.id, id));
-  revalidatePath("/calls");
+  revalidatePath("/stock-picks", "layout");
 }
 
 /** Modifie la quantité détenue : corrige l'achat s'il est unique, sinon enregistre un achat ou une vente d'ajustement au cours du jour. */

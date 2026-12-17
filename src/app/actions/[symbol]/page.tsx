@@ -13,6 +13,7 @@ import { Ratios } from "@/components/Ratios";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
+import { isFresh } from "@/lib/picks";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
 const TABS = [["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
@@ -48,8 +49,8 @@ export default async function StockPage({ params, searchParams }: P) {
       db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(and(eq(schema.portfolios.userId, user.id))),
       db.select().from(schema.calls).where(eq(schema.calls.symbol, symbol)).orderBy(desc(schema.calls.createdAt)),
     ]);
-    // Compte gratuit : seuls les calls clôturés sont visibles, les calls en cours sont réservés à Premium.
-    if (!isPremium(user)) calls = calls.filter((c) => c.status === "closed");
+    // Compte gratuit : les stock picks de moins de 7 jours (jour et semaine) sont réservés à Premium.
+    if (!isPremium(user)) calls = calls.filter((c) => !isFresh(c));
   }
   const news = tab === "actualites" || tab === "recap" ? await market.news(symbol).catch(() => []) : [];
 
@@ -258,7 +259,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency }: {
         </div>
         {calls.length > 0 && (
           <div className="rw-card">
-            <div className="rw-hd"><h3>Notre call</h3><Link href="/calls">Tous les calls</Link></div>
+            <div className="rw-hd"><h3>Notre stock pick</h3><Link href={`/stock-picks/${calls[0].id}`}>Voir le pick</Link></div>
             {calls.slice(0, 1).map((c) => (
               <div key={c.id}>
                 <p style={{ margin: "0 0 6px", fontWeight: 600 }}>{c.title}</p>

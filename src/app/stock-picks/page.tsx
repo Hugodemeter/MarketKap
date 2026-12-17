@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { isPremium, requireMember } from "@/lib/billing";
+import { isAdvisor } from "@/lib/roles";
+import { market } from "@/lib/market";
+import { money, pct, tone } from "@/lib/format";
+import { allPicks, weekStart, FRESH_DAYS, type PickRow } from "@/lib/picks";
+import { CallForm } from "@/components/CallForm";
+import { PickFeature } from "@/components/PickCard";
+import { BlurList } from "@/components/BlurList";
+import { Logo } from "@/components/Logo";
+import { Kpi } from "@/components/Viz";
+import type { TopPick } from "@/lib/toppick";
+
+export const metadata = { title: "Stock Picks" };
+
+const date = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dubai" });
+const asTop = (c: PickRow): TopPick => ({ symbol: c.symbol, name: c.name, logo: market.logo(c.symbol), title: c.title, thesis: c.thesis, price: c.now, currency: c.currency, entryPrice: c.entryPrice, targetPrice: c.targetPrice, since: c.createdAt, fromCall: true });
+
+export default async function StockPicksPage() {
+  const user = await requireMember();
+  const advisor = isAdvisor(user);
+  const premium = isPremium(user);
+  const rows = await allPicks();
+  const fresh = rows.filter((r) => r.fresh);
+  const today = fresh[0] ?? null;
+  const ws = weekStart();
+  const week = rows.filter((r) => r.createdAt >= ws);
+  const old = rows.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
+  const avg = (a: PickRow[]) => (a.length ? a.reduce((s, r) => s + r.perf, 0) / a.length : null);
+  const win = old.length ? old.filter((r) => r.perf > 0).length / old.length : null;
+  const best = week.length ? week.reduce((m, r) => (r.perf > m.perf ? r : m)) : null;
+
+  return (
+    <div className="wrap">
+      <div className="pagehd">
+        <div><h1>Stock Picks</h1><p className="mute">Une action chaque matin à 9 h, passée au filtre de la méthode, et un récap chaque semaine.</p></div>
+      </div>
+      <div className="kpi4" style={{ marginBottom: 16 }}>
+        <Kpi hi icon="megaphone" title="Stock picks publiés" value={String(rows.length)} sub={`dont ${week.length} cette semaine`} />
+        <Kpi icon="chart" title="Anciens stock picks" value={pct(avg(old))} sub={`performance moyenne (${old.length})`} />
+        <Kpi icon="up" title="Taux de réussite" value={win == null ? "—" : pct(win, 0, false)} sub="des anciens picks en gain" />
+        <Kpi icon="target" title="Cette semaine" value={premium ? pct(avg(week)) : "🔒"} sub={premium ? "performance moyenne" : "réservé Premium"} />
+      </div>
+
+      <div className={advisor ? "grid2" : ""}>
+        <div className="stackv">
+          <section className="sp-sec">
+            <div className="phd"><h2>Stock pick du jour</h2>{today && <span className="mute sm">Publié le {date(today.createdAt)}</span>}</div>
+            {!premium ? <PickFeature big kicker="Stock pick du jour" locked />
+              : today ? <PickFeature big kicker={`Stock pick du ${date(today.createdAt)}`} pick={asTop(today)} href={`/stock-picks/${today.id}`} />
+              : <div className="panel empty"><p className="mute">Le prochain stock pick sera publié demain à 9 h.</p></div>}
+          </section>
+
+          <section className="panel sp-sec">
+            <div className="phd"><h2>Sum up de la semaine</h2><span className="mute sm">depuis lundi {date(ws)}</span></div>
+            {!premium ? <BlurList title="Le récap des stock picks de la semaine" rows={4} /> : !week.length ? <p className="mute">Aucun stock pick cette semaine pour le moment.</p> : (
+              <>
+                <p className="sp-sum">{week.length} stock pick{week.length > 1 ? "s" : ""} cette semaine, performance moyenne <b className={tone(avg(week) ?? 0)}>{pct(avg(week))}</b>{best && <> ; meilleur : <b>{best.name}</b> <b className={tone(best.perf)}>{pct(best.perf)}</b></>}.</p>
+                <div className="list">{week.map((c) => <PickLine key={c.id} c={c} />)}</div>
+              </>
+            )}
+          </section>
+
+          <section className="panel sp-sec">
+            <div className="phd"><h2>Anciens stock picks</h2><span className="mute sm">classés par performance</span></div>
+            {old.length ? <div className="list">{old.map((c) => <PickLine key={c.id} c={c} />)}</div>
+              : <p className="mute">Les stock picks rejoignent cette liste {FRESH_DAYS} jours après leur publication.</p>}
+            <p className="note">Tous nos anciens stock picks sont listés, gagnants comme perdants, classés du plus performant au moins performant. Performance depuis le cours de publication, hors frais et dividendes. Les performances passées ne préjugent pas des performances futures ; ceci n&apos;est pas un conseil en investissement.</p>
+          </section>
+        </div>
+        {advisor && (
+          <div className="stackv" style={{ alignContent: "start" }}>
+            <div className="panel"><h2>Publier un stock pick</h2><p className="mute sm">Le pick du jour est choisi automatiquement chaque matin à 9 h. Vous pouvez aussi publier le vôtre, avec votre thèse et votre objectif.</p><CallForm /></div>
+            <div className="panel">
+              <h2>Règle de vente T.O.B.O.</h2>
+              <div className="rules">
+                {[["T", "Thèse cassée"], ["O", "Opportunité meilleure ailleurs"], ["B", "Besoin de cash"], ["O", "Objectif de prix atteint"]].map(([l, t], i) => <div className="ok" key={i}><i>{l}</i><span>{t}</span></div>)}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PickLine({ c }: { c: PickRow }) {
+  return (
+    <Link className="li" href={`/stock-picks/${c.id}`}>
+      <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.title}</small></span></span>
+      <span className="mute sm">{date(c.createdAt)}</span>
+      <span className="r"><b className={tone(c.perf)}>{pct(c.perf)}</b><small>{c.status === "open" ? money(c.now, c.currency) : "clôturé"}</small></span>
+    </Link>
+  );
+}

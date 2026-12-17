@@ -36,6 +36,13 @@
       "when": 1797464947864,
       "tag": "0004_admin_toppick",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797466615413,
+      "tag": "0005_stock_picks",
+      "breakpoints": true
     }
   ]
 }

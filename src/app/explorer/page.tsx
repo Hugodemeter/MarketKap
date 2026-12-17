@@ -151,9 +151,9 @@ async function TopPicks({ premium }: { premium: boolean }) {
   const rest = all.filter((p) => !selected.has(p.symbol));
   return (
       <section className="block">
-      <div className="phd"><h2>Nos top picks</h2><Link href="/calls">Tous nos calls</Link></div>
+      <div className="phd"><h2>Nos top picks</h2><Link href="/stock-picks">Tous nos stock picks</Link></div>
       <div className="hscroll">
-        {!premium && <div className="tp tp-lock"><PremiumLock compact title="Nos calls en direct" text="Chaque call en cours, avec thèse et objectif." /></div>}
+        {!premium && <div className="tp tp-lock"><PremiumLock compact title="Le stock pick du jour" text="Une action chaque matin, avec thèse et objectifs." /></div>}
         {selections.map(({ c, p }) => (
           <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
             <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
