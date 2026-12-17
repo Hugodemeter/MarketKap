@@ -309,8 +309,8 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
     [`Résultat net${per}`, <>{compact(ni, currency)}<G v={niG} /></>],
     [`BPA${per}`, eps == null ? "—" : money(eps, currency)],
     ["PER", x(pe)],
-    ["PER prévisionnel", x(ks?.forwardPE)],
-    ["PEG", x(peg)],
+    ...(ks?.forwardPE != null ? [["PER prévisionnel", x(ks.forwardPE)] as [string, React.ReactNode]] : []),
+    [ks?.peg != null ? "PEG" : "PEG (croissance historique)", x(peg)],
     ["Objectif moyen des analystes", tgt ? <>{money(tgt, currency)}{up != null && <small className={tone(up)}> {pct(up, 0)}</small>}</> : "—"],
   ];
   const nextLabel = next?.date ? new Date(next.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "Voir";

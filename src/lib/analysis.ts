@@ -305,14 +305,15 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
   const A = (k: string) => (annual ? line(annual, k) : []);
   const cg = (k: string, y: number) => { const s = A(k).filter((v): v is number => v != null); return cagr(s, y); };
   const pe = pos(price, eps);
-  const epsG5 = cg("epsDiluted", 5) ?? cg("epsBasic", 5);
+  // PEG sur la croissance historique du BPA (5 ans, sinon 3 ans) : aucune source gratuite d'estimations d'analystes.
+  const epsG5 = cg("epsDiluted", 5) ?? cg("epsBasic", 5) ?? cg("epsDiluted", 3) ?? cg("epsBasic", 3);
   return [
     { title: "Valorisation", items: [
       { label: "Capitalisation", value: mcap, kind: "money" },
       { label: "Valeur d'entreprise", value: ev, kind: "money" },
       { label: "PER (12 m)", value: pe, kind: "x" },
-      { label: "PER prévisionnel", value: o.forwardPE ?? null, kind: "x" },
-      { label: "PEG (BPA 5 ans)", value: pe && epsG5 && epsG5 > 0 ? pe / (epsG5 * 100) : null, kind: "x" },
+      ...(o.forwardPE != null ? [{ label: "PER prévisionnel", value: o.forwardPE, kind: "x" as const }] : []),
+      { label: "PEG (croissance historique du BPA)", value: pe && epsG5 && epsG5 > 0 ? pe / (epsG5 * 100) : null, kind: "x" },
       { label: "Cours / ventes", value: pos(mcap, rev), kind: "x" },
       { label: "Cours / valeur comptable", value: pos(mcap, eq), kind: "x" },
       { label: "Cours / actif net tangible", value: eq != null ? pos(mcap, eq - gw - intg) : null, kind: "x" },

@@ -205,7 +205,8 @@ const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?
   otherNonOp: { t: ["NonoperatingIncomeExpense", "OtherNonoperatingIncomeExpense"] },
   pretax: { t: ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"] },
   incomeTax: { t: ["IncomeTaxExpenseBenefit"] },
-  netIncome: { t: ["NetIncomeLoss", "ProfitLoss"] },
+  netIncome: { t: ["NetIncomeLoss"] },
+  profitLoss: { t: ["ProfitLoss"] },
   continuing: { t: ["IncomeLossFromContinuingOperations"] },
   minority: { t: ["NetIncomeLossAttributableToNoncontrollingInterest"], flip: true },
   da: { t: ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"] },
@@ -270,6 +271,11 @@ function secStatements(f: Facts, years: number[], qlabels: string[], ends: strin
     A.set(k, years.map((y) => (a.has(y) ? v(a.get(y)!) : null)));
     const q = quarterly(f, d.t, unit, d.instant, !d.nonAdd);
     Q.set(k, qk.map((x) => (q.has(x) ? v(q.get(x)!) : null)));
+  }
+  // Résultat net part du groupe : sans « NetIncomeLoss », résultat consolidé (ProfitLoss) moins la part des minoritaires.
+  for (const M of [A, Q]) {
+    const ni = M.get("netIncome")!, pl = M.get("profitLoss")!, mi = M.get("minority")!;
+    M.set("netIncome", ni.map((v, i) => v ?? (pl[i] == null ? null : pl[i]! + (mi[i] ?? 0))));
   }
   return {
     annual: { ...buildStatements(years.map(String), (k) => A.get(k), {}, ends), currency: "USD" },
