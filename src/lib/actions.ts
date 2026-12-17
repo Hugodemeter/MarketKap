@@ -198,6 +198,23 @@ export async function setPickTarget(id: string, fd: FormData) {
   revalidatePath("/stock-picks", "layout");
 }
 
+/** Rédaction de l'onglet « Notre analyse » par le conseiller : thèse, avis, risques, opportunités, objectif de cours. */
+export async function savePickAnalysis(id: string, fd: FormData) {
+  await requireAdvisor();
+  const t = (k: string) => { const v = String(fd.get(k) ?? "").trim(); return v ? v.slice(0, 6000) : null; };
+  const raw = String(fd.get("targetPrice") ?? "").replace(",", ".").trim();
+  const target = raw === "" ? null : Number(raw);
+  const db = await getDb();
+  const [c] = await db.select({ symbol: schema.calls.symbol, thesis: schema.calls.thesis }).from(schema.calls).where(eq(schema.calls.id, id));
+  if (!c) return;
+  await db.update(schema.calls).set({
+    thesis: t("thesis") ?? c.thesis, opinion: t("opinion"), risks: t("risks"), opportunities: t("opportunities"),
+    targetPrice: target != null && target > 0 ? target : null,
+  }).where(eq(schema.calls.id, id));
+  revalidatePath(`/actions/${encodeURIComponent(c.symbol)}`);
+  revalidatePath("/stock-picks", "layout");
+}
+
 /** Désigne (ou retire) un call comme « Notre #1 stock pick » de l'année ; un seul à la fois. */
 export async function setYearPick(id: string, on: boolean) {
   await requireAdvisor();

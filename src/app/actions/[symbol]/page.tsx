@@ -13,10 +13,12 @@ import { Ratios } from "@/components/Ratios";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
-import { isFresh } from "@/lib/picks";
+import { freshIds } from "@/lib/picks";
+import { OurAnalysis } from "@/components/OurAnalysis";
+import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
-const TABS = [["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
+const TABS = [["analyse", "Notre analyse"], ["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string }> };
 
 export async function generateMetadata({ params }: P) {
@@ -49,9 +51,12 @@ export default async function StockPage({ params, searchParams }: P) {
       db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(and(eq(schema.portfolios.userId, user.id))),
       db.select().from(schema.calls).where(eq(schema.calls.symbol, symbol)).orderBy(desc(schema.calls.createdAt)),
     ]);
-    // Compte gratuit : les stock picks de moins de 7 jours (jour et semaine) sont réservés à Premium.
-    if (!isPremium(user)) calls = calls.filter((c) => !isFresh(c));
+    // Compte gratuit : les 7 stock picks les plus récents (jour et semaine) sont réservés à Premium,
+    // y compris l'existence même de l'onglet « Notre analyse » (sinon il trahirait le pick).
+    if (!isPremium(user)) { const f = await freshIds(); calls = calls.filter((c) => !f.has(c.id)); }
   }
+  const pick = calls[0] ?? null;
+  const shownTab = tab === "analyse" && !pick ? "recap" : tab;
   const news = tab === "actualites" || tab === "recap" ? await market.news(symbol).catch(() => []) : [];
 
   return (
@@ -85,15 +90,16 @@ export default async function StockPage({ params, searchParams }: P) {
       <section className="band" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <nav className="tabs" aria-label="Analyse">
-            {TABS.map(([k, l]) => <Link key={k} className="btn" href={`?onglet=${k}`} aria-current={k === tab ? "page" : undefined} scroll={false}>{l}</Link>)}
+            {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
           </nav>
+          {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
           {tab === "graphique" && <div className="panel"><PriceChart bars={await market.history(symbol, 10).catch(() => [])} currency={cur} /></div>}
           {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} />}
           {tab === "ratios" && (fin.length ? <Ratios groups={ratios(fin, quote)} currency={cur} /> : <p className="panel">Ratios indisponibles pour cette valeur.</p>)}
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
-          {tab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} />}
+          {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} />}
           {tab === "actualites" && (
             <div className="grid2">
               <div className="panel">
@@ -259,7 +265,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency }: {
         </div>
         {calls.length > 0 && (
           <div className="rw-card">
-            <div className="rw-hd"><h3>Notre stock pick</h3><Link href={`/stock-picks/${calls[0].id}`}>Voir le pick</Link></div>
+            <div className="rw-hd"><h3>Notre stock pick</h3><Link href="?onglet=analyse" scroll={false}>Lire notre analyse</Link></div>
             {calls.slice(0, 1).map((c) => (
               <div key={c.id}>
                 <p style={{ margin: "0 0 6px", fontWeight: 600 }}>{c.title}</p>

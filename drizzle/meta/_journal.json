@@ -43,6 +43,13 @@
       "when": 1797466615413,
       "tag": "0005_stock_picks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797467432227,
+      "tag": "0006_notre_analyse",
+      "breakpoints": true
     }
   ]
 }

@@ -70,9 +70,9 @@ export default async function Dashboard() {
 /** Le pick le plus récent (publié chaque matin à 9 h). */
 async function DayPick() {
   const [t] = (await allPicks()).filter((r) => r.fresh);
-  if (!t) return <p className="mute">Le prochain stock pick sera publié demain à 9 h.</p>;
+  if (!t) return <p className="mute">Le premier stock pick est en préparation.</p>;
   return (
-    <Link className="toppick" href={`/stock-picks/${t.id}`}>
+    <Link className="toppick" href={`/actions/${encodeURIComponent(t.symbol)}?onglet=analyse`}>
       <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={market.logo(t.symbol)} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
       <p>{t.title}</p>
       <span className="tpk-f">
@@ -90,7 +90,7 @@ async function WeekPicks() {
   return (
     <div className="list">
       {week.map((c) => (
-        <Link className="li" key={c.id} href={`/stock-picks/${c.id}`}>
+        <Link className="li" key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`}>
           <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })}</small></span></span>
           <span />
           <span className="r"><b className={tone(c.perf)}>{pct(c.perf)}</b><small>{money(c.now, c.currency)}</small></span>

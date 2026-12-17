@@ -4,8 +4,6 @@ import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen, evaluate, STRATEGY, type Pick } from "@/lib/strategy";
 
-/** Un stock pick a 7 jours de « fraîcheur » réservée aux membres Premium, ensuite il rejoint les anciens stock picks. */
-export const FRESH_DAYS = 7;
 const DAY = 86_400_000;
 
 export type PickAnalysis = {
@@ -68,21 +66,46 @@ export async function pickDaily() {
 
 export type PickRow = typeof schema.calls.$inferSelect & { now: number; perf: number; fresh: boolean };
 
-/** Tous les stock picks avec leur cours actuel et leur performance depuis la publication. */
+/** Nombre de stock picks « en cours de semaine » réservés à Premium : les 7 plus récents (un par jour, liste glissante). */
+export const WEEK_COUNT = 7;
+
+/** Tous les stock picks avec leur cours actuel et leur performance depuis la publication.
+ *  `fresh` = parmi les 7 picks en cours les plus récents : chaque nouveau pick fait sortir le plus ancien. */
 export async function allPicks(): Promise<PickRow[]> {
+  await catchUp();
   const db = await getDb();
-  const rows = await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt));
+  const rows = (await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt))).filter((c) => c.symbol.includes("."));
   const quotes = await market.quotes([...new Set(rows.filter((c) => c.status === "open").map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
-  return rows.filter((c) => c.symbol.includes(".")).map((c) => {
+  const freshIds = new Set(rows.filter((c) => c.status === "open").slice(0, WEEK_COUNT).map((c) => c.id));
+  return rows.map((c) => {
     const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
-    return { ...c, now, perf: now / c.entryPrice - 1, fresh: isFresh(c) };
+    return { ...c, now, perf: now / c.entryPrice - 1, fresh: freshIds.has(c.id) };
   });
 }
 
-/** Réservé Premium : pick encore en cours et publié il y a moins de 7 jours. */
-export function isFresh(c: { status: string; createdAt: Date }) {
-  return c.status === "open" && c.createdAt.getTime() > Date.now() - FRESH_DAYS * DAY;
+/** Ids des picks réservés à Premium (les 7 plus récents en cours). */
+export async function freshIds() {
+  const db = await getDb();
+  const r = await db.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.status, "open")).orderBy(desc(schema.calls.createdAt)).limit(WEEK_COUNT);
+  return new Set(r.map((x) => x.id));
+}
+
+/**
+ * Filet de sécurité si le cron n'a pas tourné (préversion, panne) : aucun pick du tout, ou dernier pick automatique
+ * de plus de 24 h alors qu'il est déjà 9 h passées à Dubaï. Le pick du cron reste la règle.
+ */
+let lastCheck = 0;
+async function catchUp() {
+  if (Date.now() - lastCheck < 10 * 60_000) return;
+  lastCheck = Date.now();
+  try {
+    const db = await getDb();
+    const [last] = await db.select({ createdAt: schema.calls.createdAt }).from(schema.calls).where(eq(schema.calls.source, "auto")).orderBy(desc(schema.calls.createdAt)).limit(1);
+    const [any] = await db.select({ id: schema.calls.id }).from(schema.calls).limit(1);
+    const dubaiHour = new Date(Date.now() + 4 * 3600_000).getUTCHours();
+    if (!any || (!last && dubaiHour >= 9) || (last && Date.now() - last.createdAt.getTime() > 24 * 3600_000 && dubaiHour >= 9)) await pickDaily();
+  } catch { /* données indisponibles : on réessaiera */ }
 }
 
 /** Début de la semaine en cours (lundi 00:00, heure de Dubaï, UTC+4). */
