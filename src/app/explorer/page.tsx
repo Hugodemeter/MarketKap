@@ -3,8 +3,7 @@ import { isPremium, requireMember } from "@/lib/billing";
 import { PickFeature } from "@/components/PickCard";
 import { hasYearPick, yearPick } from "@/lib/toppick";
 import { allPicks, WEEK_COUNT } from "@/lib/picks";
-import { BlurList } from "@/components/BlurList";
-import { PICK_YEAR } from "@/lib/offers";
+import { PICK_YEAR, PREMIUM, euro } from "@/lib/offers";
 import { cache, Suspense } from "react";
 import { screen, STRATEGY, type Pick } from "@/lib/strategy";
 import { market } from "@/lib/market";
@@ -132,7 +131,22 @@ async function TopPicks({ premium }: { premium: boolean }) {
   return (
     <section className="block">
       <div className="phd"><h2>Top picks de la semaine</h2><Link href="/stock-picks">Tous nos stock picks</Link></div>
-      {!premium ? <div className="panel"><BlurList title={`Nos ${WEEK_COUNT} top picks de la semaine`} rows={7} /></div> : (
+      {!premium ? (
+        // Tuiles leurres floutées (aucune donnée réelle), offre Premium par-dessus.
+        <div className="tp-lockrow">
+          <div className="hscroll" aria-hidden="true">
+            {["Entreprise mystère", "Pépite européenne", "Mid-cap de croissance", "Pure player", "Leader de niche", "Champion caché", "Conviction 2027"].map((n, i) => (
+              <div className="tp tp-fake" key={n}>
+                <span className="tp-tag">{i === 0 ? "Pick du jour" : "Cette semaine"}</span>
+                <span className="tp-h"><i className="blist-logo" /><span><b>{n}</b><small>XXXX.XX</small></span></span>
+                <p>Chiffre d&apos;affaires +00 % par an sur 3 ans, marges en hausse</p>
+                <span className="tp-f"><span>00,00 $ <em className="up">+00 %</em></span></span>
+              </div>
+            ))}
+          </div>
+          <div className="tp-over"><span className="plock-tag">PREMIUM</span><b>Nos {WEEK_COUNT} top picks de la semaine</b><Link className="pill-btn dark" href="/abonnement">Débloquer pour {euro(PREMIUM.daily)} / jour</Link></div>
+        </div>
+      ) : (
         <div className="hscroll">
           {week.map((c, i) => (
             <Link key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`} className="tp">
