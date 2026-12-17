@@ -17,6 +17,13 @@ export async function GET(req: Request) {
       ping = { content: r.content, usage: r.usage };
     } catch (e) { ping = { error: e instanceof Error ? e.message : String(e) }; }
   }
+  if (q.get("models")) {
+    const { getVercelOidcToken } = await import("@vercel/oidc");
+    const r = await fetch("https://ai-gateway.vercel.sh/v1/models?include_availability", { headers: { Authorization: `Bearer ${await getVercelOidcToken()}` }, cache: "no-store" });
+    const j = await r.json();
+    const ok = (j.data ?? []).filter((m: { type?: string; model_eligibility?: { status?: string } }) => m.type === "language" && m.model_eligibility?.status === "eligible").map((m: { id: string; pricing?: unknown; tags?: unknown }) => ({ id: m.id, pricing: m.pricing, tags: m.tags }));
+    return NextResponse.json({ status: r.status, ctx: j.request_context_availability, eligible: ok, sampleReason: (j.data ?? []).find((m: { id: string }) => m.id === "anthropic/claude-haiku-5.5")?.model_eligibility });
+  }
   if (!sym) return NextResponse.json({ credits, ping });
   const t0 = Date.now();
   const a = await writeAnalysis(sym);
