@@ -12,8 +12,8 @@ export default async function Bienvenue() {
   if (!user) redirect("/inscription");
   if (isPremium(user) || !welcomeEligible(user)) redirect("/tableau-de-bord");
   const first = user.name.trim().split(/\s+/)[0];
-  // Seules les fonctions Premium déjà disponibles dans l'app sont mises en avant ici.
-  const perks = [PREMIUM.perks[1], PREMIUM.perks[2], PREMIUM.perks[3], PREMIUM.perks[10]];
+  // Liste de Hugo (17/12 16:27) : les 10 premiers avantages Premium, mot pour mot.
+  const perks = PREMIUM.perks.slice(0, 10);
   return (
     <div className="wel">
       <Link className="wel-skip" href="/tableau-de-bord">Continuer avec l&apos;offre gratuite →</Link>
