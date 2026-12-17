@@ -1080,3 +1080,6 @@ body,.lh{background:#fff}
 body,button,input,select,textarea{font-family:Inter,system-ui,sans-serif}
 b,strong,th,h1,h2,h3,h4,h5,h6,summary,dt{font-weight:500}
 h1,h2,h3{letter-spacing:-.01em}
+.bal-tg{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:400;cursor:pointer;color:inherit;font-feature-settings:"tnum"}
+.bal-tg:hover .up,.bal-tg:hover .dn{text-decoration:underline;text-underline-offset:3px}
+.bal-when{color:var(--mute)}

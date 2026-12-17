@@ -33,7 +33,7 @@ export default async function Dashboard() {
   return (
     <div className="wrap">
       <div className="dc-top">
-        <BalanceCard points={s.holdings} total={total} currency={base} dayPct={dayPct} />
+        <BalanceCard points={s.holdings} total={total} currency={base} dayPct={dayPct} dayEur={s.day} />
         <section className="lime-card" aria-label="Méthode">
           <div>
             <span>P&amp;L total</span>

@@ -8,7 +8,7 @@ const PERIODS: [string, string, string][] = [["Semaine", "1w", "sur une semaine"
 function since(code: string) {
   const d = new Date();
   if (code === "ytd") return `${d.getFullYear()}-01-01`;
-  const days = { "1w": 7, "1m": 31, "1y": 366, "5y": 1827 }[code];
+  const days = { "1d": 3, "1w": 7, "1m": 31, "1y": 366, "5y": 1827 }[code];
   return days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
 }
 
@@ -79,13 +79,15 @@ export function PortfolioHero({ points, total, currency, day, dayPct, actions }:
   );
 }
 
-const SHORT: [string, string][] = [["1S", "1w"], ["1M", "1m"], ["1A", "1y"], ["5A", "5y"], ["YTD", "ytd"], ["Tout", "all"]];
+const SHORT: [string, string][] = [["1J", "1d"], ["1S", "1w"], ["1M", "1m"], ["YTD", "ytd"], ["1A", "1y"], ["Max", "all"]];
+const SHORT_LABEL: Record<string, string> = { "1d": "aujourd'hui", "1w": "sur une semaine", "1m": "sur un mois", ytd: "depuis le 1er janvier", "1y": "sur un an", all: "depuis le début" };
 
 /** Carte « solde » compacte : valeur, variation du jour et de la période, petite courbe et actions. */
-export function BalanceCard({ points, total, currency, dayPct, actions }: {
-  points: Pt[]; total: number; currency: string; dayPct: number | null; actions?: React.ReactNode;
+export function BalanceCard({ points, total, currency, dayPct, dayEur, actions }: {
+  points: Pt[]; total: number; currency: string; dayPct: number | null; dayEur?: number; actions?: React.ReactNode;
 }) {
   const [per, setPer] = useState("1y");
+  const [unit, setUnit] = useState<"pct" | "eur">("pct");
   const [hov, setHov] = useState<number | null>(null);
   const data = useMemo(() => {
     const s = since(per), d = points.filter((p) => p.time >= s);
@@ -99,10 +101,15 @@ export function BalanceCard({ points, total, currency, dayPct, actions }: {
   const xy = data.map((p, i) => [(i / Math.max(1, data.length - 1)) * W, PAD + (H - 2 * PAD) * (1 - (p.value - lo) / rg)] as [number, number]);
   const first = data[0]?.value ?? total, cur = hov != null ? data[hov] : null;
   const shown = cur ? cur.value : total;
-  const chPct = first ? shown / first - 1 : null, up = (chPct ?? 0) >= 0, col = up ? "#22a06b" : "#e5484d";
+  // Variation de la période choisie (1J : variation du jour des cours ; sinon : depuis le premier point de la période).
+  const isDay = per === "1d" && !cur;
+  const chPct = isDay ? dayPct : first ? shown / first - 1 : null;
+  const chEur = isDay ? dayEur ?? (dayPct != null ? total - total / (1 + dayPct) : null) : shown - first;
+  const up = (unit === "eur" ? chEur ?? 0 : chPct ?? 0) >= 0, col = up ? "#22a06b" : "#e5484d";
   const hasCurve = data.length >= 2 && total > 0;
   const path = smooth(xy);
-  const label = cur ? new Date(cur.time + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : PERIODS.find(([, c]) => c === per)?.[2];
+  const label = cur ? `au ${new Date(cur.time + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}` : SHORT_LABEL[per];
+  const val = unit === "eur" ? chEur : chPct;
   return (
     <section className="bal" aria-label="Valeur du portefeuille">
       <div className="bal-hd">
@@ -111,8 +118,11 @@ export function BalanceCard({ points, total, currency, dayPct, actions }: {
       </div>
       <div className="bal-v">{money(shown, currency)}</div>
       <div className="bal-ch">
-        {dayPct != null && !cur && <span className={dayPct >= 0 ? "up" : "dn"}>{dayPct >= 0 ? "▲" : "▼"} {pct(Math.abs(dayPct), 2, false)} aujourd&apos;hui</span>}
-        {hasCurve && <span style={{ color: col }}>{up ? "+" : "−"}{pct(Math.abs(chPct ?? 0), 1, false)} {label}</span>}
+        {val != null && Number.isFinite(val) && (total > 0 || isDay) ? (
+          <button type="button" className="bal-tg" onClick={() => setUnit(unit === "pct" ? "eur" : "pct")} title="Afficher en € ou en %">
+            <span className={up ? "up" : "dn"}>{up ? "▲" : "▼"} {unit === "eur" ? money(Math.abs(val), currency) : pct(Math.abs(val), 2, false)}</span> <span className="bal-when">{label}</span>
+          </button>
+        ) : null}
       </div>
       <div className="bal-ft">
         {actions && <div className="bal-act">{actions}</div>}
