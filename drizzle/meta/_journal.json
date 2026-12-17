@@ -64,6 +64,13 @@
       "when": 1797497754102,
       "tag": "0008_alertes_push",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797512063026,
+      "tag": "0009_vip_chat",
+      "breakpoints": true
     }
   ]
 }

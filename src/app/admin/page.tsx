@@ -4,7 +4,7 @@ import { desc } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { isAdvisor } from "@/lib/roles";
 import { getDb, schema } from "@/db";
-import { repickWeekly, setPremiumGrant } from "@/lib/actions";
+import { repickWeekly, setPremiumGrant, setScaleMember } from "@/lib/actions";
 import { Kpi } from "@/components/Viz";
 
 export const metadata = { title: "Admin" };
@@ -23,7 +23,7 @@ export default async function Admin({ searchParams }: P) {
   const [users, [pick]] = await Promise.all([
     db.select({
       id: schema.users.id, name: schema.users.name, email: schema.users.email, phone: schema.users.phone, createdAt: schema.users.createdAt,
-      subStatus: schema.users.subStatus, currentPeriodEnd: schema.users.currentPeriodEnd, premiumGranted: schema.users.premiumGranted, stripeCustomerId: schema.users.stripeCustomerId,
+      subStatus: schema.users.subStatus, currentPeriodEnd: schema.users.currentPeriodEnd, premiumGranted: schema.users.premiumGranted, scaleMember: schema.users.scaleMember, stripeCustomerId: schema.users.stripeCustomerId,
     }).from(schema.users).orderBy(desc(schema.users.createdAt)),
     db.select().from(schema.weeklyPicks).orderBy(desc(schema.weeklyPicks.pickedAt)).limit(1),
   ]);
@@ -61,7 +61,7 @@ export default async function Admin({ searchParams }: P) {
         </div>
         <div className="adm-tw">
           <table className="adm-t">
-            <thead><tr><th>Client</th><th>Téléphone</th><th>Inscrit le</th><th>Accès</th><th>Abonnement</th><th /></tr></thead>
+            <thead><tr><th>Client</th><th>Téléphone</th><th>Inscrit le</th><th>Accès</th><th>Abonnement</th><th>Chat Scale</th><th /></tr></thead>
             <tbody>
               {list.map((u) => {
                 const k = kind(u);
@@ -72,6 +72,11 @@ export default async function Admin({ searchParams }: P) {
                     <td>{d(u.createdAt)}</td>
                     <td><span className={`adm-tag ${k}`}>{{ paye: "Premium payant", offert: "Premium offert", gratuit: "Gratuit", admin: "Admin" }[k]}</span></td>
                     <td className="sm">{u.subStatus ? <>{SUB_LABEL[u.subStatus] ?? u.subStatus}{u.currentPeriodEnd && <span className="mute"> · jusqu&apos;au {d(u.currentPeriodEnd)}</span>}</> : <span className="mute">—</span>}</td>
+                    <td>{k === "admin" ? <span className="mute sm">Accès admin</span> : (
+                      <form action={setScaleMember.bind(null, u.id, !u.scaleMember)}>
+                        <button className={`pill-btn${u.scaleMember ? "" : " dark"}`}>{u.scaleMember ? "Retirer Scale" : "Donner Scale"}</button>
+                      </form>
+                    )}</td>
                     <td>{k !== "admin" && k !== "paye" && (
                       <form action={setPremiumGrant.bind(null, u.id, !u.premiumGranted)}>
                         <button className={`pill-btn${u.premiumGranted ? "" : " dark"}`}>{u.premiumGranted ? "Retirer Premium" : "Passer Premium"}</button>
@@ -80,7 +85,7 @@ export default async function Admin({ searchParams }: P) {
                   </tr>
                 );
               })}
-              {!list.length && <tr><td colSpan={6} className="mute">Aucun client ne correspond.</td></tr>}
+              {!list.length && <tr><td colSpan={7} className="mute">Aucun client ne correspond.</td></tr>}
             </tbody>
           </table>
         </div>

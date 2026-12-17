@@ -360,6 +360,39 @@ export async function setPremiumGrant(userId: string, on: boolean) {
   revalidatePath("/admin");
 }
 
+/** Donne ou retire l'accès au salon « Scale » de l'espace VIP. */
+export async function setScaleMember(userId: string, on: boolean) {
+  await requireAdvisor();
+  const db = await getDb();
+  await db.update(schema.users).set({ scaleMember: on }).where(eq(schema.users.id, userId));
+  revalidatePath("/admin");
+}
+
+/* ---------- Espace VIP (chat) ---------- */
+
+/** Publie un message dans un salon, si le membre y a accès. */
+export async function sendChatMessage(room: string, body: string): Promise<{ error?: string; ok?: boolean }> {
+  const user = await getUser();
+  const { canChat, isRoom } = await import("./chat");
+  if (!user || !isRoom(room) || !canChat(user, room)) return { error: "Accès refusé." };
+  const text = body.replace(/\r\n/g, "\n").trim();
+  if (!text) return { error: "Message vide." };
+  if (text.length > 2000) return { error: "Message trop long (2 000 caractères maximum)." };
+  const db = await getDb();
+  await db.insert(schema.chatMessages).values({ room, userId: user.id, body: text });
+  return { ok: true };
+}
+
+/** Supprime un message : son auteur ou un administrateur (modération). */
+export async function deleteChatMessage(id: string): Promise<{ ok?: boolean }> {
+  const user = await getUser();
+  if (!user) return {};
+  const db = await getDb();
+  const where = isAdvisor(user) ? eq(schema.chatMessages.id, id) : and(eq(schema.chatMessages.id, id), eq(schema.chatMessages.userId, user.id));
+  await db.delete(schema.chatMessages).where(where);
+  return { ok: true };
+}
+
 /** Relance le choix automatique du Top Pick (en plus du lundi). */
 export async function repickWeekly() {
   await requireAdvisor();

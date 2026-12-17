@@ -20,6 +20,8 @@ export const users = pgTable("users", {
   liveSeenAt: timestamp("live_seen_at", { withTimezone: true }),
   /** Reçoit un e-mail à chaque mouvement de « Notre portefeuille » (Premium). */
   liveEmail: boolean("live_email").notNull().default(true),
+  /** Accès au chat « Scale » de l'espace VIP, donné à la main depuis l'admin. */
+  scaleMember: boolean("scale_member").notNull().default(false),
 });
 
 export const sessions = pgTable("sessions", {
@@ -150,3 +152,19 @@ export const appSettings = pgTable("app_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export const chatRoom = pgEnum("chat_room", ["commun", "scale"]);
+
+/** Espace VIP : messages des salons de discussion (commun et Scale). */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    room: chatRoom("room").notNull(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("chat_messages_room_idx").on(t.room, t.createdAt)],
+);
+export type ChatMessage = typeof chatMessages.$inferSelect;
