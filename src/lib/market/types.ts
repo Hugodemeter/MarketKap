@@ -50,7 +50,28 @@ export type AnnualFinancials = {
 };
 
 /** Article d'actualité lié à une entreprise. */
-export type NewsItem = { title: string; date: string; summary: string; url?: string; source?: string };
+export type NewsItem = { title: string; date: string; summary: string; url?: string; source?: string; image?: string; time?: number };
+
+/** Une publication de résultats trimestriels : estimations du consensus et chiffres réels (null si à venir). */
+export type Earning = { period: string; date: string; when?: string; epsEst: number | null; epsAct: number | null; revEst: number | null; revAct: number | null };
+
+/** Chiffres clés de marché et d'analystes (hors comptes). */
+export type KeyStats = {
+  forwardPE: number | null;
+  peg: number | null;
+  targetPrice: number | null;
+  analysts: number | null;
+  rating?: string;
+  earnings: Earning[]; // du plus ancien au plus récent, trimestres à venir compris
+  employees: number | null;
+  ceo?: string;
+  hq?: string;
+  ipo?: string;
+};
+
+/** Ligne d'un état financier ; `values` aligné sur `Statements.labels`. */
+export type StatementLine = { key: string; label: string; values: (number | null)[]; kind?: "money" | "ps" | "shares"; strong?: boolean };
+export type Statements = { labels: string[]; income: StatementLine[]; balance: StatementLine[]; cashflow: StatementLine[] };
 
 export type Period = "annual" | "quarter";
 
@@ -69,6 +90,10 @@ export interface MarketProvider {
   history(symbol: string, years?: number): Promise<Bar[]>;
   /** Comptes du plus ancien au plus récent ; en trimestriel, montants du trimestre (pas cumulés). */
   financials(symbol: string, period?: Period): Promise<AnnualFinancials[]>;
+  /** Chiffres clés d'analystes et calendrier des résultats (facultatif selon la source). */
+  keyStats?(symbol: string): Promise<KeyStats | null>;
+  /** États financiers complets, ligne par ligne (facultatif selon la source). */
+  statements?(symbol: string, period?: Period): Promise<Statements | null>;
   /** Taux de change : 1 unité de `from` vaut N unités de `to`. */
   fx(from: string, to: string): Promise<number>;
 }

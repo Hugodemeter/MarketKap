@@ -1,5 +1,6 @@
 import "server-only";
-import type { AnnualFinancials } from "./types";
+import type { AnnualFinancials, Statements } from "./types";
+import { buildStatements } from "./statements";
 
 /**
  * Comptes annuels des sociétés américaines depuis l'API publique XBRL de la SEC (EDGAR), gratuite et officielle.
@@ -8,7 +9,7 @@ import type { AnnualFinancials } from "./types";
  */
 type Fact = { start?: string; end: string; val: number; form?: string; fp?: string; filed?: string };
 type Facts = Record<string, Record<string, { units?: Record<string, Fact[]> }>>;
-export type SecData = { fin: AnnualFinancials[]; quarters: AnnualFinancials[]; shares: number | null };
+export type SecData = { fin: AnnualFinancials[]; quarters: AnnualFinancials[]; shares: number | null; st: { annual: Statements; quarter: Statements } };
 
 const UA = process.env.SEC_USER_AGENT || "MarketKap/1.0 (application d'analyse boursiere)";
 const memo = new Map<number, { at: number; p: Promise<SecData | null> }>();
@@ -171,7 +172,85 @@ async function load(cik: number): Promise<SecData | null> {
     if (!byEnd.has(k)) byEnd.set(k, x);
   }
   const shares = byEnd.size ? [...byEnd.values()].reduce((s, x) => s + x.val, 0) : fin.at(-1)?.sharesOut ?? null;
-  return { fin, quarters, shares };
+  return { fin, quarters, shares, st: secStatements(f, fin.map((x) => x.year), quarters.map((x) => x.label!)) };
+}
+
+/** Concepts us-gaap par ligne canonique ; `neg` : paiement publié en positif, affiché en sortie de trésorerie. */
+const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?: boolean; nonAdd?: boolean }> = {
+  revenue: { t: ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"] },
+  costOfRevenue: { t: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"] },
+  grossProfit: { t: ["GrossProfit"] },
+  rnd: { t: ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"] },
+  sga: { t: ["SellingGeneralAndAdministrativeExpense"] },
+  opex: { t: ["OperatingExpenses", "CostsAndExpenses"] },
+  operatingIncome: { t: ["OperatingIncomeLoss"] },
+  interestIncome: { t: ["InvestmentIncomeInterest", "InterestIncomeOther"] },
+  interestExpense: { t: ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"] },
+  otherNonOp: { t: ["NonoperatingIncomeExpense", "OtherNonoperatingIncomeExpense"] },
+  pretax: { t: ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"] },
+  incomeTax: { t: ["IncomeTaxExpenseBenefit"] },
+  netIncome: { t: ["NetIncomeLoss", "ProfitLoss"] },
+  da: { t: ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"] },
+  epsBasic: { t: ["EarningsPerShareBasic"], unit: "USD/shares", nonAdd: true },
+  epsDiluted: { t: ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"], unit: "USD/shares", nonAdd: true },
+  sharesBasic: { t: ["WeightedAverageNumberOfSharesOutstandingBasic"], unit: "shares", nonAdd: true },
+  sharesDiluted: { t: ["WeightedAverageNumberOfDilutedSharesOutstanding"], unit: "shares", nonAdd: true },
+  cash: { t: ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"], instant: true },
+  shortInvest: { t: ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], instant: true },
+  receivables: { t: ["AccountsReceivableNetCurrent", "ReceivablesNetCurrent"], instant: true },
+  inventory: { t: ["InventoryNet"], instant: true },
+  otherCurrentAssets: { t: ["OtherAssetsCurrent", "PrepaidExpenseAndOtherAssetsCurrent"], instant: true },
+  currentAssets: { t: ["AssetsCurrent"], instant: true },
+  ppe: { t: ["PropertyPlantAndEquipmentNet"], instant: true },
+  goodwill: { t: ["Goodwill"], instant: true },
+  intangibles: { t: ["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"], instant: true },
+  longInvest: { t: ["LongTermInvestments", "MarketableSecuritiesNoncurrent"], instant: true },
+  nonCurrentAssets: { t: ["AssetsNoncurrent"], instant: true },
+  totalAssets: { t: ["Assets"], instant: true },
+  payables: { t: ["AccountsPayableCurrent"], instant: true },
+  deferredRevenue: { t: ["ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent"], instant: true },
+  shortDebt: { t: ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"], instant: true },
+  currentLiabilities: { t: ["LiabilitiesCurrent"], instant: true },
+  longDebt: { t: ["LongTermDebtNoncurrent", "LongTermDebt"], instant: true },
+  nonCurrentLiabilities: { t: ["LiabilitiesNoncurrent"], instant: true },
+  totalLiabilities: { t: ["Liabilities"], instant: true },
+  commonStock: { t: ["CommonStocksIncludingAdditionalPaidInCapital", "CommonStockValue"], instant: true },
+  retained: { t: ["RetainedEarningsAccumulatedDeficit"], instant: true },
+  equity: { t: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], instant: true },
+  sharesOut: { t: ["CommonStockSharesOutstanding"], unit: "shares", instant: true },
+  cfNetIncome: { t: ["ProfitLoss", "NetIncomeLoss"] },
+  cfDa: { t: ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization"] },
+  sbc: { t: ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"] },
+  ocf: { t: ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"] },
+  capex: { t: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], neg: true },
+  acquisitions: { t: ["PaymentsToAcquireBusinessesNetOfCashAcquired"], neg: true },
+  investPurchases: { t: ["PaymentsToAcquireAvailableForSaleSecuritiesDebt", "PaymentsToAcquireInvestments", "PaymentsToAcquireMarketableSecurities"], neg: true },
+  investSales: { t: ["ProceedsFromSaleMaturityAndCollectionsOfInvestments", "ProceedsFromMaturitiesPrepaymentsAndCallsOfAvailableForSaleSecurities", "ProceedsFromSaleAndMaturityOfMarketableSecurities"] },
+  icf: { t: ["NetCashProvidedByUsedInInvestingActivities", "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations"] },
+  debtIssued: { t: ["ProceedsFromIssuanceOfLongTermDebt", "ProceedsFromIssuanceOfDebt"] },
+  debtRepaid: { t: ["RepaymentsOfLongTermDebt", "RepaymentsOfDebt"], neg: true },
+  stockIssued: { t: ["ProceedsFromIssuanceOfCommonStock", "ProceedsFromStockOptionsExercised"] },
+  buybacks: { t: ["PaymentsForRepurchaseOfCommonStock"], neg: true },
+  dividends: { t: ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"], neg: true },
+  fcfFin: { t: ["NetCashProvidedByUsedInFinancingActivities", "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"] },
+  netChange: { t: ["CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect", "CashAndCashEquivalentsPeriodIncreaseDecrease"] },
+};
+
+/** États complets (annuels et trimestriels) à partir des mêmes faits XBRL. */
+function secStatements(f: Facts, years: number[], qlabels: string[]): { annual: Statements; quarter: Statements } {
+  const qk = qlabels.map((l) => { const [t, y] = l.split(" "); return `${y}-${t.slice(1)}`; });
+  const A = new Map<string, (number | null)[]>(), Q = new Map<string, (number | null)[]>();
+  for (const [k, d] of Object.entries(TAGS)) {
+    const unit = d.unit ?? "USD", v = (n: number) => (d.neg ? -Math.abs(n) : n);
+    const a = annual(f, d.t, unit, d.instant);
+    A.set(k, years.map((y) => (a.has(y) ? v(a.get(y)!) : null)));
+    const q = quarterly(f, d.t, unit, d.instant, !d.nonAdd);
+    Q.set(k, qk.map((x) => (q.has(x) ? v(q.get(x)!) : null)));
+  }
+  return {
+    annual: buildStatements(years.map(String), (k) => A.get(k)),
+    quarter: buildStatements(qlabels, (k) => Q.get(k)),
+  };
 }
 
 /** Données SEC mises en mémoire un jour par instance (le fichier source pèse plusieurs Mo). */

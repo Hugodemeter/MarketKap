@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { positionOf, type MyPosition } from "@/lib/stats";
-import { cagr, finCharts, ratios } from "@/lib/analysis";
+import { cagr, finCharts, ratioHistory, ratios } from "@/lib/analysis";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
@@ -11,6 +11,8 @@ import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
 import { FinGrid } from "@/components/FinGrid";
 import { Ratios } from "@/components/Ratios";
+import { StatementTable, RatioHistory } from "@/components/StatementTable";
+import { EarningsDialog } from "@/components/EarningsDialog";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
@@ -19,8 +21,8 @@ import { OurAnalysis } from "@/components/OurAnalysis";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
-const TABS = [["analyse", "Notre analyse"], ["recap", "Récap"], ["graphique", "Graphique"], ["fondamentaux", "Données financières"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités et projets"]] as const;
-type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string }> };
+const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["graphique", "Graphique"], ["fondamentaux", "Finances"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités"]] as const;
+type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string; vue?: string }> };
 
 // Rédaction par l'IA : laisser jusqu'à 5 minutes.
 export const maxDuration = 300;
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: P) {
 
 export default async function StockPage({ params, searchParams }: P) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
-  const { onglet, periode } = await searchParams;
+  const { onglet, periode, vue } = await searchParams;
   const quarterly = periode === "trimestriel";
   const tab = TABS.find(([k]) => k === onglet)?.[0] ?? "recap";
   const [profile, [quote], fin, user] = await Promise.all([
@@ -44,8 +46,6 @@ export default async function StockPage({ params, searchParams }: P) {
   if (!profile || !quote) notFound();
   const cur = profile.currency;
   const last = fin.at(-1);
-  const pe = last && last.eps > 0 ? quote.price / last.eps : null;
-  const dy = last ? last.dividendsPaid / last.sharesOut / quote.price : null;
 
   let portfolios: { id: string; name: string }[] = [];
   let calls: (typeof schema.calls.$inferSelect)[] = [];
@@ -69,68 +69,49 @@ export default async function StockPage({ params, searchParams }: P) {
   const posCard = mine && <MyPositionCard p={mine} />;
   const pick = calls[0] ?? null;
   const shownTab = tab === "analyse" && !pick ? "recap" : tab;
-  const news = tab === "actualites" || tab === "recap" ? await market.news(symbol).catch(() => []) : [];
+  const news = tab === "actualites" || shownTab === "recap" ? await market.news(symbol).catch(() => []) : [];
+  const sub = [symbol.replace(/\.US$/, ""), profile.exchange, cur, profile.industry || profile.sector].filter(Boolean).join(" · ");
 
   return (
     <>
       <section>
         <div className="wrap">
-          <div className="co-hd">
-            <div>
-              <div className="row" style={{ alignItems: "center", gap: 12 }}>
-                <Logo symbol={symbol} name={profile.name} src={profile.logo ?? market.logo(symbol)} size={52} />
-                {profile.sector && <span className="tag">{profile.sector}</span>}
-                <span className="tag">{profile.exchange}</span>
-              </div>
-              <h1 style={{ marginTop: 10 }}>{profile.name} <span className="mute" style={{ fontSize: ".5em" }}>{symbol}</span></h1>
-            </div>
-            <div style={{ textAlign: "right" }}>
+          <div className="co-top">
+            <Logo symbol={symbol} name={profile.name} src={profile.logo ?? market.logo(symbol)} size={48} />
+            <div className="co-id"><h1>{profile.name}</h1><div className="co-sub">{sub}</div></div>
+            <div className="co-px">
               {isFinite(quote.price) ? (<>
-                <div className="big">{money(quote.price, cur)}</div>
-                <span className={tone(quote.changePct)}>{money(quote.change, cur)} ({pct(quote.changePct, 2)}) aujourd&apos;hui</span>
+                <div className="co-p">{money(quote.price, cur)}</div>
+                <div className={tone(quote.changePct)}>{quote.changePct >= 0 ? "▲" : "▼"} {pct(Math.abs(quote.changePct), 2, false)} <span className="mute">aujourd&apos;hui</span></div>
               </>) : <span className="mute">Cours momentanément indisponible</span>}
-              {portfolios.length > 0 && <div style={{ marginTop: 12 }}><AddStockDialog portfolios={portfolios} symbol={symbol} name={profile.name} defaultPrice={isFinite(quote.price) ? +quote.price.toFixed(2) : undefined} label="+ Ajouter au portefeuille" /></div>}
+              {portfolios.length > 0 && <div style={{ marginTop: 10 }}><AddStockDialog portfolios={portfolios} symbol={symbol} name={profile.name} defaultPrice={isFinite(quote.price) ? +quote.price.toFixed(2) : undefined} label="+ Ajouter au portefeuille" className="co-add" /></div>}
             </div>
-          </div>
-          <div className="ratios" style={{ marginTop: 22 }}>
-            {[["Capitalisation", compact(quote.marketCap, cur)], ["PER", num(pe, 1)], ["Rendement", dy == null ? "—" : pct(dy, 2, false)], ["Plus bas / haut 52 sem.", `${num(quote.yearLow, 2)} – ${num(quote.yearHigh, 2)}`], ["Croissance CA 5 ans", pct(cagr(fin.map((f) => f.revenue), 5))]].filter(([, b]) => b && b !== "—" && !b.includes("NaN")).map(([a, b]) => (
-              <div key={a}><span className="mute sm">{a}</span><b>{b}</b></div>
-            ))}
           </div>
         </div>
       </section>
       <section className="band" style={{ paddingTop: 0 }}>
         <div className="wrap">
-          <nav className="tabs" aria-label="Analyse">
+          <nav className="tabs co-tabs" aria-label="Analyse">
             {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
           </nav>
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
           {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 10).catch(() => [])} currency={cur} /></div>{posCard}</>}
-          {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} />}
-          {tab === "ratios" && (fin.length ? <Ratios groups={ratios(fin, quote)} currency={cur} /> : <p className="panel">Ratios indisponibles pour cette valeur.</p>)}
+          {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} />}
+          {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} fin={fin} currency={cur} />}
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
           {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} position={posCard} />}
           {tab === "actualites" && (
             <div className="grid2">
-              <div className="panel">
-                <h2>Actualités</h2>
-                <div className="news">
-                  {news.map((n, i) => (
-                    <article key={i}>
-                      <span className="mute sm">{new Date(n.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}{n.source ? ` · ${n.source}` : ""}</span>
-                      <h3 style={{ marginTop: 4 }}>{n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.title}</a> : n.title}</h3>
-                      {n.summary && <p>{n.summary.length > 280 ? n.summary.slice(0, 280) + "…" : n.summary}</p>}
-                    </article>
-                  ))}
-                  {!news.length && <p className="mute">Aucune actualité récente.</p>}
-                </div>
+              <div className="rw-card">
+                <h3>Actualités</h3>
+                <NewsList items={news} />
               </div>
-              <div className="panel" style={{ alignSelf: "start" }}>
-                <h2>Projets et catalyseurs</h2>
+              <div className="rw-card" style={{ alignSelf: "start" }}>
+                <h3>Projets et catalyseurs</h3>
                 {calls.length ? calls.map((c) => <div key={c.id} style={{ marginBottom: 12 }}><b>{c.title}</b><p className="mute sm" style={{ margin: "4px 0 0" }}>{c.thesis}</p></div>)
-                  : <p className="mute">Les projets suivis (lancements, investissements, acquisitions) ressortent dans les actualités ci-contre. Nos analyses détaillées apparaissent ici quand l&apos;action fait l&apos;objet d&apos;un call.</p>}
+                  : <p className="mute sm">Les projets suivis (lancements, investissements, acquisitions) ressortent dans les actualités ci-contre. Nos analyses détaillées apparaissent ici quand l&apos;action fait l&apos;objet d&apos;un stock pick.</p>}
               </div>
             </div>
           )}
@@ -140,48 +121,98 @@ export default async function StockPage({ params, searchParams }: P) {
   );
 }
 
+/** « il y a 16 min », « il y a 3 h », sinon la date. */
+function ago(n: NewsItem) {
+  const t = n.time || Date.parse(n.date + "T12:00:00");
+  const m = (Date.now() - t) / 60000;
+  if (n.time && m >= 0 && m < 60) return `il y a ${Math.max(1, Math.round(m))} min`;
+  if (n.time && m >= 0 && m < 24 * 60) return `il y a ${Math.round(m / 60)} h`;
+  return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function NewsList({ items, max = 12 }: { items: NewsItem[]; max?: number }) {
+  if (!items.length) return <p className="fw-empty">Aucune actualité récente.</p>;
+  return (
+    <div className="nwl">
+      {items.slice(0, max).map((n, i) => {
+        const body = (<>
+          <div><p>{n.title}</p><small>{n.source ? `${n.source} · ` : ""}{ago(n)}{n.url ? " ↗" : ""}</small></div>
+          {n.image && <img src={n.image} alt="" loading="lazy" />}
+        </>);
+        return n.url ? <a key={i} className="nw" href={n.url} target="_blank" rel="noreferrer">{body}</a> : <div key={i} className="nw">{body}</div>;
+      })}
+    </div>
+  );
+}
+
 /** Cours de clôture à la fin de chaque période (dernier cours connu à cette date). */
 function periodPrices(f: AnnualFinancials[], bars: Bar[], quarterly: boolean) {
-  return f.map((x) => {
-    const q = quarterly ? Number(/T(\d)/.exec(x.label ?? "")?.[1]) : 4;
-    const end = `${x.year}-${String((q || 4) * 3).padStart(2, "0")}-31`;
+  return labelPrices(f.map((x) => x.label ?? String(x.year)), bars, quarterly);
+}
+function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
+  return labels.map((l) => {
+    const year = Number(/\d{4}/.exec(l)?.[0]);
+    const q = quarterly ? Number(/T(\d)/.exec(l)?.[1]) : 4;
+    const end = `${year}-${String((q || 4) * 3).padStart(2, "0")}-31`;
     let p: number | null = null;
     for (const b of bars) { if (b.time <= end) p = b.close; else break; }
     return bars.length && bars[0].time <= end ? p : null;
   });
 }
 
-async function FinData({ symbol, quarterly, currency }: { symbol: string; quarterly: boolean; currency: string }) {
-  const [f, bars] = await Promise.all([
+const VIEWS = [["graphiques", "Graphiques"], ["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
+
+async function FinData({ symbol, quarterly, currency, view }: { symbol: string; quarterly: boolean; currency: string; view?: string }) {
+  const v = VIEWS.find(([k]) => k === view)?.[0] ?? "graphiques";
+  const per = quarterly ? "trimestriel" : "annuel";
+  const [f, bars, st] = await Promise.all([
     market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
-    market.history(symbol, 10).catch(() => [] as Bar[]),
+    v === "graphiques" ? market.history(symbol, 10).catch(() => [] as Bar[]) : ([] as Bar[]),
+    v !== "graphiques" && market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
   ]);
-  const labels = f.map((x) => x.label ?? String(x.year));
+  const labels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
+  const lines = st ? (v === "resultat" ? st.income : v === "bilan" ? st.balance : st.cashflow) : [];
+  const title = VIEWS.find(([k]) => k === v)![1];
   return (
     <div className="finwhite">
       <div className="fw-top">
         <div>
-          <h2>Données financières</h2>
-          <p>{f.length ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · montants en ${currency}` : "Aucune donnée pour cette période."}</p>
+          <h2>Finances</h2>
+          <p>{labels.length ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · ${v === "graphiques" ? `montants en ${currency}` : `en millions de ${currency}, sauf BPA`}` : "Aucune donnée pour cette période."}</p>
         </div>
         <nav className="fw-seg" aria-label="Période">
-          <Link href="?onglet=fondamentaux&periode=annuel" scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
-          <Link href="?onglet=fondamentaux&periode=trimestriel" scroll={false} aria-current={quarterly ? "page" : undefined}>Trimestriel</Link>
+          <Link href={`?onglet=fondamentaux&periode=annuel&vue=${v}`} scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
+          <Link href={`?onglet=fondamentaux&periode=trimestriel&vue=${v}`} scroll={false} aria-current={quarterly ? "page" : undefined}>Trimestriel</Link>
         </nav>
       </div>
-      {f.length ? <FinGrid charts={finCharts(f, periodPrices(f, bars, quarterly), quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>}
+      <nav className="fin-views" aria-label="État financier">
+        {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === v ? "page" : undefined}>{l}</Link>)}
+      </nav>
+      {v === "graphiques"
+        ? (f.length ? <FinGrid charts={finCharts(f, periodPrices(f, bars, quarterly), quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
+        : st ? <StatementTable title={title} labels={st.labels} lines={lines} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur (actions hors États-Unis : disponibles avec EODHD).</p>}
     </div>
   );
 }
 
-type Row = [string, string, string?];
-function KV({ title, rows }: { title: string; rows: Row[] }) {
-  rows = rows.filter(([, v]) => v && v !== "—" && !v.includes("NaN"));
-  if (!rows.length) return <div className="kv"><h3>{title}</h3><p className="fw-empty">Données disponibles avec la source de données complète (EODHD).</p></div>;
+async function RatiosTab({ symbol, quote, fin, currency }: { symbol: string; quote: Quote; fin: AnnualFinancials[]; currency: string }) {
+  const [st, bars, ks] = await Promise.all([
+    market.statements ? market.statements(symbol, "annual").catch(() => null) : null,
+    market.history(symbol, 10).catch(() => [] as Bar[]),
+    market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
+  ]);
+  const groups = fin.length ? ratios(fin, quote) : [];
+  if (groups[0] && ks) {
+    groups[0].items.splice(1, 0, { label: "PER prévisionnel", value: ks.forwardPE, kind: "x" });
+    if (ks.peg != null) groups[0].items.push({ label: "PEG (analystes)", value: ks.peg, kind: "x" });
+  }
+  const hist = st ? ratioHistory(st, labelPrices(st.labels, bars, false)) : [];
+  if (!groups.length && !hist.length) return <p className="panel">Ratios indisponibles pour cette valeur.</p>;
   return (
-    <div className="kv">
-      <h3>{title}</h3>
-      <dl>{rows.map(([k, v, t]) => <div key={k}><dt>{k}</dt><dd className={t}>{v}</dd></div>)}</dl>
+    <div className="finwhite">
+      <div className="fw-top"><div><h2>Ratios</h2><p>Aujourd&apos;hui, puis exercice par exercice (cours de fin d&apos;exercice).</p></div></div>
+      {groups.length > 0 && <Ratios groups={groups} currency={currency} />}
+      {hist.length > 0 && <div className="st-list"><RatioHistory tables={hist} labels={st!.labels} currency={currency} /></div>}
     </div>
   );
 }
@@ -211,105 +242,84 @@ function MyPositionCard({ p }: { p: MyPosition }) {
 async function Recap({ symbol, quote, profile, fin, news, calls, currency, position }: {
   symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; calls: (typeof schema.calls.$inferSelect)[]; currency: string; position?: React.ReactNode;
 }) {
-  const [bars, qs] = await Promise.all([
+  const [bars, qs, ks] = await Promise.all([
     market.history(symbol, 10).catch(() => [] as Bar[]),
     market.financials(symbol, "quarter").catch(() => [] as AnnualFinancials[]),
+    market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
   ]);
   const ttmOk = qs.length >= 4;
   const sum = (k: keyof AnnualFinancials, from = 4, to = 0) => qs.slice(qs.length - from, qs.length - to || undefined).reduce((t, x) => t + (x[k] as number), 0);
   const last = fin.at(-1), prev = fin.at(-2);
   const T = (k: keyof AnnualFinancials) => (ttmOk ? sum(k) : last ? (last[k] as number) : null);
-  const rev = T("revenue"), ni = T("netIncome"), fcf = T("freeCashFlow"), op = T("operatingIncome"), gp = T("grossProfit"), div = T("dividendsPaid");
-  const revPrev = qs.length >= 8 ? sum("revenue", 8, 4) : prev?.revenue ?? null;
-  const bal = (ttmOk ? qs.at(-1) : last) ?? null;
+  const P = (k: keyof AnnualFinancials) => (qs.length >= 8 ? sum(k, 8, 4) : prev ? (prev[k] as number) : null);
+  const g = (a: number | null, b: number | null) => (a != null && b != null && b > 0 ? a / b - 1 : null);
+  const rev = T("revenue"), ni = T("netIncome"), eps = ttmOk ? sum("eps") : last?.eps ?? null;
+  const revG = g(rev, P("revenue")), niG = g(ni, P("netIncome"));
   const price = quote.price, ok = Number.isFinite(price) && price > 0;
-  const shares = ok && quote.marketCap ? quote.marketCap / price : bal?.sharesOut ?? null;
-  const eps = ttmOk ? sum("eps") : last?.eps ?? null;
-  const mc = quote.marketCap || null;
-  const ev = mc && bal ? mc + (bal.totalDebt || 0) - (bal.cash || 0) : null;
-  const r = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && b > 0 && Number.isFinite(a) ? a / b : null);
-  const x = (v: number | null) => (v == null ? "—" : `${num(v, 1)}x`);
-  const vol = bars.slice(-63), avgVol = vol.length ? vol.reduce((t, b) => t + b.volume, 0) / vol.length : null;
-  const y1 = bars.length > 252 ? bars.at(-1)!.close / bars.at(-253)!.close - 1 : null;
-  const dps = r(div, shares);
-  const per = ttmOk ? "12 derniers mois" : `exercice ${last?.year ?? ""}`;
+  const mc = Number.isFinite(quote.marketCap) && quote.marketCap > 0 ? quote.marketCap : null;
+  const pe = eps && eps > 0 && ok ? price / eps : null;
+  const epsG = cagr(fin.map((f) => f.eps), Math.min(5, fin.length - 1));
+  const peg = ks?.peg ?? (pe && epsG && epsG > 0 ? pe / (epsG * 100) : null);
+  const tgt = ks?.targetPrice ?? null, up = tgt && ok ? tgt / price - 1 : null;
+  const earnings = ks?.earnings ?? [];
+  const next = earnings.find((e) => e.epsAct == null);
+  const x = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : num(v, 1));
+  const per = ttmOk ? " (12 m)" : last ? ` (${last.year})` : "";
+  const G = ({ v }: { v: number | null }) => (v == null ? null : <small className={tone(v)}> {pct(v, 0)}</small>);
 
-  const valo: Row[] = [
+  const stats: [string, React.ReactNode][] = [
     ["Capitalisation", compact(mc, currency)],
-    ["Valeur d'entreprise", compact(ev, currency)],
-    ["PER", x(eps && eps > 0 && ok ? price / eps : null)],
-    ["Cours / ventes", x(r(mc, rev))],
-    ["Cours / FCF", x(fcf && fcf > 0 ? r(mc, fcf) : null)],
-    ["VE / résultat opérationnel", x(op && op > 0 ? r(ev, op) : null)],
-    ["Cours / fonds propres", x(r(mc, bal?.totalEquity))],
+    [`Revenus${per}`, <>{compact(rev, currency)}<G v={revG} /></>],
+    [`Résultat net${per}`, <>{compact(ni, currency)}<G v={niG} /></>],
+    [`BPA${per}`, eps == null ? "—" : money(eps, currency)],
+    ["PER", x(pe)],
+    ["PER prévisionnel", x(ks?.forwardPE)],
+    ["PEG", x(peg)],
+    ["Objectif moyen des analystes", tgt ? <>{money(tgt, currency)}{up != null && <small className={tone(up)}> {pct(up, 0)}</small>}</> : "—"],
   ];
-  const results: Row[] = [
-    ["Chiffre d'affaires", compact(rev, currency)],
-    ["Croissance du CA", pct(rev != null && revPrev ? rev / revPrev - 1 : null), tone(rev != null && revPrev ? rev / revPrev - 1 : null)],
-    ["Résultat net", compact(ni, currency)],
-    ["BPA", eps == null ? "—" : money(eps, currency)],
-    ["Free cash flow", compact(fcf, currency)],
-    ["Marge brute", pct(r(gp, rev), 1, false)],
-    ["Marge opérationnelle", pct(r(op, rev), 1, false)],
-    ["Marge nette", pct(r(ni, rev), 1, false)],
-  ];
-  const action: Row[] = [
-    ["Plus bas / haut 52 sem.", Number.isFinite(quote.yearLow) && quote.yearHigh ? `${num(quote.yearLow, 2)} – ${num(quote.yearHigh, 2)}` : "—"],
-    ["Variation sur 1 an", pct(y1), tone(y1)],
-    ["Volume moyen (3 mois)", avgVol ? compact(avgVol) : "—"],
-    ["Actions en circulation", compact(shares)],
-    ["Dividende par action", dps ? money(dps, currency) : "—"],
-    ["Rendement", dps && ok ? pct(dps / price, 2, false) : "—"],
-    ["Rentabilité des fonds propres", pct(last ? r(last.netIncome, last.totalEquity) : null, 1, false)],
-    ["Dette nette", compact(bal ? (bal.totalDebt || 0) - (bal.cash || 0) : null, currency)],
-  ];
+  const nextLabel = next?.date ? new Date(next.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "Voir";
+  const desc = profile.description ? (profile.description.length > 520 ? profile.description.slice(0, 520).replace(/\s+\S*$/, "") + "…" : profile.description) : "";
+  const facts = ([
+    ["Secteur", profile.sector], ["Industrie", profile.industry], ["Pays", profile.country], ["Siège", ks?.hq], ["Dirigeant", ks?.ceo],
+    ["Salariés", ks?.employees ? num(ks.employees, 0) : undefined], ["Introduction en bourse", ks?.ipo ? ks.ipo.slice(0, 4) : undefined], ["Place", profile.exchange],
+  ] as [string, string | undefined][]).filter(([, v]) => v);
 
   return (
-    <div className="finwhite recapw">
-      <div className="rw-top">
-        <div className="rw-card rw-chart"><h3>Cours</h3><MiniPriceChart bars={bars} currency={currency} /></div>
-        <div className="rw-card"><KV title="Valorisation" rows={valo} /></div>
+    <div className="ov">
+      <div className="ov-1">
+        <div className="rw-card ov-chart"><MiniPriceChart bars={bars} currency={currency} /></div>
+        <div className="rw-card ov-stats">
+          {stats.map(([k, v]) => <div key={k} className="ks"><span>{k}</span><b>{v}</b></div>)}
+          <div className="ks"><span>Résultats (earnings)</span><b><EarningsDialog symbol={symbol} earnings={earnings} currency={currency}>{nextLabel} ›</EarningsDialog></b></div>
+        </div>
       </div>
       {position}
-      <div className="rw-3">
-        <div className="rw-card"><KV title={`Résultats · ${per}`} rows={results} /></div>
-        <div className="rw-card"><KV title="L'action" rows={action} /></div>
+      <div className="ov-2">
+        <div className="rw-card">
+          <div className="rw-hd"><h3>Dernières actualités</h3><Link href="?onglet=actualites" scroll={false}>Tout voir</Link></div>
+          <NewsList items={news} max={5} />
+        </div>
         <div className="rw-card rw-prof">
           <h3>Profil</h3>
-          <p>{profile.description ? (profile.description.length > 520 ? profile.description.slice(0, 520).replace(/\s+\S*$/, "") + "…" : profile.description) : "Description indisponible."}</p>
+          {desc && <p>{desc}</p>}
           <dl>
-            {([["Secteur", profile.sector], ["Industrie", profile.industry], ["Pays", profile.country], ["Place", profile.exchange]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            {profile.website && <div><dt>Site</dt><dd><a href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>}
+            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            {profile.website && <div><dt>Site</dt><dd><a href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></dd></div>}
           </dl>
         </div>
       </div>
-      <div className={calls.length ? "rw-2" : ""}>
+      {calls.length > 0 && (
         <div className="rw-card">
-          <div className="rw-hd"><h3>Dernières actualités</h3><Link href="?onglet=actualites" scroll={false}>Tout voir</Link></div>
-          {news.length ? (
-            <ul className="rw-news">
-              {news.slice(0, 6).map((n, i) => (
-                <li key={i}>
-                  {n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.title}</a> : <span>{n.title}</span>}
-                  <small>{n.source ? `${n.source} · ` : ""}{new Date(n.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</small>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="fw-empty">Aucune actualité récente.</p>}
+          <div className="rw-hd"><h3>Notre stock pick</h3><Link href="?onglet=analyse" scroll={false}>Lire notre analyse</Link></div>
+          {calls.slice(0, 1).map((c) => (
+            <div key={c.id}>
+              <p style={{ margin: "0 0 6px", fontWeight: 500 }}>{c.title}</p>
+              <p className="rw-q">{c.thesis}</p>
+              <small className="rw-sm">Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(price / c.entryPrice - 1)}>{pct(price / c.entryPrice - 1)}</b></small>
+            </div>
+          ))}
         </div>
-        {calls.length > 0 && (
-          <div className="rw-card">
-            <div className="rw-hd"><h3>Notre stock pick</h3><Link href="?onglet=analyse" scroll={false}>Lire notre analyse</Link></div>
-            {calls.slice(0, 1).map((c) => (
-              <div key={c.id}>
-                <p style={{ margin: "0 0 6px", fontWeight: 500 }}>{c.title}</p>
-                <p className="rw-q">{c.thesis}</p>
-                <small className="rw-sm">Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(price / c.entryPrice - 1)}>{pct(price / c.entryPrice - 1)}</b></small>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

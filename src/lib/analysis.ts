@@ -1,4 +1,5 @@
-import type { AnnualFinancials, Quote } from "./market/types";
+import type { AnnualFinancials, Quote, Statements } from "./market/types";
+import { line } from "./market/statements";
 
 export const cagr = (a: number[], years: number): number | null => {
   if (a.length <= years) return null;
@@ -157,4 +158,104 @@ export function finCharts(f: AnnualFinancials[], prices: (number | null)[], quar
       { name: "Prix / FCF", color: C.amber, values: prices.map((p, i) => (p && fcfT[i] && fcfT[i]! > 0 && f[i].sharesOut ? (p * f[i].sharesOut) / fcfT[i]! : null)) },
     ] },
   ].filter((c) => c.series.length && c.series.some((s) => s.values.some((y) => y != null && y !== 0))) as FinChart[];
+}
+
+/** Ratios historiques, exercice par exercice, calculés sur les états complets et le cours de fin d'exercice. */
+export type RatioRow = { label: string; kind: "x" | "pct" | "days" | "money"; values: (number | null)[] };
+export type RatioTable = { title: string; rows: RatioRow[] };
+
+export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTable[] {
+  const n = st.labels.length;
+  const L = (k: string) => line(st, k);
+  const rev = L("revenue"), gp = L("grossProfit"), op = L("operatingIncome"), ni = L("netIncome"), ebitda = L("ebitda"), intE = L("interestExpense"), tax = L("incomeTax"), pre = L("pretax");
+  const eps = L("epsDiluted"), shD = L("sharesDiluted"), shO = L("sharesOut"), cogs = L("costOfRevenue"), rnd = L("rnd"), sbc = L("sbc");
+  const cash = L("cash"), sti = L("shortInvest"), rec = L("receivables"), inv = L("inventory"), ca = L("currentAssets"), ta = L("totalAssets"), pay = L("payables");
+  const cl = L("currentLiabilities"), sd = L("shortDebt"), ld = L("longDebt"), tl = L("totalLiabilities"), eq = L("equity");
+  const ocf = L("ocf"), capex = L("capex"), fcf = L("fcf"), divs = L("dividends"), bb = L("buybacks");
+  const v = (a: (number | null)[], i: number) => (a[i] == null ? null : a[i]!);
+  const d = (a: number | null, b: number | null) => (a != null && b != null && b !== 0 && Number.isFinite(a / b) ? a / b : null);
+  const pos = (a: number | null, b: number | null) => (b != null && b > 0 ? d(a, b) : null);
+  const S = (f: (i: number) => number | null) => Array.from({ length: n }, (_, i) => f(i));
+  const shares = (i: number) => v(shO, i) ?? v(shD, i);
+  const mcap = (i: number) => (prices[i] != null && shares(i) ? prices[i]! * shares(i)! : null);
+  const debt = (i: number) => (v(sd, i) ?? 0) + (v(ld, i) ?? 0) || null;
+  const netDebt = (i: number) => (debt(i) ?? 0) - (v(cash, i) ?? 0) - (v(sti, i) ?? 0);
+  const ev = (i: number) => (mcap(i) == null ? null : mcap(i)! + netDebt(i));
+  const avg = (a: (number | null)[], i: number) => (i > 0 && a[i] != null && a[i - 1] != null ? (a[i]! + a[i - 1]!) / 2 : v(a, i));
+  const yoy = (a: (number | null)[]) => S((i) => (i > 0 && a[i - 1] != null && a[i - 1]! > 0 && a[i] != null ? a[i]! / a[i - 1]! - 1 : null));
+  const taxRate = (i: number) => { const t = pos(v(tax, i), v(pre, i)); return t != null && t >= 0 && t < 0.5 ? t : 0.21; };
+  const dps = (i: number) => (divs[i] != null && shares(i) ? Math.abs(divs[i]!) / shares(i)! : null);
+  const fcfps = (i: number) => (fcf[i] != null && shares(i) ? fcf[i]! / shares(i)! : null);
+
+  const T: RatioTable[] = [
+    { title: "Valorisation (cours de fin d'exercice)", rows: [
+      { label: "PER", kind: "x", values: S((i) => pos(prices[i], v(eps, i))) },
+      { label: "Cours / ventes", kind: "x", values: S((i) => pos(mcap(i), v(rev, i))) },
+      { label: "Cours / valeur comptable", kind: "x", values: S((i) => pos(mcap(i), v(eq, i))) },
+      { label: "Cours / FCF", kind: "x", values: S((i) => pos(mcap(i), v(fcf, i))) },
+      { label: "Cours / flux d'exploitation", kind: "x", values: S((i) => pos(mcap(i), v(ocf, i))) },
+      { label: "VE / CA", kind: "x", values: S((i) => pos(ev(i), v(rev, i))) },
+      { label: "VE / EBITDA", kind: "x", values: S((i) => pos(ev(i), v(ebitda, i))) },
+      { label: "VE / EBIT", kind: "x", values: S((i) => pos(ev(i), v(op, i))) },
+      { label: "Rendement FCF", kind: "pct", values: S((i) => pos(fcfps(i), prices[i])) },
+      { label: "Rendement bénéficiaire", kind: "pct", values: S((i) => pos(v(eps, i), prices[i])) },
+      { label: "Rendement du dividende", kind: "pct", values: S((i) => pos(dps(i), prices[i])) },
+      { label: "Capitalisation", kind: "money", values: S(mcap) },
+      { label: "Valeur d'entreprise", kind: "money", values: S(ev) },
+    ] },
+    { title: "Rentabilité", rows: [
+      { label: "Marge brute", kind: "pct", values: S((i) => pos(v(gp, i), v(rev, i))) },
+      { label: "Marge EBITDA", kind: "pct", values: S((i) => pos(v(ebitda, i), v(rev, i))) },
+      { label: "Marge opérationnelle", kind: "pct", values: S((i) => pos(v(op, i), v(rev, i))) },
+      { label: "Marge nette", kind: "pct", values: S((i) => pos(v(ni, i), v(rev, i))) },
+      { label: "Marge FCF", kind: "pct", values: S((i) => pos(v(fcf, i), v(rev, i))) },
+      { label: "ROE (rentabilité des capitaux propres)", kind: "pct", values: S((i) => pos(v(ni, i), avg(eq, i))) },
+      { label: "ROA (rentabilité de l'actif)", kind: "pct", values: S((i) => pos(v(ni, i), avg(ta, i))) },
+      { label: "ROIC (capitaux investis)", kind: "pct", values: S((i) => { const ic = (v(eq, i) ?? 0) + netDebt(i); return op[i] == null ? null : pos(op[i]! * (1 - taxRate(i)), ic); }) },
+      { label: "ROCE (capitaux employés)", kind: "pct", values: S((i) => pos(v(op, i), ta[i] != null && cl[i] != null ? ta[i]! - cl[i]! : null)) },
+      { label: "Taux d'imposition effectif", kind: "pct", values: S((i) => pos(v(tax, i), v(pre, i))) },
+    ] },
+    { title: "Croissance sur un an", rows: [
+      { label: "Chiffre d'affaires", kind: "pct", values: yoy(rev) },
+      { label: "Marge brute", kind: "pct", values: yoy(gp) },
+      { label: "Résultat opérationnel", kind: "pct", values: yoy(op) },
+      { label: "EBITDA", kind: "pct", values: yoy(ebitda) },
+      { label: "Résultat net", kind: "pct", values: yoy(ni) },
+      { label: "BPA dilué", kind: "pct", values: yoy(eps) },
+      { label: "Free cash flow", kind: "pct", values: yoy(fcf) },
+      { label: "Dividende par action", kind: "pct", values: yoy(S(dps)) },
+      { label: "Nombre d'actions", kind: "pct", values: S((i) => (i > 0 && shares(i) && shares(i - 1) ? shares(i)! / shares(i - 1)! - 1 : null)) },
+    ] },
+    { title: "Solidité financière", rows: [
+      { label: "Liquidité générale (actif / passif courant)", kind: "x", values: S((i) => pos(v(ca, i), v(cl, i))) },
+      { label: "Liquidité réduite (hors stocks)", kind: "x", values: S((i) => pos(ca[i] != null ? ca[i]! - (v(inv, i) ?? 0) : null, v(cl, i))) },
+      { label: "Ratio de trésorerie", kind: "x", values: S((i) => pos((v(cash, i) ?? 0) + (v(sti, i) ?? 0) || null, v(cl, i))) },
+      { label: "Dette / capitaux propres", kind: "x", values: S((i) => pos(debt(i), v(eq, i))) },
+      { label: "Dette nette / EBITDA", kind: "x", values: S((i) => pos(netDebt(i), v(ebitda, i))) },
+      { label: "Dette / actif", kind: "pct", values: S((i) => pos(debt(i), v(ta, i))) },
+      { label: "Passif / actif", kind: "pct", values: S((i) => pos(v(tl, i), v(ta, i))) },
+      { label: "Couverture des intérêts (EBIT / intérêts)", kind: "x", values: S((i) => (intE[i] ? pos(v(op, i), Math.abs(intE[i]!)) : null)) },
+      { label: "Dette nette", kind: "money", values: S((i) => (debt(i) == null && cash[i] == null ? null : netDebt(i))) },
+    ] },
+    { title: "Efficacité", rows: [
+      { label: "Rotation de l'actif", kind: "x", values: S((i) => pos(v(rev, i), avg(ta, i))) },
+      { label: "Rotation des stocks", kind: "x", values: S((i) => (cogs[i] ? pos(Math.abs(cogs[i]!), avg(inv, i)) : null)) },
+      { label: "Délai de paiement clients", kind: "days", values: S((i) => { const r = pos(avg(rec, i), v(rev, i)); return r == null ? null : r * 365; }) },
+      { label: "Délai de paiement fournisseurs", kind: "days", values: S((i) => { const r = cogs[i] ? pos(avg(pay, i), Math.abs(cogs[i]!)) : null; return r == null ? null : r * 365; }) },
+      { label: "Capex / CA", kind: "pct", values: S((i) => (capex[i] == null ? null : pos(Math.abs(capex[i]!), v(rev, i)))) },
+      { label: "R&D / CA", kind: "pct", values: S((i) => pos(v(rnd, i), v(rev, i))) },
+      { label: "Rémunération en actions / CA", kind: "pct", values: S((i) => pos(v(sbc, i), v(rev, i))) },
+      { label: "Conversion du résultat en FCF", kind: "pct", values: S((i) => pos(v(fcf, i), v(ni, i))) },
+    ] },
+    { title: "Rémunération de l'actionnaire", rows: [
+      { label: "Taux de distribution", kind: "pct", values: S((i) => (divs[i] ? pos(Math.abs(divs[i]!), v(ni, i)) : null)) },
+      { label: "Dividendes / FCF", kind: "pct", values: S((i) => (divs[i] ? pos(Math.abs(divs[i]!), v(fcf, i)) : null)) },
+      { label: "Rachats d'actions / FCF", kind: "pct", values: S((i) => (bb[i] ? pos(Math.abs(bb[i]!), v(fcf, i)) : null)) },
+      { label: "Rendement actionnaire (dividendes + rachats)", kind: "pct", values: S((i) => (divs[i] || bb[i] ? pos(Math.abs(divs[i] ?? 0) + Math.abs(bb[i] ?? 0), mcap(i)) : null)) },
+      { label: "Dividende par action", kind: "money", values: S(dps) },
+      { label: "FCF par action", kind: "money", values: S(fcfps) },
+      { label: "Valeur comptable par action", kind: "money", values: S((i) => (eq[i] != null && shares(i) ? eq[i]! / shares(i)! : null)) },
+    ] },
+  ];
+  return T.map((t) => ({ ...t, rows: t.rows.filter((r) => r.values.some((x) => x != null && Number.isFinite(x))) })).filter((t) => t.rows.length);
 }

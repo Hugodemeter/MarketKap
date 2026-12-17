@@ -2,6 +2,7 @@ import "server-only";
 import raw from "@/data/catalog.json";
 import { demoProvider } from "./demo";
 import { secData } from "./sec";
+import { yahooKeyStats, yahooNews } from "./yahoo";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
 import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
@@ -172,7 +173,27 @@ export const catalogProvider: MarketProvider = {
   async news(symbol) {
     if (isDemo(symbol)) return demoProvider.news(symbol);
     const r = BY_SYM.get(symbol);
-    return r ? googleNews(r[1], r[6]) : [];
+    if (!r) return [];
+    // Yahoo d'abord (source et vignette), Google Actualités en complément.
+    const [y, g] = await Promise.all([yahooNews(yahoo(symbol)).catch(() => []), googleNews(r[1], r[6])]);
+    if (y.length >= 4) return y;
+    const seen = new Set(y.map((n) => n.title.toLowerCase()));
+    return [...y, ...g.filter((n) => !seen.has(n.title.toLowerCase()))].slice(0, 12);
+  },
+  async keyStats(symbol) {
+    if (isDemo(symbol)) return null;
+    const r = BY_SYM.get(symbol);
+    if (!r || r[4] === "ETF") return null;
+    const d = r[10] ? await secData(r[10]) : null;
+    const rev = new Map((d?.quarters ?? []).map((q) => [q.label!, q.revenue]));
+    const eps = new Map((d?.quarters ?? []).slice(-8).filter((q) => q.eps).map((q) => [q.label!, q.eps]));
+    return yahooKeyStats(yahoo(symbol), rev, eps).catch(() => null);
+  },
+  async statements(symbol, period = "annual") {
+    if (isDemo(symbol)) return null;
+    const r = BY_SYM.get(symbol);
+    const d = r?.[10] ? await secData(r[10]) : null;
+    return d ? (period === "quarter" ? d.st.quarter : d.st.annual) : null;
   },
   async profile(symbol) {
     if (isDemo(symbol)) return demoProvider.profile(symbol);
