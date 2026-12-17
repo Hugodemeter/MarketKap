@@ -4,7 +4,7 @@ import { createCall, type FormState } from "@/lib/actions";
 import { SearchBox } from "./SearchBox";
 import { PICK_YEAR } from "@/lib/offers";
 
-/** Publication d’un stock pick par le conseiller : action, thèse en une phrase, prix cible (méthode T.O.B.O.). */
+/** Publication d’un stock pick par le conseiller : action, thèse en une phrase, prix cible. */
 export function CallForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(createCall, undefined);
   const [sym, setSym] = useState("");

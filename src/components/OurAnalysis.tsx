@@ -71,7 +71,7 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
     a.dilution != null && a.dilution > 0.02 ? `Dilution de ${p0(a.dilution)} par an : la part de chaque actionnaire se réduit.` : null,
     a.marketCap < 2e9 ? "Petite capitalisation : volatilité plus forte et liquidité plus faible." : null,
     cur !== "EUR" ? `Risque de change : l'action cote en ${cur}.` : null,
-    "Ralentissement de la croissance sous 15 % par an : c'est le signal de sortie « Thèse cassée » de la méthode.",
+    "Ralentissement de la croissance sous 15 % par an : la thèse serait alors à revoir.",
   ].filter(Boolean) as string[] : [];
 
   const opp = lines(pick.opportunities).length ? lines(pick.opportunities) : autoOpp;
@@ -139,8 +139,6 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
           {toTarget != null && pick.status === "open" && (
             <div><div className="row sm mute" style={{ justifyContent: "space-between", marginBottom: 6 }}><span>Chemin vers l&apos;objectif</span><span>{pct(Math.max(0, Math.min(1, toTarget)), 0, false)}</span></div><div className="prog"><i style={{ width: `${Math.max(0, Math.min(1, toTarget)) * 100}%` }} /></div></div>
           )}
-          <p className="sm" style={{ margin: 0 }}>On garde tant que la croissance reste au-dessus de 15 % par an avec des marges en hausse. On vend selon la grille T.O.B.O. :</p>
-          <div className="rules">{[["T", "Thèse cassée"], ["O", "Opportunité meilleure ailleurs"], ["B", "Besoin de cash"], ["O", "Objectif de cours atteint"]].map(([l, t], i) => <div className="ok" key={i}><i>{l}</i><span>{t}</span></div>)}</div>
           <Link className="sm" href="/stock-picks">Tous nos stock picks →</Link>
         </section>
 

@@ -71,12 +71,6 @@ export default async function StockPicksPage() {
         {advisor && (
           <div className="stackv" style={{ alignContent: "start" }}>
             <div className="panel"><h2>Publier un stock pick</h2><p className="mute sm">Le pick du jour est choisi automatiquement chaque matin à 9 h. Vous pouvez aussi publier le vôtre, avec votre thèse et votre objectif.</p><CallForm /></div>
-            <div className="panel">
-              <h2>Règle de vente T.O.B.O.</h2>
-              <div className="rules">
-                {[["T", "Thèse cassée"], ["O", "Opportunité meilleure ailleurs"], ["B", "Besoin de cash"], ["O", "Objectif de prix atteint"]].map(([l, t], i) => <div className="ok" key={i}><i>{l}</i><span>{t}</span></div>)}
-              </div>
-            </div>
           </div>
         )}
       </div>

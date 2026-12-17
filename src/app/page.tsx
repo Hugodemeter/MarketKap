@@ -116,7 +116,7 @@ export default async function Home() {
         <div className="lh-k">L&apos;app</div>
         <h2>Tout ce qu&apos;il faut, <em>rien de plus</em>.</h2>
         <div className="lh-feat">
-          <div className="lh-f big"><div className="ic">✦</div><h3>Un stock pick chaque jour</h3><p>Chaque matin, une action passée au filtre de la méthode, avec sa thèse, son analyse financière et ses objectifs. Chaque semaine, un récap. Tu suis la progression vers l&apos;objectif en temps réel, et tu sais pourquoi on vend grâce à la grille T.O.B.O.</p></div>
+          <div className="lh-f big"><div className="ic">✦</div><h3>Un stock pick chaque jour</h3><p>Chaque matin, une action passée au filtre de la méthode, avec sa thèse, son analyse financière et ses objectifs. Chaque semaine, un récap. Tu suis la progression vers l&apos;objectif en temps réel.</p></div>
           {FEATURES.map(([ic, t, d]) => <div className="lh-f" key={t}><div className="ic">{ic}</div><h3>{t}</h3><p>{d}</p></div>)}
         </div>
       </section>
@@ -136,7 +136,7 @@ export default async function Home() {
         <div className="lh-pcards">
           <div className="lh-pc"><div className="art a1"><ArtAdd /></div><h3>Ajoute ton portefeuille</h3><p>Saisis tes actions en quelques secondes. Le P&amp;L, la répartition et ta réserve se calculent tout seuls.</p></div>
           <div className="lh-pc"><div className="art a2"><ArtFunnel /></div><h3>Reçois les pépites</h3><p>On part du marché, on isole la niche qui croît de plus de 15 % par an, puis le pure player qui la domine. Tu reçois le call avec sa thèse.</p></div>
-          <div className="lh-pc"><div className="art a3"><ArtTarget /></div><h3>Vise l&apos;objectif</h3><p>Chaque achat a un prix cible. Tu suis la progression, et la grille T.O.B.O. te dit quand vendre.</p></div>
+          <div className="lh-pc"><div className="art a3"><ArtTarget /></div><h3>Vise l&apos;objectif</h3><p>Chaque achat a un prix cible. Tu suis sa progression en temps réel.</p></div>
         </div>
         <Link className="lh-btn dark big" href="/inscription">Commencer maintenant <span className="arr">→</span></Link>
       </section>
