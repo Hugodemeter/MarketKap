@@ -37,10 +37,37 @@ export default async function NotrePortefeuille() {
     </div>
   );
   if (!premium) {
+    // Comptes gratuits : les résultats restent visibles (preuve), les actions, poids, cours et mouvements sont cachés.
+    // Seuls des pourcentages et des dates partent vers le navigateur : aucun nom, symbole, poids ni cours.
+    const { positions, moves, perf } = await livePortfolio();
+    const last = moves[0];
+    const rows = [...positions].sort((a, b) => b.perf - a.perf).map((p) => p.perf);
+    const winners = rows.filter((v) => v > 0).length;
     return (
-      <div className="wrap">
+      <div className="wrap lv">
         {head}
-        <PremiumLock title="Suivez notre portefeuille en temps réel" text="Chaque achat et chaque vente que nous faisons, avec le poids de la ligne et notre commentaire, et une alerte dès qu'un mouvement est publié." />
+        <div className="kpi4 three" style={{ marginBottom: 16 }}>
+          <Kpi hi icon="chart" title="Performance latente" value={perf == null ? "—" : pct(perf)} sub="des lignes en portefeuille, depuis l'achat" />
+          <Kpi icon="wallet" title="Lignes gagnantes" value={rows.length ? `${winners} / ${rows.length}` : "—"} sub="lignes en hausse depuis l'achat" />
+          <Kpi icon="spark" title="Dernier mouvement" value={last ? ago(last.createdAt) : "—"} sub={last ? `${last.side === "buy" ? "Achat" : "Vente"} · action réservée Premium` : "aucun pour l'instant"} />
+        </div>
+        <div className="lv-grid">
+          <section className="panel">
+            <div className="phd"><h2>Les lignes</h2><span className="mute sm">Résultats en direct</span></div>
+            {rows.length ? (
+              <ul className="lv-pos lv-pos-free">
+                {rows.map((v, i) => (
+                  <li key={i}>
+                    <span className="lv-pos-n"><i className="lv-ghost-logo" /><span><b className="lv-blur" aria-hidden>Action réservée</b><small className="lv-blur" aria-hidden>XXXX · depuis le 00 xxx</small></span></span>
+                    <b className={`lv-pf ${tone(v)}`}>{pct(v)}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mute">Les résultats des lignes apparaîtront ici dès le premier achat.</p>}
+          </section>
+          <PremiumLock title="Voyez les actions et chaque mouvement" text="Les actions détenues, leur poids, nos prix d'achat, chaque achat et chaque vente avec notre commentaire, et une alerte dès qu'un mouvement est publié." />
+        </div>
+        <p className="mute sm" style={{ marginTop: 16 }}>Performance latente des lignes détenues aujourd&apos;hui, depuis leur achat, hors frais et dividendes. Les performances passées ne préjugent pas des performances futures. Investir en Bourse comporte un risque de perte en capital.</p>
       </div>
     );
   }

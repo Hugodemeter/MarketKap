@@ -1256,3 +1256,6 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .mini3 .mini-lock b.mini-blur{filter:blur(7px)}
 @media (max-width:760px){.mini3 .mini-obj{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
 @media (max-width:760px){.mini3 .mini-k{white-space:normal;line-height:1.2}}
+.lv-pos-free li{grid-template-columns:minmax(0,1fr) auto}
+.lv-blur{filter:blur(5px);user-select:none}
+.lv-ghost-logo{width:36px;height:36px;border-radius:50%;background:#e7e7e7;filter:blur(2px);flex:0 0 auto}
