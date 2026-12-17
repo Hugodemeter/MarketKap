@@ -10,7 +10,7 @@ const LINKS: [string, string, string, boolean, string][] = [
   ["/stock-picks", "Stock Picks", "megaphone", true, "Picks"],
   ["/screener", "Screener", "filter", true, "Screener"],
   ["/notre-portefeuille", "Notre portefeuille", "pulse", true, "Live"],
-  ["/vip", "VIP", "chat", true, "VIP"],
+  ["/communaute", "Communauté", "chat", true, "Chat"],
 ];
 
 export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: boolean; initials?: string; admin?: boolean; liveNew?: number }) {

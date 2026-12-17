@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { billingEnabled, subscribed } from "@/lib/billing";
-import { PREMIUM, euro } from "@/lib/offers";
+import { OFFERS, PREMIUM, euro } from "@/lib/offers";
 import { isAdvisor } from "@/lib/roles";
 import { Pricing } from "@/components/landing/Pricing";
 
@@ -15,13 +15,15 @@ export default async function Abonnement({ searchParams }: P) {
   if (!user) redirect("/inscription?offre=premium");
   const q = await searchParams;
   const paid = subscribed(user);
+  const mine = OFFERS.find((o) => o.id === user.plan) ?? PREMIUM;
+  const yearly = user.planPeriod === "annuel";
   return (
     <div className="sub-page lh">
       <header className="sub-hd">
-        <h1>{paid ? <>Tu es <em>Premium</em></> : <>Passe <em>Premium</em></>}</h1>
+        <h1>{paid ? <>Tu es <em>{mine.name}</em></> : <>Passe <em>Premium</em> ou <em>VIP</em></>}</h1>
         <p className="mute">{paid
-          ? `${euro(PREMIUM.daily)} par jour, prélevés ${euro(PREMIUM.monthly)} chaque mois${user.currentPeriodEnd ? `. Prochain prélèvement le ${user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}.`
-          : `Ton compte gratuit reste ouvert. Premium débloque le Top Pick de la semaine, nos calls en direct et le conseiller IA, pour ${euro(PREMIUM.daily)} par jour. Sans engagement.`}</p>
+          ? `${yearly ? `${euro(mine.yearly)} par an` : `${euro(mine.monthly)} par mois`}${user.currentPeriodEnd ? `. Prochain prélèvement le ${user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}.`
+          : `Ton compte gratuit reste ouvert. Premium dès ${euro(PREMIUM.monthly)} par mois (environ ${euro(PREMIUM.daily)} par jour), ou ${euro(PREMIUM.yearly)} par an. Sans engagement.`}</p>
         {paid && <div className="sub-act"><Link className="pill-btn dark" href="/tableau-de-bord">Ouvrir l&apos;app</Link><a className="pill-btn" href="/abonnement/portail">Gérer mon abonnement</a></div>}
       </header>
       {q.annule && <p className="sub-msg">Paiement annulé : aucun montant n&apos;a été prélevé.</p>}

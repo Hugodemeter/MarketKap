@@ -1,32 +1,40 @@
 import Link from "next/link";
-import { FREE, PREMIUM, euro } from "@/lib/offers";
+import { FREE, PREMIUM, VIP, euro, type Offer } from "@/lib/offers";
 
-/** Deux cartes : le compte gratuit et l'offre unique Premium (0,99 € par jour). */
-/** `to` : « inscription » depuis l'accueil, « paiement » depuis l'app (compte déjà créé). */
+/** Trois cartes : Gratuit, Premium (best seller) et VIP. `to` : « inscription » depuis l'accueil, « paiement » depuis l'app. */
 export function Pricing({ to = "inscription", current }: { to?: "inscription" | "paiement"; current?: string | null }) {
-  const premiumHref = to === "paiement" ? "/abonnement/paiement?offre=premium" : "/inscription?offre=premium";
+  const href = (o: Offer, periode: "mensuel" | "annuel") => `${to === "paiement" ? "/abonnement/paiement" : "/inscription"}?offre=${o.id}&periode=${periode}`;
+  const perMonth = (o: Offer) => euro(+(o.yearly / 12).toFixed(2));
+  const paid = (o: Offer, pop: boolean) => (
+    <div className={`lh-tier${pop ? " pop" : ""}`} key={o.id}>
+      <span className="lh-badge">{o.tag}</span>
+      <span className="lh-k">{o.name.toUpperCase()}</span>
+      <h3>{o.name}</h3>
+      <div className="lh-price">{euro(o.monthly)}<small> / mois</small></div>
+      <div className="lh-yr">
+        {o.daily ? <>Soit environ {euro(o.daily)}/jour.<br /></> : null}
+        <Link href={href(o, "annuel")} className="lh-annual">{euro(o.yearly)}/an</Link> · Soit {perMonth(o)}/mois avec paiement annuel.
+      </div>
+      <p className="lh-d">{o.desc}</p>
+      <Link className={`lh-btn ${pop ? "lime" : "dark"}`} href={href(o, "mensuel")}>{current === o.id ? "Ta formule actuelle" : `Choisir ${o.name}`}</Link>
+      <ul>{o.perks.map((p) => <li key={p}>{p}</li>)}</ul>
+    </div>
+  );
   return (
-    <div className="lh-tiers two">
+    <div className="lh-tiers">
       <div className="lh-tier">
+        <span className="lh-k">FREE</span>
         <h3>{FREE.name}</h3>
-        <p className="lh-d">{FREE.desc}</p>
-        <div className="lh-price">0 €<small> pour toujours</small></div>
+        <div className="lh-price">0 €</div>
         <div className="lh-yr">Sans carte bancaire</div>
+        <p className="lh-d">{FREE.desc}</p>
         {to === "inscription"
           ? <Link className="lh-btn ghost" href="/inscription">Créer mon compte</Link>
           : <Link className="lh-btn ghost" href="/tableau-de-bord">{current ? "Retour à l'app" : "Ta formule actuelle"}</Link>}
-        <ul>{FREE.perks.map((p) => <li key={p}>{p}</li>)}{PREMIUM.perks.map((p) => <li className="x" key={p}>{p}</li>)}</ul>
+        <ul>{FREE.perks.map((p) => <li key={p}>{p}</li>)}</ul>
       </div>
-      <div className="lh-tier pop">
-        <span className="lh-badge">Tarif unique</span>
-        <h3>{PREMIUM.name}</h3>
-        <p className="lh-d">{PREMIUM.desc}</p>
-        <div className="lh-price">{euro(PREMIUM.daily)}<small> / jour</small></div>
-        <div className="lh-yr">Soit {euro(PREMIUM.monthly)} prélevés chaque mois, sans engagement</div>
-        <Link className="lh-btn lime" href={premiumHref}>{current === PREMIUM.id ? "Ta formule actuelle" : "Passer Premium"}</Link>
-        <div className="lh-inc">Tout le gratuit, plus :</div>
-        <ul>{PREMIUM.perks.map((p) => <li key={p}>{p}</li>)}</ul>
-      </div>
+      {paid(PREMIUM, true)}
+      {paid(VIP, false)}
     </div>
   );
 }

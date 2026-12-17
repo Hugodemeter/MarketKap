@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   // « Calls » est devenu « Stock Picks ».
   async redirects() {
-    return [{ source: "/calls", destination: "/stock-picks", permanent: true }];
+    return [
+      { source: "/calls", destination: "/stock-picks", permanent: true },
+      { source: "/vip", destination: "/communaute", permanent: true },
+    ];
   },
 };
 

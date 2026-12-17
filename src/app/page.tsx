@@ -18,8 +18,8 @@ const FEATURES: [string, string, string][] = [
 
 const FAQ: [string, string][] = [
   ["Est-ce un conseil en investissement ?", "Non. MarketKap est un outil pédagogique : il t'aide à appliquer une méthode et à comprendre ton portefeuille. Tu restes seul décideur, et investir en Bourse comporte un risque de perte en capital."],
-  ["Qu'est-ce qui est gratuit ?", "Le compte gratuit donne accès à ton portefeuille, aux fiches de plus de 8 000 entreprises et 18 000 ETF, à l'explorateur et aux anciens stock picks. Premium (0,99 € par jour) débloque le stock pick du jour, le récap de la semaine, le Top Pick de la semaine, les alertes en direct et le conseiller IA."],
-  ["Pourquoi 29,70 € prélevés chaque mois ?", "Premium coûte 0,99 € par jour. Pour éviter un prélèvement quotidien, on regroupe 30 jours en un seul paiement mensuel. Sans engagement : tu résilies en un clic depuis tes paramètres."],
+  ["Qu'est-ce qui est gratuit ?", "Le compte gratuit donne accès à ton portefeuille et ton P&L en temps réel, aux fiches et analyses de 20 000 actifs, aux anciens Stock Picks, à la Watchlist et aux données financières. Premium (29,90 € par mois) ajoute les alertes d'opportunités, nos achats et ventes en direct, le Stock Screener avancé et l'intelligence de portefeuille. VIP (99 € par mois) ajoute l'assistant IA personnalisé."],
+  ["Mensuel ou annuel ?", "Premium coûte 29,90 € par mois (environ 0,99 € par jour) ou 249 € par an, soit 20,75 € par mois. VIP coûte 99 € par mois ou 990 € par an, soit 82,50 € par mois. Sans engagement : tu résilies en un clic depuis tes paramètres."],
   ["Quels marchés sont couverts ?", "Plus de 8 000 actions (Europe, États-Unis dont tout le Nasdaq, et l’ensemble du MSCI World et du Stoxx Europe 600) et 18 000 ETF, avec un focus sur les moyennes capitalisations en forte croissance."],
   ["Comment fonctionne l'assistant IA ?", "Il lit uniquement ton portefeuille et les règles de la méthode, et t'explique ta situation : concentration, secteurs, réserve, objectifs. Il ne dit jamais « achète » ou « vends »."],
   ["Mes données sont-elles privées ?", "Oui. Ton portefeuille n'est visible que par toi. Les données ne sont ni revendues ni partagées."],
@@ -107,7 +107,7 @@ export default async function Home() {
         <p className="lh-lead">Seul, tu passes tes soirées dans les rapports annuels. En gestion privée, tu paies 1 à 2 % par an. Avec MarketKap, tu gardes la main et tu suis une méthode claire.</p>
         <div className="lh-three">
           <div className="lh-col"><h3>Seul</h3><div className="p">Gratuit, mais ton temps compte</div><ul><li>Des heures de recherche</li><li>Pas de méthode claire</li><li>Décisions sous le coup de l&apos;émotion</li><li className="ok">Tu gardes le contrôle</li></ul></div>
-          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, puis 0,99 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Un stock pick par jour, avec sa thèse</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
+          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, Premium dès 0,99 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Un stock pick par jour, avec sa thèse</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
           <div className="lh-col"><h3>Gestion privée</h3><div className="p">1 à 2 % de frais par an</div><ul><li>Frais élevés chaque année</li><li>Tu ne choisis rien</li><li>Peu de transparence</li><li className="ok">Zéro effort</li></ul></div>
         </div>
       </section>
@@ -124,8 +124,8 @@ export default async function Home() {
       <section id="offres" className="lh-w lh-sec">
         <div className="lh-pr">
           <div className="lh-k">Tarif</div>
-          <h2>Gratuit pour commencer. <em>0,99 €</em> par jour pour tout.</h2>
-          <p className="lh-lead c">Un tarif unique, sans engagement. Résilie quand tu veux.</p>
+          <h2>Gratuit pour commencer. <em>Premium</em> ou <em>VIP</em> pour aller plus loin.</h2>
+          <p className="lh-lead c">Sans engagement, en mensuel ou en annuel. Résilie quand tu veux.</p>
           <Pricing />
           <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
         </div>

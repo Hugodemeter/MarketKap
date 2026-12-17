@@ -1,6 +1,6 @@
 import { requireUser, getUser } from "@/lib/auth";
 import { billingEnabled, isPremium, subscribed } from "@/lib/billing";
-import { PREMIUM, euro } from "@/lib/offers";
+import { PREMIUM, VIP, euro } from "@/lib/offers";
 import { logout, setLiveEmail } from "@/lib/actions";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -44,7 +44,7 @@ export default async function Settings() {
         <section className="panel">
           <h2>Abonnement</h2>
           <div className="set-plan">
-            <div><span className="mute sm">Formule actuelle</span><b>{paid ? `Premium · ${euro(PREMIUM.daily)} / jour` : user.premiumGranted ? "Premium offert" : premium ? "Premium (accès conseiller)" : "Gratuit"}</b></div>
+            <div><span className="mute sm">Formule actuelle</span><b>{paid ? (user.plan === "vip" ? `VIP · ${user.planPeriod === "annuel" ? `${euro(VIP.yearly)} / an` : `${euro(VIP.monthly)} / mois`}` : `Premium · ${user.planPeriod === "annuel" ? `${euro(PREMIUM.yearly)} / an` : `${euro(PREMIUM.monthly)} / mois`}`) : user.premiumGranted ? "Premium offert" : premium ? "Premium (accès conseiller)" : "Gratuit"}</b></div>
             {user.subStatus && <span className="lc-pill" style={{ background: "#f7f7f7", color: "#464646" }}>{subLabel}</span>}
           </div>
           {user.currentPeriodEnd && paid && <p className="mute sm">Prochain renouvellement le {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}

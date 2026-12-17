@@ -1369,3 +1369,9 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
   .scr-lib{grid-template-columns:minmax(0,1fr)}
   .scr-t .scr-name{min-width:170px}
 }
+/* Offres à 3 colonnes (Gratuit, Premium, VIP). */
+.lh-tier .lh-k{font-size:11px;letter-spacing:.08em;color:#999;font-weight:500;margin-bottom:4px}
+.lh-tier.pop .lh-k{color:#9a9a9a}
+.lh-tier .lh-annual{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.lh-tier .lh-btn.dark{background:#161616;color:#fff}
+.lh-tier .lh-yr{line-height:1.5}

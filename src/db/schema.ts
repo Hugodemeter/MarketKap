@@ -20,7 +20,7 @@ export const users = pgTable("users", {
   liveSeenAt: timestamp("live_seen_at", { withTimezone: true }),
   /** Reçoit un e-mail à chaque mouvement de « Notre portefeuille » (Premium). */
   liveEmail: boolean("live_email").notNull().default(true),
-  /** Accès au chat « Scale » de l'espace VIP, donné à la main depuis l'admin. */
+  /** Accès au chat « Scale » de la Communauté, donné à la main depuis l'admin. */
   scaleMember: boolean("scale_member").notNull().default(false),
 });
 
@@ -161,7 +161,7 @@ export const appSettings = pgTable("app_settings", {
 
 export const chatRoom = pgEnum("chat_room", ["commun", "scale"]);
 
-/** Espace VIP : messages des salons de discussion (commun et Scale). */
+/** Communauté : messages des salons de discussion (commun et Scale). */
 export const chatMessages = pgTable(
   "chat_messages",
   {
