@@ -22,7 +22,8 @@ export default async function Vip({ searchParams }: { searchParams: Promise<{ sa
   const user = await requireMember();
   const s = (await searchParams).salon ?? "";
   const open = isRoom(s);
-  const room: Room = open ? s : "commun";
+  // Sans salon choisi : le premier salon ouvert à ce membre (un membre Scale sans Premium arrive sur le chat Scale).
+  const room: Room = open ? s : canChat(user, "commun") || !canChat(user, "scale") ? "commun" : "scale";
   const ok = canChat(user, room);
   const [msgs, previews] = user ? await Promise.all([ok ? chatMessages(room, user) : [], roomPreviews(user)]) : [[], []];
   const r = ROOMS[room];
