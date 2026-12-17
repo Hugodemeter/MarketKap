@@ -53,7 +53,8 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   // Premium choisi sur l'accueil : direction le paiement ; sinon le compte gratuit ouvre directement l'app.
   const offre = String(fd.get("offre") ?? "");
   if (findOffer(offre)) redirect(`/abonnement/paiement?offre=${offre}&periode=${fd.get("periode") === "annuel" ? "annuel" : "mensuel"}`);
-  redirect("/tableau-de-bord");
+  // Compte gratuit : on propose d'abord l'offre de bienvenue (-50 % sur le 1er mois de Premium).
+  redirect("/bienvenue");
 }
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {

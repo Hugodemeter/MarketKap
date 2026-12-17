@@ -32,6 +32,7 @@ export type User = {
   id: string; email: string; name: string;
   plan: string | null; planPeriod: string | null; subStatus: string | null;
   stripeCustomerId: string | null; currentPeriodEnd: Date | null; premiumGranted: boolean; phone: string | null; scaleMember: boolean;
+  stripeSubscriptionId: string | null; createdAt: Date;
 };
 
 export const getUser = cache(async (): Promise<User | null> => {
@@ -44,6 +45,7 @@ export const getUser = cache(async (): Promise<User | null> => {
       plan: schema.users.plan, planPeriod: schema.users.planPeriod, subStatus: schema.users.subStatus,
       stripeCustomerId: schema.users.stripeCustomerId, currentPeriodEnd: schema.users.currentPeriodEnd,
       premiumGranted: schema.users.premiumGranted, phone: schema.users.phone, scaleMember: schema.users.scaleMember,
+      stripeSubscriptionId: schema.users.stripeSubscriptionId, createdAt: schema.users.createdAt,
     })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))

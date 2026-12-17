@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getUser, type User } from "@/lib/auth";
 import { isAdvisor } from "@/lib/roles";
-import { OFFERS, type Offer } from "@/lib/offers";
+import { OFFERS, WELCOME, type Offer } from "@/lib/offers";
 
 export type Period = "mensuel" | "annuel";
 const ACTIVE = new Set(["active", "trialing", "past_due"]);
@@ -73,9 +73,21 @@ async function priceId(o: Offer, period: Period) {
   return id;
 }
 
+/** Nouveau compte (moins de WELCOME.days jours) jamais abonné : a droit à -50 % sur son premier mois de Premium mensuel. */
+export const welcomeEligible = (u: User) => !u.stripeSubscriptionId && Date.now() - new Date(u.createdAt).getTime() < WELCOME.days * 86400_000;
+
+/** Coupon Stripe « -50 % une fois », retrouvé par son identifiant ou créé au premier usage. */
+async function welcomeCoupon() {
+  const id = `mk_bienvenue_${WELCOME.percent}`;
+  const s = stripe();
+  try { return (await s.coupons.retrieve(id)).id; }
+  catch { return (await s.coupons.create({ id, percent_off: WELCOME.percent, duration: "once", name: `Bienvenue -${WELCOME.percent} % le 1er mois` })).id; }
+}
+
 /** Ouvre une page de paiement Stripe pour la formule choisie et renvoie son adresse. */
 export async function checkoutUrl(u: User, o: Offer, period: Period) {
   const base = await baseUrl();
+  const welcome = o.id === "premium" && period === "mensuel" && welcomeEligible(u);
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",
     line_items: [{ price: await priceId(o, period), quantity: 1 }],
@@ -83,7 +95,8 @@ export async function checkoutUrl(u: User, o: Offer, period: Period) {
     client_reference_id: u.id,
     metadata: { userId: u.id, offer: o.id, period },
     subscription_data: { metadata: { userId: u.id, offer: o.id, period } },
-    allow_promotion_codes: true,
+    // Stripe refuse un coupon et la saisie de codes promo en même temps.
+    ...(welcome ? { discounts: [{ coupon: await welcomeCoupon() }] } : { allow_promotion_codes: true }),
     locale: "fr",
     success_url: `${base}/abonnement/merci?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/abonnement?annule=1`,
