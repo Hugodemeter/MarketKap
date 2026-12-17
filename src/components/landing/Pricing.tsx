@@ -10,13 +10,14 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
       <span className="lh-badge">{o.tag}</span>
       <span className="lh-k">{o.name.toUpperCase()}</span>
       <h3>{o.name}</h3>
-      <div className="lh-price">{euro(o.monthly)}<small> / mois</small></div>
+      {o.daily
+        ? <><div className="lh-price">{euro(o.daily)}<small> / jour</small></div><div className="lh-bill">soit {euro(o.monthly)} facturés chaque mois</div></>
+        : <div className="lh-price">{euro(o.monthly)}<small> / mois</small></div>}
       <div className="lh-yr">
-        {o.daily ? <>Soit environ {euro(o.daily)}/jour.<br /></> : null}
-        <Link href={href(o, "annuel")} className="lh-annual">{euro(o.yearly)}/an</Link> · Soit {perMonth(o)}/mois avec paiement annuel.
+        Ou <Link href={href(o, "annuel")} className="lh-annual">{euro(o.yearly)}/an</Link> (soit {perMonth(o)}/mois avec paiement annuel).
       </div>
       <p className="lh-d">{o.desc}</p>
-      <Link className={`lh-btn ${pop ? "lime" : "dark"}`} href={href(o, "mensuel")}>{current === o.id ? "Ta formule actuelle" : `Choisir ${o.name}`}</Link>
+      <Link className={`lh-btn ${pop ? "lime" : "dark"}`} href={href(o, "mensuel")}>{current === o.id ? "Ta formule actuelle" : `Choisir ${o.name} · ${euro(o.monthly)}/mois`}</Link>
       <ul>{o.perks.map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   );

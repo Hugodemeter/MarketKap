@@ -1283,3 +1283,4 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .lh-tier .lh-annual{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .lh-tier .lh-btn.dark{background:#161616;color:#fff}
 .lh-tier .lh-yr{line-height:1.5}
+.lh-bill{font-size:15px;font-weight:500;color:inherit;margin:2px 0 6px}
