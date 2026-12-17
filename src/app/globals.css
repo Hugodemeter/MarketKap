@@ -1042,3 +1042,17 @@ input,select,textarea{background:#fff;border:1px solid var(--line);border-radius
 .lh em,.lh-em{font-family:Inter,system-ui,sans-serif;font-style:normal;font-weight:inherit;letter-spacing:inherit;color:#737373}
 .lh h1,.lh h2,.lh-hero h1{font-weight:600;letter-spacing:-.035em}
 body,.lh{background:#fff}
+
+/* Ma position (fiche action, sous le graphique) */
+.pos-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px}
+.recapw .pos-card{margin:0}
+.pos-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.pos-hd h3{margin:0;font-size:14px;font-weight:600}
+.pos-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+.pos-grid>div{display:flex;flex-direction:column;gap:6px;padding:2px 14px;border-left:1px solid var(--line);min-width:0}
+.pos-grid>div:first-child{border-left:0;padding-left:0}
+.pos-grid span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-grid b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos-grid b small{display:block;font-size:12px;font-weight:500;margin-top:2px}
+@media(max-width:1100px){.pos-grid{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}.pos-grid>div:nth-child(4n+1){border-left:0;padding-left:0}}
+@media(max-width:640px){.pos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pos-grid>div{border-left:0;padding:10px 0 0;border-top:1px solid var(--line)}.pos-grid>div:nth-child(-n+2){border-top:0;padding-top:0}.pos-grid>div:nth-child(odd){padding-right:10px}.pos-grid b{font-size:15px}}

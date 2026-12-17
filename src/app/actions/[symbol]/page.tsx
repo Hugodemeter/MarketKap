@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { positionOf, type MyPosition } from "@/lib/stats";
 import { cagr, finCharts, ratios } from "@/lib/analysis";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
@@ -58,6 +59,14 @@ export default async function StockPage({ params, searchParams }: P) {
     // y compris l'existence même de l'onglet « Notre analyse » (sinon il trahirait le pick).
     if (!isPremium(user)) { const f = await freshIds(); calls = calls.filter((c) => !f.has(c.id)); }
   }
+  // Position du client sur cette valeur (affichée sous le graphique).
+  let mine: MyPosition | null = null;
+  if (user && portfolios.length) {
+    const db = await getDb();
+    const txs = await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, portfolios.map((p) => p.id)));
+    if (txs.some((t) => t.symbol === symbol)) mine = await positionOf(txs, symbol, quote).catch(() => null);
+  }
+  const posCard = mine && <MyPositionCard p={mine} />;
   const pick = calls[0] ?? null;
   const shownTab = tab === "analyse" && !pick ? "recap" : tab;
   const news = tab === "actualites" || tab === "recap" ? await market.news(symbol).catch(() => []) : [];
@@ -96,13 +105,13 @@ export default async function StockPage({ params, searchParams }: P) {
             {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
           </nav>
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
-          {tab === "graphique" && <div className="panel"><PriceChart bars={await market.history(symbol, 10).catch(() => [])} currency={cur} /></div>}
+          {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 10).catch(() => [])} currency={cur} /></div>{posCard}</>}
           {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} />}
           {tab === "ratios" && (fin.length ? <Ratios groups={ratios(fin, quote)} currency={cur} /> : <p className="panel">Ratios indisponibles pour cette valeur.</p>)}
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
-          {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} />}
+          {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} position={posCard} />}
           {tab === "actualites" && (
             <div className="grid2">
               <div className="panel">
@@ -178,8 +187,29 @@ function KV({ title, rows }: { title: string; rows: Row[] }) {
 }
 
 /** Récap : graphique du cours, chiffres clés (12 derniers mois quand les trimestres existent), profil et actualités. */
-async function Recap({ symbol, quote, profile, fin, news, calls, currency }: {
-  symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; calls: (typeof schema.calls.$inferSelect)[]; currency: string;
+function MyPositionCard({ p }: { p: MyPosition }) {
+  const c = p.currency;
+  const tiles: [string, React.ReactNode, string?][] = [
+    ["Valeur actuelle", money(p.value, c)],
+    ["Gain du jour", <>{money(p.day, c)} <small>{pct(p.dayPct, 2)}</small></>, tone(p.day)],
+    ["P&L total", <>{money(p.gain, c)} <small>{pct(p.gainPct, 2)}</small></>, tone(p.gain)],
+    ["% du portefeuille", p.weight == null ? "—" : pct(p.weight, 1, false)],
+    ["Nombre de titres", num(p.quantity, Number.isInteger(p.quantity) ? 0 : 4)],
+    ["Prix de revient (PRU)", money(p.avgCost, c)],
+    ["Coût total", money(p.cost, c)],
+  ];
+  return (
+    <div className="pos-card">
+      <div className="pos-hd"><h3>Ma position</h3>{Math.abs(p.realized) > 0.005 && <span className="mute sm">P&amp;L réalisé {money(p.realized, c)}</span>}</div>
+      <div className="pos-grid">
+        {tiles.map(([k, v, t]) => <div key={k}><span>{k}</span><b className={t}>{v}</b></div>)}
+      </div>
+    </div>
+  );
+}
+
+async function Recap({ symbol, quote, profile, fin, news, calls, currency, position }: {
+  symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; calls: (typeof schema.calls.$inferSelect)[]; currency: string; position?: React.ReactNode;
 }) {
   const [bars, qs] = await Promise.all([
     market.history(symbol, 10).catch(() => [] as Bar[]),
@@ -240,6 +270,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency }: {
         <div className="rw-card rw-chart"><h3>Cours</h3><MiniPriceChart bars={bars} currency={currency} /></div>
         <div className="rw-card"><KV title="Valorisation" rows={valo} /></div>
       </div>
+      {position}
       <div className="rw-3">
         <div className="rw-card"><KV title={`Résultats · ${per}`} rows={results} /></div>
         <div className="rw-card"><KV title="L'action" rows={action} /></div>

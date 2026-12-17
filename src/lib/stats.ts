@@ -95,3 +95,38 @@ export async function portfolioStats(txs: Transaction[]) {
     month: monthAgo ? total / monthAgo - 1 : null,
   };
 }
+
+export type MyPosition = {
+  currency: string; quantity: number; avgCost: number; price: number; cost: number; value: number;
+  day: number; dayPct: number; gain: number; gainPct: number; realized: number; weight: number | null;
+};
+
+/** Position du client sur une valeur (toutes ses transactions), en devise de la valeur, et son poids dans tout le portefeuille. */
+export async function positionOf(txs: Transaction[], symbol: string, quote: Quote | null): Promise<MyPosition | null> {
+  const positions = positionsFrom(txs);
+  const p = positions.find((x) => x.symbol === symbol);
+  if (!p || p.quantity <= 0) return null;
+  const open = positions.filter((x) => x.quantity > 0);
+  const currencies = [...new Set(open.map((x) => x.currency))];
+  const [quotes, fxList] = await Promise.all([
+    market.quotes(open.filter((x) => x.symbol !== symbol).map((x) => x.symbol)).catch(() => [] as Quote[]),
+    Promise.all(currencies.map(async (c) => [c, await market.fx(c, BASE_CURRENCY).catch(() => NaN)] as const)),
+  ]);
+  const fx = Object.fromEntries(fxList);
+  const qOf = Object.fromEntries([...quotes, ...(quote ? [quote] : [])].map((q) => [q.symbol, q]));
+  const lastPrice = (s: string) => {
+    const q = qOf[s];
+    if (q && isFinite(q.price)) return q.price;
+    return txs.filter((t) => t.symbol === s).sort((a, b) => b.tradeDate.localeCompare(a.tradeDate) || +b.createdAt - +a.createdAt)[0]?.price ?? NaN;
+  };
+  const price = lastPrice(symbol);
+  const value = p.quantity * price, cost = p.invested;
+  const dayPct = quote && isFinite(quote.changePct) ? quote.changePct : 0;
+  const total = open.reduce((s, x) => s + x.quantity * lastPrice(x.symbol) * (fx[x.currency] ?? NaN), 0);
+  const mine = value * (fx[p.currency] ?? NaN);
+  return {
+    currency: p.currency, quantity: p.quantity, avgCost: p.avgCost, price, cost, value,
+    day: (value * dayPct) / (1 + dayPct), dayPct, gain: value - cost, gainPct: price / p.avgCost - 1, realized: p.realized,
+    weight: isFinite(total) && total > 0 && isFinite(mine) ? mine / total : null,
+  };
+}
