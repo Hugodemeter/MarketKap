@@ -168,11 +168,14 @@ export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTa
   const n = st.labels.length;
   const L = (k: string) => line(st, k);
   const rev = L("revenue"), gp = L("grossProfit"), op = L("operatingIncome"), ni = L("netIncome"), ebitda = L("ebitda"), intE = L("interestExpense"), tax = L("incomeTax"), pre = L("pretax");
-  const eps = L("epsDiluted"), shD = L("sharesDiluted"), shO = L("sharesOut"), cogs = L("costOfRevenue"), rnd = L("rnd"), sbc = L("sbc");
+  const shD = L("sharesDiluted"), shO = L("sharesOut"), cogs = L("costOfRevenue"), rnd = L("rnd"), sbc = L("sbc");
   const cash = L("cash"), sti = L("shortInvest"), rec = L("receivables"), inv = L("inventory"), ca = L("currentAssets"), ta = L("totalAssets"), pay = L("payables");
   const cl = L("currentLiabilities"), sd = L("shortDebt"), ld = L("longDebt"), tl = L("totalLiabilities"), eq = L("equity");
   const ocf = L("ocf"), capex = L("capex"), fcf = L("fcf"), divs = L("dividends"), bb = L("buybacks");
   const v = (a: (number | null)[], i: number) => (a[i] == null ? null : a[i]!);
+  // BPA publié, sinon résultat net / nombre d'actions (sources sans BPA, ex. certains comptes IFRS chez Yahoo).
+  const epsRaw = L("epsDiluted"), epsB = L("epsBasic");
+  const eps = epsRaw.map((x, i) => x ?? epsB[i] ?? (ni[i] != null && (shD[i] ?? shO[i]) ? ni[i]! / (shD[i] ?? shO[i])! : null));
   const d = (a: number | null, b: number | null) => (a != null && b != null && b !== 0 && Number.isFinite(a / b) ? a / b : null);
   const pos = (a: number | null, b: number | null) => (b != null && b > 0 ? d(a, b) : null);
   const S = (f: (i: number) => number | null) => Array.from({ length: n }, (_, i) => f(i));
@@ -276,7 +279,8 @@ export function currentRatios(o: { ttm: Statements | null; q: Statements | null;
   const pos = (a: number | null, b: number | null) => (b != null && b > 0 ? d(a, b) : null);
   const rev = T("revenue"), gp = T("grossProfit"), op = T("operatingIncome"), ni = T("netIncome"), ebitda = T("ebitda");
   // BPA 12 mois : somme des BPA trimestriels publiés, sinon résultat net / nombre moyen d'actions dilué.
-  const eps = T("epsDiluted") ?? (ni != null && (T("sharesDiluted") ?? T("sharesBasic")) ? ni / (T("sharesDiluted") ?? T("sharesBasic"))! : T("epsBasic"));
+  const shForEps = T("sharesDiluted") ?? T("sharesBasic") ?? T("sharesOut");
+  const eps = T("epsDiluted") ?? T("epsBasic") ?? (ni != null && shForEps ? ni / shForEps : null);
   const ocf = T("ocf"), fcf = T("fcf"), divs = T("dividends"), tax = T("incomeTax"), pre = T("pretax"), cogs = T("costOfRevenue");
   const cash = T("cash"), sti = T("shortInvest") ?? 0, rec = T("receivables"), ca = T("currentAssets"), cl = T("currentLiabilities");
   const debt = T("totalDebt"), eq = T("equity"), ta = T("totalAssets"), gw = T("goodwill") ?? 0, intg = T("intangibles") ?? 0;

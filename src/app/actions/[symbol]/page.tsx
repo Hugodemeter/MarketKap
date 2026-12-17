@@ -271,7 +271,7 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
   const P = (k: keyof AnnualFinancials) => (qs.length >= 8 ? sum(k, 8, 4) : prev ? (prev[k] as number) : null);
   const g = (a: number | null, b: number | null) => (a != null && b != null && b > 0 ? a / b - 1 : null);
   // 12 derniers mois : mêmes chiffres que l'onglet Ratios (somme des trimestres ou série glissante de Yahoo).
-  const rev = tt("revenue") ?? T("revenue"), ni = tt("netIncome") ?? T("netIncome"), eps = tt("epsDiluted") ?? (tt("netIncome") != null && tt("sharesDiluted") ? tt("netIncome")! / tt("sharesDiluted")! : null) ?? (ttmOk ? sum("eps") : last?.eps ?? null);
+  const rev = tt("revenue") ?? T("revenue"), ni = tt("netIncome") ?? T("netIncome"), eps = tt("epsDiluted") ?? tt("epsBasic") ?? (tt("netIncome") != null && (tt("sharesDiluted") ?? tt("sharesOut")) ? tt("netIncome")! / (tt("sharesDiluted") ?? tt("sharesOut"))! : null) ?? (ttmOk ? sum("eps") : last?.eps ?? null);
   const revG = g(rev, P("revenue")), niG = g(ni, P("netIncome"));
   const price = quote.price, ok = Number.isFinite(price) && price > 0;
   const mc = Number.isFinite(quote.marketCap) && quote.marketCap > 0 ? quote.marketCap : null;

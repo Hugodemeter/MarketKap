@@ -122,7 +122,7 @@ async function load(ysym: string, period: "annual" | "quarter" | "ttm"): Promise
     if (!s) return s;
     // Données Yahoo aberrantes pour certains comptes IFRS : « résultats non distribués » = résultat de l'exercice, « autres actifs courants » à −1.
     if (key === "retained") { const ni = raw("netIncome"); if (ni && s.every((v, i) => v == null || v === ni[i])) return undefined; }
-    if (key === "otherCurrentAssets" && s.every((v) => v == null || Math.abs(v) <= 1)) return undefined;
+    if (key === "otherCurrentAssets") return s.map((v) => (v != null && Math.abs(v) <= 1 ? null : v));
     return s;
   };
   const st = buildStatements(labels, get, {}, dates);
