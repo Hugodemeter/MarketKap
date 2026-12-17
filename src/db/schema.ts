@@ -94,6 +94,12 @@ export const calls = pgTable(
     opinion: text("opinion"),
     risks: text("risks"),
     opportunities: text("opportunities"),
+    /** Conviction rédigée par l'IA (forte, moderee, faible), sa phrase de synthèse et les articles consultés. */
+    conviction: text("conviction"),
+    verdict: text("verdict"),
+    sources: jsonb("sources"),
+    /** Dernière rédaction par l'IA avec recherche web (null : jamais, à refaire). */
+    aiAt: timestamp("ai_at", { withTimezone: true }),
   },
   (t) => [index("calls_created_idx").on(t.createdAt)],
 );

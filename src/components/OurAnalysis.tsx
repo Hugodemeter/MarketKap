@@ -26,6 +26,23 @@ function valuation(pfcf: number | null, growth: number | null) {
   return `L'action se paie ${x} : un multiple élevé, qui suppose que la croissance se poursuive plusieurs années.`;
 }
 
+const CONV: Record<string, string> = { forte: "Conviction forte", moderee: "Conviction modérée", faible: "Conviction faible" };
+
+/** Conviction tirée des chiffres quand l'IA n'a pas encore rédigé : croissance, marges, cash et valorisation. */
+function computedConviction(a: PickAnalysis, passed: number): { level: string; verdict: string } {
+  const g = a.growth ?? 0, m = a.marginDelta ?? 0, f = a.fcfGrowth;
+  const score = passed + (g >= 0.3 ? 2 : g >= 0.2 ? 1 : 0) + (m > 0.02 ? 1 : m < 0 ? -1 : 0) + (a.pfcf == null ? -1 : a.pfcf > 60 ? -1 : a.pfcf < 30 ? 1 : 0);
+  const level = score >= 6 ? "forte" : score >= 4 ? "moderee" : "faible";
+  const why = [
+    `chiffre d'affaires ${p0(g)} par an`,
+    a.marginDelta != null ? `marge opérationnelle ${pts(a.marginDelta)} en 3 ans` : "",
+    f != null ? `free cash flow ${p0(f)} par an` : "",
+    a.pfcf != null ? `${a.pfcf.toFixed(0)} fois le free cash flow` : "free cash flow encore négatif",
+  ].filter(Boolean).join(", ");
+  const head = level === "forte" ? "On y croit fortement" : level === "moderee" ? "On y croit, sous surveillance" : "Dossier spéculatif";
+  return { level, verdict: `${head} : ${why}.` };
+}
+
 /**
  * Onglet « Notre analyse » d'une action sélectionnée en stock pick, construit comme un article de recherche :
  * points clés, thèse, notre avis, données récentes, opportunités, risques et ce qu'on vise.
@@ -50,8 +67,11 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
     pick.targetPrice ? `Objectif de cours : ${money(pick.targetPrice, pick.currency)}${up != null ? ` (${p0(up)} de potentiel)` : ""}, horizon ${pick.horizon ?? "18 mois"}.` : null,
   ].filter(Boolean) as string[] : [];
 
+  const conv = pick.conviction && pick.verdict ? { level: pick.conviction, verdict: pick.verdict } : a ? computedConviction(a, passed.size) : null;
+  const sources = Array.isArray(pick.sources) ? (pick.sources as { title: string; url: string }[]).filter((x) => /^https?:\/\//.test(x.url)) : [];
+
   const autoOpinion = a ? [
-    `${profile.name} ${passed.size >= 4 ? "coche presque toutes les cases" : passed.size >= 3 ? "coche l'essentiel des critères" : "passe le critère principal"} de notre méthode : une croissance de ${p0(a.growth)} par an${a.marginDelta && a.marginDelta > 0 ? ", avec des marges qui progressent, signe que la croissance devient plus rentable" : ""}.`,
+    `${profile.name} grandit de ${p0(a.growth)} par an${a.marginDelta && a.marginDelta > 0 ? ` et gagne ${pts(a.marginDelta)} de marge : la croissance devient plus rentable à chaque exercice` : a.marginDelta != null && a.marginDelta < 0 ? `, mais ses marges reculent de ${pts(a.marginDelta)} : la croissance coûte cher` : ""}.`,
     valuation(a.pfcf, a.growth),
     fromHigh != null ? `Le cours est ${fromHigh > -0.05 ? "proche de son plus haut sur un an" : `à ${p0(fromHigh)} de son plus haut sur un an`}.` : "",
     "Ce que nous suivrons : la croissance du chiffre d'affaires à chaque publication, l'évolution des marges et la dilution.",
@@ -86,6 +106,10 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
         <h2 className="oa-h">{pick.title}</h2>
         <p className="oa-by">Scale Investor · {date(pick.createdAt)} · {pick.source === "auto" ? "Sélection de la méthode" : "Conviction du conseiller"}{pick.pickYear ? ` · #1 stock pick ${pick.pickYear}` : ""}</p>
 
+        {conv && (
+          <div className={`oa-conv ${conv.level}`}><b>{CONV[conv.level] ?? "Notre conviction"}</b><p>{conv.verdict}</p></div>
+        )}
+
         {key.length > 0 && (
           <div className="oa-key"><b>Points clés</b><ul>{key.map((k) => <li key={k}>{k}</li>)}</ul></div>
         )}
@@ -119,14 +143,17 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
         )}
 
         <div className="oa-two">
-          <div className="oa-box opp"><h3>Opportunités</h3><ul>{opp.map((t) => <li key={t}>{t}</li>)}</ul></div>
+          <div className="oa-box opp"><h3>Catalyseurs</h3><ul>{opp.map((t) => <li key={t}>{t}</li>)}</ul></div>
           <div className="oa-box risk"><h3>Risques</h3><ul>{risk.map((t) => <li key={t}>{t}</li>)}</ul></div>
         </div>
 
         <h3>Critères de la méthode : {passed.size} sur {STRATEGY.criteria.length}</h3>
         <ul className="sp-crit">{STRATEGY.criteria.map((k) => <li key={k.key} className={passed.has(k.label) ? "" : "no"}>{k.label}</li>)}</ul>
 
-        <p className="note">Sources : comptes publiés par l&apos;entreprise (3 à 4 derniers exercices) et cours de bourse. Contenu éducatif, pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital ; les performances passées ne préjugent pas des performances futures.</p>
+        {sources.length > 0 && (
+          <div className="oa-src"><h3>Nos sources</h3><ol>{sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.title || new URL(x.url).hostname}</a><span>{new URL(x.url).hostname.replace(/^www\./, "")}</span></li>)}</ol></div>
+        )}
+        <p className="note">Sources : comptes publiés par l&apos;entreprise, cours de bourse{sources.length ? ", presse financière et analyses citées ci-dessus" : ""}. Contenu éducatif, pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital ; les performances passées ne préjugent pas des performances futures.</p>
       </article>
 
       <aside className="stackv" style={{ alignContent: "start" }}>
@@ -155,7 +182,7 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
               <button className="acc">Enregistrer l&apos;analyse</button>
             </form>
             {aiEnabled()
-              ? <form action={regenPickAnalysis.bind(null, pick.id)}><SubmitButton className="ghost" pending="L'IA rédige… (jusqu'à 2 min)">✦ Faire rédiger par l&apos;IA</SubmitButton></form>
+              ? <form action={regenPickAnalysis.bind(null, pick.id)}><SubmitButton className="ghost" pending="L'IA rédige… (jusqu'à 4 min)">✦ Faire rédiger par l&apos;IA</SubmitButton></form>
               : <p className="mute sm" style={{ margin: 0 }}>Rédaction par l&apos;IA : ajoutez la clé ANTHROPIC_API_KEY dans Vercel pour l&apos;activer.</p>}
             <div className="row">
               {pick.status === "open" && <form action={closeCall.bind(null, pick.id)}><button className="ghost">Clôturer</button></form>}

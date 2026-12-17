@@ -23,7 +23,7 @@ export function CallForm() {
       </div>
       {state?.needPrice && <label className="field">Cours d&apos;entrée<input name="entryPrice" id="call-entry" type="number" min="0" step="any" required autoFocus /></label>}
       <label className="row sm" style={{ alignItems: "center", gap: 8 }}><input type="checkbox" name="pickYear" value="1" style={{ width: "auto" }} />En faire notre #1 stock pick pour {PICK_YEAR}</label>
-      <button className="acc" disabled={pending || !sym}>{pending ? "Analyse et publication… (jusqu'à 2 min)" : "Publier le stock pick"}</button>
+      <button className="acc" disabled={pending || !sym}>{pending ? "Analyse et publication… (jusqu'à 4 min)" : "Publier le stock pick"}</button>
       {state?.error && <p className="err" role="alert">{state.error}</p>}
       {state?.ok && <p className="sm up" role="status">Stock pick publié : vos clients Premium le voient maintenant.</p>}
     </form>

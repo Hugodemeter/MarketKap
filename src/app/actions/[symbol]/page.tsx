@@ -16,7 +16,9 @@ import { EarningsDialog } from "@/components/EarningsDialog";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
-import { freshIds } from "@/lib/picks";
+import { freshIds, refreshAnalysis } from "@/lib/picks";
+import { after } from "next/server";
+import { aiEnabled } from "@/lib/ai";
 import { OurAnalysis } from "@/components/OurAnalysis";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
@@ -68,6 +70,8 @@ export default async function StockPage({ params, searchParams }: P) {
   }
   const posCard = mine && <MyPositionCard p={mine} />;
   const pick = calls[0] ?? null;
+  // Analyse jamais rédigée avec la conviction et la recherche web : rédaction en arrière-plan, visible à la visite suivante.
+  if (pick && !pick.aiAt && aiEnabled()) after(() => refreshAnalysis(pick.id).catch(() => false));
   const shownTab = tab === "analyse" && !pick ? "recap" : tab;
   const news = tab === "actualites" || shownTab === "recap" ? await market.news(symbol).catch(() => []) : [];
   const sub = [symbol.replace(/\.US$/, ""), profile.exchange, cur, profile.industry || profile.sector].filter(Boolean).join(" · ");

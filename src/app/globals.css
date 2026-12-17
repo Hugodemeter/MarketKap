@@ -1238,3 +1238,11 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
   .chat-in{padding-bottom:max(8px,env(safe-area-inset-bottom))}
   .chat-b{max-width:84%}
 }
+
+/* Notre analyse : conviction et sources */
+.oa-conv{border-radius:14px;padding:14px 18px;margin:8px 0 2px;background:#0a0a0a;color:#fff;display:grid;gap:4px}
+.oa-conv b{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#d4d4d4}
+.oa-conv p{color:#fff!important;font-size:16.5px!important;line-height:1.5!important}
+.oa-conv.moderee{background:#2a2a2a}.oa-conv.faible{background:#f4f4f5;color:#0a0a0a}.oa-conv.faible b{color:#737373}.oa-conv.faible p{color:#0a0a0a!important}
+.oa-src ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.oa-src a{color:#0a0a0a;text-decoration:underline;text-underline-offset:2px}.oa-src span{color:#8f8f8f;font-size:12.5px;margin-left:8px}

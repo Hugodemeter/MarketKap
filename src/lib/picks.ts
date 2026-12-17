@@ -1,10 +1,10 @@
 import "server-only";
 import { after } from "next/server";
-import { and, desc, eq, gte, ne } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, ne, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen, evaluate, STRATEGY, type Pick } from "@/lib/strategy";
-import { aiEnabled, writeAnalysis, type AiAnalysis } from "@/lib/ai";
+import { aiEnabled, writeAnalysis, type AiAnalysis, type Source } from "@/lib/ai";
 
 const DAY = 86_400_000;
 
@@ -34,11 +34,11 @@ const pts = (v: number | null) => (v == null ? "n.d." : `${v > 0 ? "+" : ""}${(v
 function thesisOf(p: Pick) {
   const m = p.metrics;
   const parts = [
-    `${p.name} (${p.sector}) passe le filtre de la méthode : chiffre d'affaires en croissance de ${pc(m.growth)} par an sur 3 ans.`,
+    `${p.name} (${p.sector}) fait croître son chiffre d'affaires de ${pc(m.growth)} par an depuis 3 ans.`,
     m.marginDelta != null ? `La marge opérationnelle ${m.marginDelta > 0 ? "progresse" : "recule"} de ${pts(m.marginDelta)} sur la période${m.margin != null ? ` (${pc(m.margin)} aujourd'hui)` : ""}.` : "",
     m.fcfGrowth != null ? `Le free cash flow évolue de ${pc(m.fcfGrowth)} par an.` : "",
     m.dilution != null ? `Nombre d'actions : ${pc(m.dilution)} par an${m.dilution < 0.02 ? ", dilution faible" : ""}.` : "",
-    `Critères validés : ${p.passed.length} sur ${STRATEGY.criteria.length}. Reste à valider par l'analyse : le marché mère, la niche et le statut de pure player.`,
+    `À confirmer à chaque publication : la taille de son marché, sa position face aux concurrents et la régularité de la croissance.`,
   ];
   return parts.filter(Boolean).join(" ");
 }
@@ -74,8 +74,11 @@ async function aiRewrite(id: string, symbol: string) {
 }
 
 /** Colonnes d'un pick remplies à partir du texte de l'IA. */
-export function aiFields(ai: AiAnalysis) {
-  return { title: ai.title.slice(0, 120), thesis: ai.thesis, opinion: ai.opinion, opportunities: ai.opportunities.join("\n"), risks: ai.risks.join("\n") };
+export function aiFields(ai: AiAnalysis & { sources?: Source[] }) {
+  return {
+    title: ai.title.slice(0, 120), thesis: ai.thesis, opinion: ai.opinion, opportunities: ai.opportunities.join("\n"), risks: ai.risks.join("\n"),
+    conviction: ai.conviction, verdict: ai.verdict.slice(0, 300), sources: ai.sources ?? [], aiAt: new Date(),
+  };
 }
 
 /** Titre et thèse factuels (sans IA), tirés des comptes publiés. */
@@ -179,4 +182,28 @@ export function weekStart(now = new Date()) {
   const d = new Date(now.getTime() + 4 * 3600_000);
   const dow = (d.getUTCDay() + 6) % 7;
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow) - 4 * 3600_000);
+}
+
+/**
+ * Analyses à refaire avec la nouvelle rédaction (conviction + recherche web) : jamais rédigées par l'IA.
+ * Un pick est « réservé » avant la rédaction pour éviter deux rédactions en parallèle ; réservation abandonnée après 15 min.
+ */
+export async function refreshAnalysis(id: string): Promise<boolean> {
+  if (!aiEnabled()) return false;
+  const db = await getDb();
+  const claim = new Date(Date.now() - 50 * 365 * 864e5); // marqueur « en cours » très ancien, jamais confondu avec une vraie date
+  const stale = new Date(claim.getTime() - 15 * 60e3);
+  const [c] = await db.update(schema.calls).set({ aiAt: claim })
+    .where(and(eq(schema.calls.id, id), or(isNull(schema.calls.aiAt), lt(schema.calls.aiAt, stale))))
+    .returning({ symbol: schema.calls.symbol });
+  if (!c) return false;
+  const text = await writeAnalysis(c.symbol).catch(() => null);
+  await db.update(schema.calls).set(text ? aiFields(text) : { aiAt: null }).where(eq(schema.calls.id, id));
+  return !!text;
+}
+
+/** Les picks dont l'analyse n'a pas encore la nouvelle rédaction, du plus récent au plus ancien. */
+export async function staleAnalyses(limit = 2) {
+  const db = await getDb();
+  return db.select({ id: schema.calls.id }).from(schema.calls).where(isNull(schema.calls.aiAt)).orderBy(desc(schema.calls.createdAt)).limit(limit);
 }
