@@ -50,6 +50,13 @@
       "when": 1797467432227,
       "tag": "0006_notre_analyse",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797496949228,
+      "tag": "0007_portefeuille_live",
+      "breakpoints": true
     }
   ]
 }

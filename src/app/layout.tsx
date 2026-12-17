@@ -4,6 +4,9 @@ import Link from "next/link";
 import { Sidebar } from "@/components/Sidebar";
 import { AppFrame } from "@/components/AppFrame";
 import { getUser } from "@/lib/auth";
+import { isPremium } from "@/lib/billing";
+import { unseenLive } from "@/lib/live";
+import { LiveWatcher } from "@/components/LiveWatcher";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,6 +26,8 @@ function initialsOf(name: string) {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
+  const premium = isPremium(user);
+  const liveNew = await unseenLive(user, premium).catch(() => 0);
   return (
     <html lang="fr" data-theme="light" suppressHydrationWarning>
       <head>
@@ -43,11 +48,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </header>
           }
           foot={<footer className="pfoot"><span className="pbrand">Market<b>Kap</b></span><span className="pf-l">MarketKap est un outil pédagogique. Les contenus ne constituent pas un conseil en investissement personnalisé. Investir en Bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</span><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span></footer>}
-          side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} admin={isAdvisor(user)} />}
+          side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} admin={isAdvisor(user)} liveNew={liveNew} />}
           top={null}
         >
           {children}
         </AppFrame>
+        {premium && <LiveWatcher />}
       </body>
     </html>
   );

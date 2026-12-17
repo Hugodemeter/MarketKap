@@ -367,3 +367,47 @@ export async function repickWeekly() {
   revalidatePath("/tableau-de-bord");
   revalidatePath("/explorer");
 }
+
+/* ---------- Notre portefeuille (mouvements en direct) ---------- */
+
+const liveSchema = z.object({
+  symbol: z.string().trim().toUpperCase().min(1, "Choisissez une action").max(24),
+  side: z.enum(["buy", "sell"]),
+  quantity: z.coerce.number().positive("Quantité invalide"),
+  price: z.union([z.literal(""), z.coerce.number().positive("Prix invalide")]).optional(),
+  note: z.string().trim().max(600).optional().default(""),
+});
+
+/** Publie un achat ou une vente de notre portefeuille : visible et signalé tout de suite aux clients Premium. */
+export async function addLiveTrade(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireAdvisor();
+  const p = liveSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const { heldQuantity } = await import("./live");
+  if (p.data.side === "sell") {
+    const held = await heldQuantity(p.data.symbol);
+    if (held <= 0) return { error: "Cette ligne n'est pas dans le portefeuille." };
+    if (p.data.quantity > held + 1e-9) return { error: `Vous ne détenez que ${held.toLocaleString("fr-FR")} titres.` };
+  }
+  const [q] = await market.quotes([p.data.symbol]).catch(() => []);
+  const prof = q ? null : await market.profile(p.data.symbol).catch(() => null);
+  const price = typeof p.data.price === "number" ? p.data.price : q && Number.isFinite(q.price) ? q.price : NaN;
+  if (!Number.isFinite(price)) return { error: "Cours indisponible : saisissez le prix d'exécution." };
+  const db = await getDb();
+  await db.insert(schema.liveTrades).values({
+    authorId: user.id, symbol: p.data.symbol, name: q?.name ?? prof?.name ?? p.data.symbol, side: p.data.side,
+    quantity: p.data.quantity, price, currency: q?.currency ?? prof?.currency ?? "EUR", note: p.data.note || null,
+  });
+  revalidatePath("/notre-portefeuille");
+  revalidatePath("/tableau-de-bord");
+  return { ok: true };
+}
+
+/** Supprime un mouvement publié par erreur. */
+export async function deleteLiveTrade(id: string) {
+  await requireAdvisor();
+  const db = await getDb();
+  await db.delete(schema.liveTrades).where(eq(schema.liveTrades.id, id));
+  revalidatePath("/notre-portefeuille");
+  revalidatePath("/tableau-de-bord");
+}

@@ -17,6 +17,7 @@ const P: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
   trash: "M5 7h14M10 11v6m4-6v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",
   news: "M5 5h11v14H6a1 1 0 0 1-1-1zm11 4h3v9a1 1 0 0 1-1 1h-2M8 9h5m-5 3h5m-5 3h3",
+  pulse: "M3 12h4l2.5-6 5 12 2.5-6H21",
   target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
 };
 

@@ -12,6 +12,8 @@ import { BalanceCard } from "@/components/PortfolioHero";
 import { Holdings } from "@/components/Holdings";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
+import { desc } from "drizzle-orm";
+import { unseenLive } from "@/lib/live";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -23,6 +25,9 @@ export default async function Dashboard() {
   const txs = pfs.length ? await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, pfs.map((p) => p.id))) : [];
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
+
+  const [lastMove] = premium ? await db.select().from(schema.liveTrades).orderBy(desc(schema.liveTrades.createdAt)).limit(1).catch(() => []) : [];
+  const liveNew = await unseenLive(user, premium).catch(() => 0);
 
   const gain = total - cost, dayPct = total ? s.day / (total - s.day) : null;
   return (
@@ -42,6 +47,14 @@ export default async function Dashboard() {
           </div>
         </section>
       </div>
+
+      <Link href="/notre-portefeuille" className="lv-bar">
+        <span className="lv-live"><i />En direct</span>
+        <b>Notre portefeuille</b>
+        <span className="lv-bar-t">{!premium ? "Nos achats et ventes en temps réel" : lastMove ? `${lastMove.side === "buy" ? "Achat" : "Vente"} · ${lastMove.name} · ${lastMove.createdAt.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}` : "Aucun mouvement publié pour l'instant"}</span>
+        {premium ? liveNew > 0 && <em className="nbadge">{liveNew > 9 ? "9+" : liveNew} nouveau{liveNew > 1 ? "x" : ""}</em> : <span className="plock-tag">PREMIUM</span>}
+        <span className="lv-arrow" aria-hidden="true">→</span>
+      </Link>
 
       <div className="dc-three eq">
         <section className="panel dc-hold">

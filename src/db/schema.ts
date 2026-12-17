@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   phone: text("phone"),
   /** Premium offert par l'admin, sans paiement Stripe. */
   premiumGranted: boolean("premium_granted").notNull().default(false),
+  /** Dernière visite de « Notre portefeuille » : les mouvements plus récents sont signalés comme nouveaux. */
+  liveSeenAt: timestamp("live_seen_at", { withTimezone: true }),
 });
 
 export const sessions = pgTable("sessions", {
@@ -105,3 +107,24 @@ export const weeklyPicks = pgTable("weekly_picks", {
   currency: text("currency").notNull(),
   pickedAt: timestamp("picked_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("weekly_picks_at_idx").on(t.pickedAt)]);
+
+export const tradeSide = pgEnum("trade_side", ["buy", "sell"]);
+
+/** « Notre portefeuille » : les achats et ventes réels de Scale Investor, publiés en direct aux clients Premium. */
+export const liveTrades = pgTable(
+  "live_trades",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    symbol: text("symbol").notNull(),
+    name: text("name").notNull(),
+    side: tradeSide("side").notNull(),
+    quantity: numeric("quantity", { precision: 20, scale: 8, mode: "number" }).notNull(),
+    price: numeric("price", { precision: 20, scale: 6, mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("live_trades_created_idx").on(t.createdAt)],
+);
+export type LiveTrade = typeof liveTrades.$inferSelect;
