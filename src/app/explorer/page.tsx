@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { isPremium, requireMember } from "@/lib/billing";
-import { PremiumLock } from "@/components/PremiumLock";
 import { PickFeature } from "@/components/PickCard";
-import { hasYearPick, topPickOfWeek, yearPick } from "@/lib/toppick";
+import { hasYearPick, yearPick } from "@/lib/toppick";
+import { allPicks, WEEK_COUNT } from "@/lib/picks";
+import { BlurList } from "@/components/BlurList";
 import { PICK_YEAR } from "@/lib/offers";
 import { cache, Suspense } from "react";
-import { desc, eq, like, and } from "drizzle-orm";
-import { evaluate, screen, STRATEGY, type Pick } from "@/lib/strategy";
+import { screen, STRATEGY, type Pick } from "@/lib/strategy";
 import { market } from "@/lib/market";
-import { getDb, schema } from "@/db";
 import { compact, money, pct, tone } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
 import { Logo } from "@/components/Logo";
@@ -29,7 +28,6 @@ function QCard({ q }: { q: LightQuote }) {
 export const metadata = { title: "Découvrir" };
 type P = { searchParams: Promise<{ secteur?: string; tout?: string; theme?: string }> };
 
-const WEEK = 7 * 86400e3;
 
 function PickCard({ p, badge }: { p: Pick; badge?: React.ReactNode }) {
   return (
@@ -112,65 +110,41 @@ export default async function Explorer({ searchParams }: P) {
 /** En haut de Découvrir : notre #1 stock pick de l'année, puis le stock pick de la semaine. Floutés (sans données) pour les comptes gratuits. */
 async function Picks({ premium }: { premium: boolean }) {
   const title = `Notre #1 stock pick for ${PICK_YEAR}`;
-  const [year, week, exists] = premium
-    ? await Promise.all([yearPick(), topPickOfWeek(), Promise.resolve(true)])
+  const [year, day, exists] = premium
+    ? await Promise.all([yearPick(), allPicks().then((r) => r.find((x) => x.fresh) ?? null), Promise.resolve(true)])
     : [null, null, await hasYearPick()];
   return (
     <section className="block picks">
       {premium && !year || !premium && !exists
         ? <div className="pf big soon"><span className="pf-k">{title}</span><b>Dévoilé très bientôt.</b><p className="mute">Notre plus forte conviction pour {PICK_YEAR}, avec sa thèse complète et son objectif de cours.</p></div>
         : <PickFeature big kicker={title} pick={year} locked={!premium} />}
-      <PickFeature kicker="Le stock pick de la semaine" pick={week} locked={!premium} />
+      <PickFeature kicker="Le stock pick du jour" locked={!premium || !day} href={day ? `/actions/${encodeURIComponent(day.symbol)}?onglet=analyse` : undefined}
+        pick={day && { symbol: day.symbol, name: day.name, logo: market.logo(day.symbol), title: day.title, thesis: day.thesis, price: day.now, currency: day.currency, entryPrice: day.entryPrice, targetPrice: day.targetPrice, since: day.createdAt, fromCall: true }} />
     </section>
   );
 }
 
 const screenOnce = cache(() => screen().catch(() => [] as Pick[]));
 
+/** Les 7 top picks de la semaine : la même liste que sur le tableau de bord et la page Stock Picks. Cachés pour les comptes gratuits. */
 async function TopPicks({ premium }: { premium: boolean }) {
-  const db = await getDb();
-  const [all, calls] = await Promise.all([
-    screenOnce(),
-    db.select().from(schema.calls).where(and(eq(schema.calls.status, "open"), like(schema.calls.symbol, "%.%"))).orderBy(desc(schema.calls.createdAt)).catch(() => []),
-  ]);
-  // Nos sélections : les calls de la semaine ; à défaut, les derniers calls en cours.
-  const now = Date.now();
-  const recent = calls.filter((c) => now - c.createdAt.getTime() < WEEK);
-  // Compte gratuit : aucun call en cours n'est envoyé au navigateur.
-  const chosen = premium ? (recent.length ? recent : calls).slice(0, 6) : [];
-  const extraSyms = chosen.map((c) => c.symbol).filter((s) => !all.some((p) => p.symbol === s));
-  const extra = extraSyms.length ? await Promise.all(extraSyms.map(async (s) => {
-    const [[q], pr, f] = await Promise.all([market.quotes([s]).catch(() => []), market.profile(s).catch(() => null), market.financials(s).catch(() => [])]);
-    if (!q) return null;
-    // Pas de comptes gratuits (Europe) : la carte du call s'affiche quand même, avec le cours.
-    return evaluate(q, pr, f) ?? { symbol: q.symbol, name: pr?.name ?? q.name, sector: pr?.sector || "", price: q.price, changePct: q.changePct, currency: q.currency, marketCap: q.marketCap, logo: pr?.logo ?? market.logo(q.symbol), score: 0, passed: [], metrics: { growth: null, margin: null, marginDelta: null, fcfGrowth: null, dilution: null, pfcf: null, fromHigh: 0 } } satisfies Pick;
-  })) : [];
-  const bySym = new Map([...all, ...extra.filter((x): x is Pick => !!x)].map((p) => [p.symbol, p]));
-  const selections = chosen.map((c) => ({ c, p: bySym.get(c.symbol) })).filter((x): x is { c: typeof x.c; p: Pick } => !!x.p);
-  const selected = new Set(selections.map((s) => s.p.symbol));
-  const rest = all.filter((p) => !selected.has(p.symbol));
+  const week = premium ? (await allPicks()).filter((r) => r.fresh) : [];
   return (
-      <section className="block">
-      <div className="phd"><h2>Nos top picks</h2><Link href="/stock-picks">Tous nos stock picks</Link></div>
-      <div className="hscroll">
-        {!premium && <div className="tp tp-lock"><PremiumLock compact title="Le stock pick du jour" text="Une action chaque matin, avec thèse et objectifs." /></div>}
-        {selections.map(({ c, p }) => (
-          <Link key={c.id} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
-            <span className="tp-tag">{now - c.createdAt.getTime() < WEEK ? "Nouveau" : "Call en cours"}</span>
-            <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
-            <p>{c.title}</p>
-            <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.price / c.entryPrice - 1)}>{pct(p.price / c.entryPrice - 1)}</em><small> depuis le call</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>
-          </Link>
-        ))}
-        {rest.filter((p) => (p.metrics.growth ?? 0) > 0.15 && p.score >= 65).slice(0, 8).map((p) => (
-          <Link key={p.symbol} href={`/actions/${encodeURIComponent(p.symbol)}`} className="tp">
-            <span className="tp-tag soft">Pépite de la méthode</span>
-            <span className="tp-h"><Logo symbol={p.symbol} name={p.name} src={p.logo} size={40} /><span><b>{p.name}</b><small>{p.sector}</small></span></span>
-            <p>CA {pct(p.metrics.growth, 0)} par an sur 3 ans{p.metrics.marginDelta != null && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}</p>
-            <span className="tp-f"><span>{money(p.price, p.currency)} <em className={tone(p.changePct)}>{pct(p.changePct, 2)}</em></span><small>{compact(p.marketCap, p.currency)}</small></span>
-          </Link>
-        ))}
-      </div>
+    <section className="block">
+      <div className="phd"><h2>Top picks de la semaine</h2><Link href="/stock-picks">Tous nos stock picks</Link></div>
+      {!premium ? <div className="panel"><BlurList title={`Nos ${WEEK_COUNT} top picks de la semaine`} rows={7} /></div> : (
+        <div className="hscroll">
+          {week.map((c, i) => (
+            <Link key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`} className="tp">
+              <span className="tp-tag">{i === 0 ? "Pick du jour" : c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })}</span>
+              <span className="tp-h"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={40} /><span><b>{c.name}</b><small>{c.symbol}</small></span></span>
+              <p>{c.title}</p>
+              <span className="tp-f"><span>{money(c.now, c.currency)} <em className={tone(c.perf)}>{pct(c.perf)}</em><small> depuis le pick</small></span>{c.targetPrice && <small>Objectif {money(c.targetPrice, c.currency)}</small>}</span>
+            </Link>
+          ))}
+          {!week.length && <p className="mute">Les top picks de la semaine apparaîtront ici.</p>}
+        </div>
+      )}
     </section>
   );
 }

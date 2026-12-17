@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "MarketKap",
     short_name: "MarketKap",
-    description: "Votre portefeuille, les pépites de la méthode Scale Investor et l'analyse complète de chaque entreprise.",
+    description: "Votre portefeuille, les stock picks Scale Investor et l'analyse complète de chaque entreprise.",
     start_url: "/tableau-de-bord",
     display: "standalone",
     background_color: "#ffffff",
