@@ -9,7 +9,6 @@ import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { money, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
-import { Holdings } from "@/components/Holdings";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { desc } from "drizzle-orm";
@@ -34,16 +33,26 @@ export default async function Dashboard() {
     <div className="wrap">
       <div className="dc-top">
         <BalanceCard points={s.holdings} total={total} currency={base} dayPct={dayPct} dayEur={s.day} />
-        <section className="lime-card" aria-label="Méthode">
-          <div>
-            <span>P&amp;L total</span>
-            <div className={`lc-v ${tone(gain + s.realized) === "dn" ? "dn" : ""}`}>{gain + s.realized >= 0 ? "+" : "−"}{money(Math.abs(gain + s.realized), base)}</div>
-            {cost > 0 && <span className="lc-pill">{pct(cost ? (gain + s.realized) / cost : null)} depuis l&apos;achat</span>}
-          </div>
-          <div className="lc-mini">
-            <div><span>Lignes</span><b>{rows.length} sur 8-10</b></div>
-            <div><span>Aujourd&apos;hui</span><b>{s.day >= 0 ? "+" : "−"}{money(Math.abs(s.day), base)}</b></div>
-          </div>
+        <section className="mp-card" aria-label="Mes positions">
+          <div className="mp-hd"><h2>Mes positions</h2><span className="mp-act">{pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}<Link href="/portefeuilles">Tout voir →</Link></span></div>
+          {rows.length ? (
+            <table className="mp-t">
+              <thead><tr><th>Action</th><th>Cours</th><th className="mp-w">Poids</th><th>P&amp;L</th></tr></thead>
+              <tbody>
+                {rows.slice(0, 5).map((r) => {
+                  const w = total ? r.value / total : 0;
+                  return (
+                    <tr key={r.symbol}>
+                      <td><Link href={`/actions/${encodeURIComponent(r.symbol)}`} className="mp-as"><Logo symbol={r.symbol} name={r.name} src={r.logo} size={30} /><span><b>{r.symbol.split(".")[0]}</b><small>{r.name}</small></span></Link></td>
+                      <td>{money(r.price, r.currency)}</td>
+                      <td className="mp-w"><span className="mp-wv">{pct(w, 0, false)}<i><b style={{ width: `${Math.round(w * 100)}%` }} /></i></span></td>
+                      <td><span className={`mp-pl ${tone(r.gainPct)}`}>{pct(r.gainPct, 0)}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : <p className="mute">Vos positions apparaîtront ici dès votre première action ajoutée.</p>}
         </section>
       </div>
 
@@ -55,26 +64,42 @@ export default async function Dashboard() {
         <span className="lv-arrow" aria-hidden="true">→</span>
       </Link>
 
-      <div className="dc-three eq">
-        <section className="panel dc-hold">
-          <Holdings currency={base} limit={5}
-            add={pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}
-            rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, quantity: r.quantity, value: r.value, dayEur: (r.value * r.day) / (1 + r.day) || 0, dayPct: r.day, totEur: r.gain, totPct: r.cost ? r.value / r.cost - 1 : null }))}
-            total={{ dayEur: s.day, dayPct, totEur: gain + s.realized, totPct: cost ? (gain + s.realized) / cost : null, realized: s.realized }} />
+      <div className="dc-two">
+        <section className="panel">
+          <div className="phd"><h2>Nos stock picks</h2>{premium && <Link href="/stock-picks">Tout voir</Link>}</div>
+          {premium ? (
+            <Suspense fallback={<p className="mute">Chargement…</p>}>
+              <span className="mp-lab">Stock pick du jour</span>
+              <DayPick />
+              <span className="mp-lab">Top picks de la semaine</span>
+              <WeekPicks />
+            </Suspense>
+          ) : <BlurList title="Le stock pick du jour et nos 7 top picks de la semaine" rows={7} />}
         </section>
-        <div className="panel">
-          <div className="phd"><h2>Stock pick du jour</h2>{premium && <Link href="/stock-picks">Stock Picks</Link>}</div>
-          {premium
-            ? <Suspense fallback={<p className="mute">Chargement…</p>}><DayPick /></Suspense>
-            : <BlurList title="Le stock pick du jour" />}
-        </div>
-        <div className="panel">
-          <div className="phd"><h2>Top picks de la semaine</h2>{premium && <Link href="/stock-picks">Tout voir</Link>}</div>
-          {premium
-            ? <Suspense fallback={<p className="mute">Chargement…</p>}><WeekPicks /></Suspense>
-            : <BlurList title="Nos 7 top picks de la semaine" rows={7} />}
-        </div>
+        <section className="panel">
+          <div className="phd"><h2>Actualités de mes actions</h2></div>
+          <Suspense fallback={<p className="mute">Chargement…</p>}><MyNews symbols={rows.slice(0, 6).map((r) => r.symbol)} /></Suspense>
+        </section>
       </div>
+    </div>
+  );
+}
+
+/** Dernières actualités des lignes du client (les 6 plus grosses), les plus récentes d'abord. */
+async function MyNews({ symbols }: { symbols: string[] }) {
+  if (!symbols.length) return <p className="mute">Les actualités de vos actions apparaîtront ici.</p>;
+  const lists = await Promise.all(symbols.map((s) => market.news(s).then((n) => n.slice(0, 4).map((x) => ({ ...x, sym: s }))).catch(() => [])));
+  const seen = new Set<string>();
+  const items = lists.flat().filter((n) => n.title && !seen.has(n.title) && seen.add(n.title)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  if (!items.length) return <p className="mute">Aucune actualité récente sur vos actions.</p>;
+  return (
+    <div className="mn-list">
+      {items.map((n, i) => (
+        <a key={i} className="mn" href={n.url || `/actions/${encodeURIComponent(n.sym)}?onglet=actualites`} target={n.url ? "_blank" : undefined} rel="noreferrer">
+          <small>{n.sym.split(".")[0]}{n.source ? ` · ${n.source}` : ""} · {new Date(n.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small>
+          <span>{n.title}</span>
+        </a>
+      ))}
     </div>
   );
 }
