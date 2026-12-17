@@ -13,18 +13,14 @@ export function AuthForm({ mode, plan }: { mode: "login" | "signup"; plan?: { id
   return (
     <form action={action} className="panel auth">
       <h1 style={{ fontSize: 32 }}>{isUp ? "Créer un compte" : "Connexion"}</h1>
-      {isUp && plan && (
-        <div className="auth-plan">
-          <span>Formule <b>{plan.name}</b></span><span className="mute sm">Mensuel ou annuel : au moment du paiement</span>
-          <input type="hidden" name="offre" value={plan.id} />{plan.period && <input type="hidden" name="periode" value={plan.period} />}
-        </div>
-      )}
+      {/* Offre choisie sur l'accueil : transmise sans en parler ici ; l'abonnement n'apparaît qu'à l'étape suivante, au paiement. */}
+      {isUp && plan && <><input type="hidden" name="offre" value={plan.id} />{plan.period && <input type="hidden" name="periode" value={plan.period} />}</>}
       {isUp && <label className="field">Nom<input name="name" id="au-name" autoComplete="name" required {...bind("name")} /></label>}
       <label className="field">E-mail<input name="email" id="au-email" type="email" autoComplete="email" required {...bind("email")} /></label>
       {isUp && <PhoneField />}
       <label className="field">Mot de passe<input name="password" id="au-pw" type="password" autoComplete={isUp ? "new-password" : "current-password"} minLength={isUp ? 8 : undefined} required {...bind("password")} /></label>
       {state?.error && <p className="err" role="alert">{state.error}</p>}
-      <button className="acc" disabled={pending}>{pending ? "Patientez…" : isUp ? (plan ? `Créer mon compte et passer ${plan.name}` : "Créer mon compte") : "Se connecter"}</button>
+      <button className="acc" disabled={pending}>{pending ? "Patientez…" : isUp ? "Créer mon compte" : "Se connecter"}</button>
       <p className="sm mute" style={{ margin: 0 }}>
         {isUp ? <>Déjà inscrit ? <Link href="/connexion">Se connecter</Link></> : <>Pas encore de compte ? <Link href="/inscription">Créer un compte</Link></>}
       </p>
