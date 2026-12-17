@@ -29,7 +29,7 @@ const viaGateway = () => !process.env.ANTHROPIC_API_KEY;
 const MODELS = { write: ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"], research: ["claude-haiku-5-5", "anthropic/claude-haiku-5.5"] } as const;
 const model = (k: keyof typeof MODELS) => MODELS[k][viaGateway() ? 1 : 0];
 
-async function makeClient() {
+export async function makeClient() {
   if (!viaGateway()) return new Anthropic();
   const apiKey = process.env.AI_GATEWAY_API_KEY || (await getVercelOidcToken());
   return new Anthropic({ apiKey, baseURL: "https://ai-gateway.vercel.sh" });
