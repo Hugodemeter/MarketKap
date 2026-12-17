@@ -190,7 +190,7 @@ async function load(cik: number): Promise<SecData | null> {
 }
 
 /** Concepts us-gaap par ligne canonique ; `neg` : paiement publié en positif, affiché en sortie de trésorerie. */
-const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?: boolean; nonAdd?: boolean }> = {
+const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?: boolean; flip?: boolean; nonAdd?: boolean }> = {
   revenue: { t: ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "RevenuesNetOfInterestExpense"] },
   costOfRevenue: { t: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"] },
   grossProfit: { t: ["GrossProfit"] },
@@ -204,6 +204,8 @@ const TAGS: Record<string, { t: string[]; unit?: string; instant?: boolean; neg?
   pretax: { t: ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"] },
   incomeTax: { t: ["IncomeTaxExpenseBenefit"] },
   netIncome: { t: ["NetIncomeLoss", "ProfitLoss"] },
+  continuing: { t: ["IncomeLossFromContinuingOperations"] },
+  minority: { t: ["NetIncomeLossAttributableToNoncontrollingInterest"], flip: true },
   da: { t: ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"] },
   epsBasic: { t: ["EarningsPerShareBasic"], unit: "USD/shares", nonAdd: true },
   epsDiluted: { t: ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"], unit: "USD/shares", nonAdd: true },
@@ -261,15 +263,15 @@ function secStatements(f: Facts, years: number[], qlabels: string[], ends: strin
   const qk = qlabels.map((l) => { const [t, y] = l.split(" "); return `${y}-${t.slice(1)}`; });
   const A = new Map<string, (number | null)[]>(), Q = new Map<string, (number | null)[]>();
   for (const [k, d] of Object.entries(TAGS)) {
-    const unit = d.unit ?? "USD", v = (n: number) => (d.neg ? -Math.abs(n) : n);
+    const unit = d.unit ?? "USD", v = (n: number) => (d.neg ? -Math.abs(n) : d.flip ? -n : n);
     const a = annual(f, d.t, unit, d.instant);
     A.set(k, years.map((y) => (a.has(y) ? v(a.get(y)!) : null)));
     const q = quarterly(f, d.t, unit, d.instant, !d.nonAdd);
     Q.set(k, qk.map((x) => (q.has(x) ? v(q.get(x)!) : null)));
   }
   return {
-    annual: buildStatements(years.map(String), (k) => A.get(k), {}, ends),
-    quarter: buildStatements(qlabels, (k) => Q.get(k), {}, qk.map((x) => { const [y, q] = x.split("-").map(Number); return `${y}-${String(q * 3).padStart(2, "0")}-${q === 1 || q === 4 ? 31 : 30}`; })),
+    annual: { ...buildStatements(years.map(String), (k) => A.get(k), {}, ends), currency: "USD" },
+    quarter: { currency: "USD", ...buildStatements(qlabels, (k) => Q.get(k), {}, qk.map((x) => { const [y, q] = x.split("-").map(Number); return `${y}-${String(q * 3).padStart(2, "0")}-${q === 1 || q === 4 ? 31 : 30}`; })) },
   };
 }
 

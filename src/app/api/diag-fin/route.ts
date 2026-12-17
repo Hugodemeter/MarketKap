@@ -6,7 +6,7 @@ export async function GET(req: NextRequest) {
   const sym = req.nextUrl.searchParams.get("sym") ?? "MSFT.US";
   const ysym = req.nextUrl.searchParams.get("y") ?? sym.replace(/\.US$/, "");
   const types = (req.nextUrl.searchParams.get("t") ?? "trailingForwardPeRatio,trailingPegRatio,trailingPeRatio,trailingMarketCap,trailingEnterpriseValue,quarterlyForwardPeRatio").split(",");
-  const url = `https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(ysym)}?symbol=${encodeURIComponent(ysym)}&type=${types.join(",")}&period1=1672531200&period2=${Math.floor(Date.now() / 1000)}`;
+  const url = `https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(ysym)}?symbol=${encodeURIComponent(ysym)}&type=${types.join(",")}&period1=493590046&period2=${Math.floor(Date.now() / 1000)}`;
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" }, cache: "no-store" });
   const j = r.ok ? await r.json() : await r.text();
   const ts: Record<string, unknown> = {};

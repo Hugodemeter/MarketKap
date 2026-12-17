@@ -14,8 +14,11 @@ export const INCOME: Def[] = [
   { key: "interestIncome", label: "Produits d'intérêts" },
   { key: "interestExpense", label: "Charges d'intérêts" },
   { key: "otherNonOp", label: "Autres produits et charges" },
+  { key: "unusual", label: "Éléments exceptionnels" },
   { key: "pretax", label: "Résultat avant impôt" },
   { key: "incomeTax", label: "Impôt sur les bénéfices" },
+  { key: "continuing", label: "Résultat des activités poursuivies" },
+  { key: "minority", label: "Part des minoritaires" },
   { key: "netIncome", label: "Résultat net", strong: true },
   { key: "da", label: "Dotations aux amortissements" },
   { key: "ebitda", label: "EBITDA", strong: true },
@@ -103,7 +106,7 @@ function derive(get: Get): Get {
     let s = get(k);
     if (!has(s)) {
       if (k === "grossProfit") s = combine(get("revenue"), get("costOfRevenue"), (a, b) => a - Math.abs(b));
-      else if (k === "ebitda") s = combine(get("operatingIncome"), get("da") ?? get("cfDa"), (a, b) => a + Math.abs(b));
+
       else if (k === "fcf") s = combine(get("ocf"), get("capex"), (a, b) => a - Math.abs(b));
       else if (k === "leases") {
         // Total publié de chaque type de loyer, sinon somme de ses parts courante et non courante.
@@ -115,6 +118,13 @@ function derive(get: Get): Get {
       else if (k === "nonCurrentAssets") s = combine(get("totalAssets"), get("currentAssets"), (a, b) => a - b);
       else if (k === "nonCurrentLiabilities") s = combine(get("totalLiabilities"), get("currentLiabilities"), (a, b) => a - b);
       else if (k === "cfNetIncome") s = get("netIncome");
+    }
+    // EBITDA comme Stock Analysis : résultat opérationnel + amortissements (la série « EBITDA » des sources part souvent d'un autre résultat).
+    if (k === "ebitda") { const c = combine(get("operatingIncome"), has(get("da")) ? get("da") : get("cfDa"), (a, b) => a + Math.abs(b)); if (has(c)) s = c; }
+    // Nombre d'actions : une année sans rapport avec les suivantes (regroupement d'actions non retraité, ×20 ou plus) est écartée.
+    if ((k === "sharesBasic" || k === "sharesDiluted" || k === "sharesOut") && s) {
+      const ref = [...s].reverse().find((v) => v != null && v > 0);
+      if (ref) s = s.map((v) => (v != null && (v <= 0 || ref / v > 20 || v / ref > 20) ? null : v));
     }
     // Dette nette : toujours recalculée comme Stock Analysis (dette totale, loyers compris, − trésorerie − placements à court terme).
     if (k === "netDebt") { const d = g("totalDebt"); s = d ? sum([d, neg(g("cash")), neg(g("shortInvest"))], d) : undefined; }
@@ -154,7 +164,8 @@ export function ttmFrom(q: Statements | null | undefined): Statements | null {
   };
   const stock = (l: StatementLine): StatementLine | null => (l.values[n - 1] == null ? null : { ...l, values: [l.values[n - 1]] });
   const keep = (a: (StatementLine | null)[]) => a.filter((x): x is StatementLine => !!x);
-  return { labels: ["12 m"], ends: q.ends ? [q.ends[n - 1]] : undefined, income: keep(q.income.map(flow)), balance: keep(q.balance.map(stock)), cashflow: keep(q.cashflow.map(flow)) };
+  const cut = (x: Statements): Statements => ({ ...x, labels: x.labels.slice(0, n - 4), ends: x.ends?.slice(0, n - 4), income: x.income.map((l) => ({ ...l, values: l.values.slice(0, n - 4) })), balance: x.balance.map((l) => ({ ...l, values: l.values.slice(0, n - 4) })), cashflow: x.cashflow.map((l) => ({ ...l, values: l.values.slice(0, n - 4) })) });
+  return { labels: ["12 m"], ends: q.ends ? [q.ends[n - 1]] : undefined, currency: q.currency, prev: n >= 8 ? ttmFrom(cut(q)) : null, income: keep(q.income.map(flow)), balance: keep(q.balance.map(stock)), cashflow: keep(q.cashflow.map(flow)) };
 }
 
 /** Valeur d'une ligne d'un état par clé (null si absente). */
@@ -177,5 +188,12 @@ export function humanize(k: string) {
 export function lastColumn(st: Statements): Statements {
   const n = st.labels.length;
   const col = (ls: StatementLine[]) => ls.filter((l) => l.values[n - 1] != null).map((l) => ({ ...l, values: [l.values[n - 1]] }));
-  return { labels: [st.labels[n - 1]], ends: st.ends ? [st.ends[n - 1]] : undefined, income: col(st.income), balance: col(st.balance), cashflow: col(st.cashflow) };
+  return { labels: [st.labels[n - 1]], ends: st.ends ? [st.ends[n - 1]] : undefined, currency: st.currency, income: col(st.income), balance: col(st.balance), cashflow: col(st.cashflow) };
+}
+
+/** Multiplie les montants (pas les nombres d'actions) d'états financiers par un taux de change, 12 mois précédents compris. */
+export function convertStatements(st: Statements | null, rate: number, to?: string): Statements | null {
+  if (!st || rate === 1) return st;
+  const m = (ls: StatementLine[]) => ls.map((l) => (l.kind === "shares" ? l : { ...l, values: l.values.map((v) => (v == null ? v : v * rate)) }));
+  return { ...st, currency: to ?? st.currency, prev: convertStatements(st.prev ?? null, rate, to), income: m(st.income), balance: m(st.balance), cashflow: m(st.cashflow) };
 }
