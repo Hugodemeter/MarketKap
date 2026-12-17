@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { getVercelOidcToken } from "@vercel/oidc";
 import { z } from "zod";
 import { market } from "@/lib/market";
 import { evaluate, STRATEGY } from "@/lib/strategy";
@@ -17,7 +18,29 @@ export const AiAnalysis = z.object({
 });
 export type AiAnalysis = z.infer<typeof AiAnalysis>;
 
-export const aiEnabled = () => !!process.env.ANTHROPIC_API_KEY;
+/**
+ * Deux voies, sans rien changer au reste :
+ * - ANTHROPIC_API_KEY présente : API Anthropic directe ;
+ * - sinon, sur Vercel : AI Gateway de Vercel, payé sur le crédit IA du compte Vercel, sans clé (jeton OIDC du déploiement).
+ */
+export const aiEnabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL);
+const viaGateway = () => !process.env.ANTHROPIC_API_KEY;
+/** Rédaction : Sonnet 5.5 (2 $ / 10 $ par million de jetons). Recherche : Haiku 5.5, 20 fois moins cher, qui lit les pages web. */
+const MODELS = { write: ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"], research: ["claude-haiku-5-5", "anthropic/claude-haiku-5.5"] } as const;
+const model = (k: keyof typeof MODELS) => MODELS[k][viaGateway() ? 1 : 0];
+
+async function makeClient() {
+  if (!viaGateway()) return new Anthropic();
+  const apiKey = process.env.AI_GATEWAY_API_KEY || (await getVercelOidcToken());
+  return new Anthropic({ apiKey, baseURL: "https://ai-gateway.vercel.sh" });
+}
+
+/** Solde du crédit AI Gateway (diagnostic). */
+export async function gatewayCredits(): Promise<unknown> {
+  const key = process.env.AI_GATEWAY_API_KEY || (await getVercelOidcToken());
+  const r = await fetch("https://ai-gateway.vercel.sh/v1/credits", { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
+  return { status: r.status, body: await r.text() };
+}
 
 const SYSTEM = `Tu es l'analyste financier de Scale Investor, qui publie des « stock picks » pour des investisseurs particuliers francophones.
 Méthode Scale Investor : des mid-caps pure players sur des niches en forte croissance (marché mère → niche en croissance de plus de 10-20 % par an → pure player).
@@ -65,13 +88,20 @@ async function research(client: Anthropic, name: string, symbol: string): Promis
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: `Entreprise : ${name} (${symbol.split(".")[0]}). Prépare les notes.` }];
   const sources = new Map<string, string>();
   let notes = "";
+  let searchTool: Anthropic.WebSearchTool20260318 | Anthropic.WebSearchTool20250305 = { type: "web_search_20260318", name: "web_search", max_uses: 5 };
   const t0 = Date.now(), budget = 110_000; // la rédaction doit tenir dans les 5 minutes d'une fonction Vercel
   for (let i = 0; i < 4 && Date.now() - t0 < budget - 15_000; i++) {
     const res = await client.messages.create({
-      model: "claude-opus-5-5", max_tokens: 12000, system: RESEARCH, messages,
-      output_config: { effort: "medium" },
-      tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 6 }],
-    }, { timeout: budget - (Date.now() - t0) });
+      model: model("research"), max_tokens: 8000, system: RESEARCH, messages,
+      tools: [searchTool],
+    }, { timeout: budget - (Date.now() - t0) }).catch(async (e) => {
+      // Passerelle sans recherche dynamique : on retombe sur la recherche web de base.
+      if (e instanceof Anthropic.APIError && e.status === 400 && searchTool.type !== "web_search_20250305") {
+        searchTool = { type: "web_search_20250305", name: "web_search", max_uses: 5 };
+        return client.messages.create({ model: model("research"), max_tokens: 8000, system: RESEARCH, messages, tools: [searchTool] }, { timeout: budget - (Date.now() - t0) });
+      }
+      throw e;
+    });
     for (const b of res.content) {
       if (b.type === "text") {
         notes += b.text;
@@ -87,21 +117,19 @@ async function research(client: Anthropic, name: string, symbol: string): Promis
 /**
  * Rédige la conviction, le titre, la thèse, l'avis, les catalyseurs et les risques avec Claude :
  * recherche web d'abord (presse, analystes, marché), puis rédaction structurée à partir des comptes et des notes.
- * Renvoie null sans clé ANTHROPIC_API_KEY, en cas d'erreur ou de refus : l'appelant garde alors le texte tiré des données.
+ * Renvoie null hors Vercel sans clé, crédit IA épuisé (402), erreur ou refus : l'appelant garde alors le texte tiré des données.
  */
 export async function writeAnalysis(symbol: string, note?: string): Promise<(AiAnalysis & { sources: Source[] }) | null> {
   if (!aiEnabled()) return null;
   const data = await dataFor(symbol);
   if (!data) return null;
   try {
-    const client = new Anthropic();
+    const client = await makeClient();
     const web = await research(client, data.entreprise.nom, symbol).catch((e) => { console.error("Recherche web indisponible :", e instanceof Error ? e.message : e); return { notes: "", sources: [] as Source[] }; });
-    const res = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
+    const res = await client.messages.parse({
+      model: model("write"),
       max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "high", format: betaZodOutputFormat(AiAnalysis) },
+      output_config: { effort: "medium", format: zodOutputFormat(AiAnalysis) },
       system: SYSTEM,
       messages: [{
         role: "user",
