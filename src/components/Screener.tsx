@@ -215,7 +215,7 @@ export function Screener({ initial, options, premium, advisor }: { initial: Resu
     <>
       <header className="scr-hd">
         <div>
-          <h1>Stock Screener</h1>
+          <h2 className="scr-title">Filtrer les actions</h2>
           <p className="scr-sub">
             {cov ? <>{cov.done.toLocaleString("fr-FR")} actions analysées sur {cov.universe.toLocaleString("fr-FR")}{cov.pricesAt && <> · cours du {dateFr(cov.pricesAt, true)}</>}{cov.fundamentalsAt && <> · comptes recalculés le {dateFr(cov.fundamentalsAt)}</>}</> : "Recherche d'actions par critères financiers"}
           </p>
@@ -231,7 +231,7 @@ export function Screener({ initial, options, premium, advisor }: { initial: Resu
               </form>
             </>
           ) : (
-            <Link className="pill-btn dark" href="/abonnement">Débloquer le screener complet</Link>
+            <Link className="pill-btn dark" href="/abonnement">Débloquer tous les filtres</Link>
           )}
         </div>
       </header>

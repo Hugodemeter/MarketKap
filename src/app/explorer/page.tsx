@@ -11,6 +11,7 @@ import { compact, money, pct, tone } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
 import { Logo } from "@/components/Logo";
 import { MiniPicks } from "@/components/MiniPicks";
+import { ScreenerSection } from "@/components/ScreenerSection";
 import { isAdvisor } from "@/lib/roles";
 import { Trending } from "@/components/Trending";
 import { indexQuotes, lightQuotes, type LightQuote } from "@/lib/market/catalog";
@@ -27,6 +28,7 @@ function QCard({ q }: { q: LightQuote }) {
 }
 
 export const metadata = { title: "Découvrir" };
+export const maxDuration = 90;
 type P = { searchParams: Promise<{ secteur?: string; tout?: string; theme?: string }> };
 
 
@@ -72,7 +74,6 @@ export default async function Explorer({ searchParams }: P) {
       <div className="disc-hd">
         <h1>Découvrir</h1>
         <SearchBox id="search-explorer" placeholder="Rechercher une action ou un ETF" />
-        <Link className="pill-btn disc-scr" href="/screener">Screener avancé</Link>
       </div>
 
       {th && (
@@ -83,6 +84,10 @@ export default async function Explorer({ searchParams }: P) {
       )}
 
       <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} advisor={isAdvisor(me)} /></Suspense>
+
+      <section className="block scr" id="filtres" aria-label="Filtrer les actions">
+        <Suspense fallback={<div className="scr-empty" aria-busy="true"><b>Chargement des filtres…</b></div>}><ScreenerSection premium={premium} advisor={isAdvisor(me)} /></Suspense>
+      </section>
 
       {lq.length > 0 && (
         <section className="block">
