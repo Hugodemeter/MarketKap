@@ -21,5 +21,13 @@ export async function GET() {
   out.allPicks = await t(() => allPicks());
   out.allPicksAgain = await t(() => allPicks());
   out.news = await t(() => market.news("MSFT"));
+  for (const s of ["MSFT.US", "NVDA.US", "MC.PA"]) {
+    out["fin_" + s] = await t(() => market.financials(s));
+    out["finAgain_" + s] = await t(() => market.financials(s));
+    out["hist_" + s] = await t(() => market.history(s, 10));
+    out["prof_" + s] = await t(() => market.profile(s));
+    out["stat_" + s] = await t(() => market.statements(s));
+    out["keys_" + s] = await t(() => market.keyStats(s));
+  }
   return Response.json(out);
 }
