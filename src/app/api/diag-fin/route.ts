@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { market } from "@/lib/market";
+import { buildView } from "@/lib/market/view";
 
 /** TEMPORAIRE : vérification des données depuis Vercel (à retirer avant la fusion). */
 export async function GET(req: NextRequest) {
@@ -15,6 +16,12 @@ export async function GET(req: NextRequest) {
     const st = await market.statements?.(sym, p).catch(() => null);
     return st && { labels: st.labels, ends: st.ends, income: st.income.map((l) => [l.key, ...l.values]) };
   };
+  if (req.nextUrl.searchParams.get("v")) {
+    const [a, t] = await Promise.all([market.statements!(sym, "annual"), market.statements!(sym, "ttm")]);
+    const v = a && buildView("resultat", a, { ttm: t, step: 1 });
+    const f = (x: number | null) => (x == null ? null : Math.abs(x) < 50 ? Math.round(x * 1e4) / 1e4 : Math.round(x / 1e4) / 100);
+    return NextResponse.json({ cur: a?.currency, ttmCur: t?.currency, ttmEnd: t?.ends, prevEnd: t?.prev?.ends, cols: v?.cols, main: v?.main.map((r) => [r.label, ...r.values.map(f)]), extra: v?.extra.map((r) => [r.label, ...r.values.map(f)]) });
+  }
   const out = req.nextUrl.searchParams.get("st") ? { annual: await short("annual"), ttm: await short("ttm"), quarter: await short("quarter") } : {};
   return NextResponse.json({ status: r.status, ts, quote: (await market.quotes([sym]).catch(() => []))[0], ...out });
 }
