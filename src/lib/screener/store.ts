@@ -218,6 +218,16 @@ export async function tickScreener(budgetMs = 50_000): Promise<RefreshReport | n
   finally { await db.execute(sql`update app_settings set value = '1970-01-01T00:00:00Z' where key = 'screener_lock'`).catch(() => {}); }
 }
 
+/** Ligne d'une action, sans les champs internes (vérification des calculs). */
+export async function publicRow(symbol: string) {
+  await ensureScreener();
+  const db = await getDb();
+  const [r] = await db.select().from(screenerRows).where(eq(screenerRows.symbol, symbol));
+  if (!r) return null;
+  const { claimed_at: _c, attempts: _a, ...rest } = r;
+  return rest;
+}
+
 /* ---------- Recherche ---------- */
 
 async function coverage() {
