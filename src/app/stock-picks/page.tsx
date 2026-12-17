@@ -70,7 +70,7 @@ export default async function StockPicksPage() {
           </section>
 
           <section className="panel sp-sec">
-            <div className="phd"><h2>Anciens stock picks</h2><span className="mute sm">classés par performance</span></div>
+            <div className="phd"><h2>Anciens stock picks</h2><span className="mute sm">Performance depuis l&apos;annonce</span></div>
             {old.length ? <div className="list">{old.map((c) => <PickLine key={c.id} c={c} />)}</div>
               : <p className="mute">Chaque nouveau pick fait sortir le plus ancien des {WEEK_COUNT} picks de la semaine, qui rejoint alors cette liste.</p>}
             <p className="note">Tous nos anciens stock picks sont listés, gagnants comme perdants, classés du plus performant au moins performant. Performance depuis le cours de publication, hors frais et dividendes. Les performances passées ne préjugent pas des performances futures ; ceci n&apos;est pas un conseil en investissement.</p>
