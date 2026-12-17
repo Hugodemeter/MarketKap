@@ -78,9 +78,11 @@ export default async function Explorer({ searchParams }: P) {
         </section>
       )}
 
+      <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} /></Suspense>
+
       <Suspense fallback={<section className="block picks"><p className="mute">Chargement de nos picks…</p></section>}><Picks premium={premium} /></Suspense>
 
-      <Suspense fallback={<section className="block"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks premium={premium} /></Suspense>
+      <Suspense fallback={<section className="block tp-week"><div className="phd"><h2>Nos top picks</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><TopPicks premium={premium} /></Suspense>
 
       {lq.length > 0 && (
         <section className="block">
@@ -102,6 +104,32 @@ export default async function Explorer({ searchParams }: P) {
       )}
 
       <Suspense fallback={<section className="block"><div className="phd" id="univers"><h2>Toutes les entreprises analysées</h2></div><p className="mute">Analyse des comptes en cours…</p></section>}><Univers secteur={secteur} tout={tout} /></Suspense>
+    </div>
+  );
+}
+
+/** Sur téléphone : les 3 picks en 3 petites cartes côte à côte (remplacent les grandes sections). Rien n'est envoyé aux comptes gratuits. */
+async function MiniPicks({ premium }: { premium: boolean }) {
+  const [year, picks, exists] = premium
+    ? await Promise.all([yearPick(), allPicks().then((r) => r.filter((x) => x.fresh)), Promise.resolve(true)])
+    : [null, [] as Awaited<ReturnType<typeof allPicks>>, await hasYearPick()];
+  const day = picks[0];
+  const lock = (k: string) => (
+    <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b>Premium</b><small>Débloquer</small></Link>
+  );
+  const perf = (v: number) => <small className={tone(v)}>{pct(v)}</small>;
+  return (
+    <div className="mini3">
+      {!premium ? (exists ? lock(`Top pick ${PICK_YEAR}`) : <div className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><i className="mini-dot" /><b>Bientôt</b><small>dévoilé</small></div>)
+        : year ? (
+          <Link href={`/actions/${encodeURIComponent(year.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><Logo symbol={year.symbol} name={year.name} src={year.logo} size={28} /><b>{year.symbol.split(".")[0]}</b>{year.entryPrice ? perf(year.price / year.entryPrice - 1) : <small>Conviction</small>}</Link>
+        ) : <div className="mini"><span className="mini-k">Top pick {PICK_YEAR}</span><i className="mini-dot" /><b>Bientôt</b><small>dévoilé</small></div>}
+      {!premium ? lock("Pick du jour") : day ? (
+        <Link href={`/actions/${encodeURIComponent(day.symbol)}?onglet=analyse`} className="mini"><span className="mini-k">Pick du jour</span><Logo symbol={day.symbol} name={day.name} src={market.logo(day.symbol)} size={28} /><b>{day.symbol.split(".")[0]}</b>{perf(day.perf)}</Link>
+      ) : <div className="mini"><span className="mini-k">Pick du jour</span><i className="mini-dot" /><b>À 9 h</b><small>chaque jour</small></div>}
+      {!premium ? lock("La semaine") : (
+        <Link href="/stock-picks" className="mini"><span className="mini-k">La semaine</span><span className="mini-stack">{picks.slice(0, 3).map((c) => <Logo key={c.id} symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={22} />)}{!picks.length && <i className="mini-dot" />}</span><b>{picks.length} picks</b><small>Tout voir</small></Link>
+      )}
     </div>
   );
 }
@@ -129,7 +157,7 @@ const screenOnce = cache(() => screen().catch(() => [] as Pick[]));
 async function TopPicks({ premium }: { premium: boolean }) {
   const week = premium ? (await allPicks()).filter((r) => r.fresh) : [];
   return (
-    <section className="block">
+    <section className="block tp-week">
       <div className="phd"><h2>Top picks de la semaine</h2><Link href="/stock-picks">Tous nos stock picks</Link></div>
       {!premium ? (
         // Tuiles leurres floutées (aucune donnée réelle), offre Premium par-dessus.
