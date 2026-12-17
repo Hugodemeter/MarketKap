@@ -314,3 +314,8 @@ export async function indexQuotes() {
   }));
   return r.filter((x): x is { name: string; price: number; changePct: number; currency: string | undefined } => !!x);
 }
+
+/** Actions du référentiel (hors ETF), pour l'univers du screener. `size` : 5 = méga-cap … 1 = micro-cap. */
+export function stockEntries() {
+  return ROWS.filter((r) => r[4] !== "ETF").map((r) => ({ symbol: r[0], name: r[1], exchange: r[2], currency: r[3], sector: r[4], industry: r[5], country: r[6], size: r[7] }));
+}
