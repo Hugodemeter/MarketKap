@@ -1,7 +1,11 @@
 import { requireUser, getUser } from "@/lib/auth";
 import { billingEnabled, isPremium, subscribed } from "@/lib/billing";
 import { PREMIUM, euro } from "@/lib/offers";
-import { logout } from "@/lib/actions";
+import { logout, setLiveEmail } from "@/lib/actions";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { emailEnabled } from "@/lib/notify";
+import { NotifyButton } from "@/components/LiveWatcher";
 import { isAdvisor } from "@/lib/roles";
 import { market } from "@/lib/market";
 import { ProfileForm, PasswordForm } from "@/components/SettingsForms";
@@ -15,6 +19,8 @@ export default async function Settings() {
   const subLabel = ({ active: "Actif", trialing: "Essai", past_due: "Paiement en retard", canceled: "Résilié" } as Record<string, string>)[user.subStatus ?? ""] ?? "Inactif";
   const parts = user.name.trim().split(/\s+/);
   const initials = ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toUpperCase();
+  const [pref] = premium ? await (await getDb()).select({ liveEmail: schema.users.liveEmail }).from(schema.users).where(eq(schema.users.id, user.id)).catch(() => []) : [];
+  const mailOn = pref?.liveEmail ?? true;
   return (
     <div className="wrap set">
       <div className="set-hd">
@@ -49,6 +55,21 @@ export default async function Settings() {
           {!billingEnabled() && <p className="mute sm">Le paiement en ligne s&apos;ouvre dès que Stripe est configuré.</p>}
           {market.id === "catalog" && <p className="mute sm">Version de test : 8 000 vraies actions et 18 000 ETF avec cours publics gratuits. Données complètes dès l&apos;ajout de la source de données EODHD.</p>}
         </section>
+
+        {premium && (
+          <section className="panel" id="alertes">
+            <h2>Alertes de notre portefeuille</h2>
+            <p className="mute sm">Soyez prévenu à chaque achat ou vente que nous publions, même quand MarketKap est fermé.</p>
+            <div className="set-alert">
+              <div><b>Notifications sur cet appareil</b><span className="mute sm">Téléphone ou ordinateur. À activer sur chaque appareil.</span></div>
+              <NotifyButton />
+            </div>
+            <div className="set-alert">
+              <div><b>E-mail</b><span className="mute sm">{mailOn ? `Activé, à ${user.email}` : "Désactivé"}{!emailEnabled() && isAdvisor(user) ? " · envoi pas encore configuré (RESEND_API_KEY et EMAIL_FROM)" : ""}</span></div>
+              <form action={setLiveEmail.bind(null, !mailOn)}><button className="pill-btn">{mailOn ? "Désactiver" : "Activer"}</button></form>
+            </div>
+          </section>
+        )}
 
         <section className="panel">
           <h2>Session</h2>

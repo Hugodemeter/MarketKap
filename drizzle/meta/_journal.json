@@ -57,6 +57,13 @@
       "when": 1797496949228,
       "tag": "0007_portefeuille_live",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797497754102,
+      "tag": "0008_alertes_push",
+      "breakpoints": true
     }
   ]
 }

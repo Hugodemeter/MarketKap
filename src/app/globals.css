@@ -976,3 +976,7 @@ main{padding-top:24px}
 .lv-toast button{background:none;border:0;font-size:18px;color:var(--mute);cursor:pointer}
 @media(max-width:760px){.side li.no-m{display:none}.lv-toasts{bottom:calc(84px + env(safe-area-inset-bottom));left:16px;right:16px}}
 .lv-sides{width:max-content}
+.lv-link{background:none;border:0;padding:0;margin-left:8px;font:inherit;font-size:13px;color:var(--mute);text-decoration:underline;cursor:pointer}
+.lv-hint{max-width:340px}
+.set-alert{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.set-alert>div{display:flex;flex-direction:column;gap:2px;min-width:0}

@@ -4,7 +4,8 @@ import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { findOffer } from "@/lib/billing";
+import { baseUrl, findOffer } from "@/lib/billing";
+import { after } from "next/server";
 import { PICK_YEAR } from "@/lib/offers";
 import { pickWeekly } from "@/lib/toppick";
 import { z } from "zod";
@@ -394,10 +395,13 @@ export async function addLiveTrade(_: FormState, fd: FormData): Promise<FormStat
   const price = typeof p.data.price === "number" ? p.data.price : q && Number.isFinite(q.price) ? q.price : NaN;
   if (!Number.isFinite(price)) return { error: "Cours indisponible : saisissez le prix d'exécution." };
   const db = await getDb();
-  await db.insert(schema.liveTrades).values({
+  const [trade] = await db.insert(schema.liveTrades).values({
     authorId: user.id, symbol: p.data.symbol, name: q?.name ?? prof?.name ?? p.data.symbol, side: p.data.side,
     quantity: p.data.quantity, price, currency: q?.currency ?? prof?.currency ?? "EUR", note: p.data.note || null,
-  });
+  }).returning();
+  // Alertes app fermée (push + e-mail), envoyées après la réponse pour ne pas faire attendre le conseiller.
+  const base = await baseUrl();
+  after(async () => { const { notifyLiveTrade } = await import("./notify"); await notifyLiveTrade(trade, base).catch(() => {}); });
   revalidatePath("/notre-portefeuille");
   revalidatePath("/tableau-de-bord");
   return { ok: true };
@@ -410,4 +414,12 @@ export async function deleteLiveTrade(id: string) {
   await db.delete(schema.liveTrades).where(eq(schema.liveTrades.id, id));
   revalidatePath("/notre-portefeuille");
   revalidatePath("/tableau-de-bord");
+}
+
+/** Le client choisit de recevoir (ou non) un e-mail à chaque mouvement de notre portefeuille. */
+export async function setLiveEmail(on: boolean) {
+  const user = await requireUser();
+  const db = await getDb();
+  await db.update(schema.users).set({ liveEmail: on }).where(eq(schema.users.id, user.id));
+  revalidatePath("/parametres");
 }

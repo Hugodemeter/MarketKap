@@ -54,14 +54,47 @@ export function LiveWatcher() {
   );
 }
 
-/** Active les notifications de l'appareil pour les mouvements de notre portefeuille (tant que l'app est ouverte). */
+const b64 = (s: string) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+
+/**
+ * Alertes push sur cet appareil (téléphone ou ordinateur), reçues même app fermée.
+ * Sur iPhone, iOS ne les autorise que pour l'app ajoutée à l'écran d'accueil.
+ */
 export function NotifyButton() {
-  const [state, setState] = useState<"unsupported" | NotificationPermission | null>(null);
-  useEffect(() => setState("Notification" in window ? Notification.permission : "unsupported"), []);
-  if (state === null || state === "unsupported") return null;
-  if (state === "granted") return <span className="lv-ok">✓ Notifications activées sur cet appareil</span>;
-  if (state === "denied") return <span className="mute sm">Notifications bloquées dans le navigateur</span>;
-  return <button className="pill-btn" onClick={async () => setState(await Notification.requestPermission())}>Activer les notifications</button>;
+  const [st, setSt] = useState<"loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy">("loading");
+  useEffect(() => {
+    (async () => {
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !(window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone);
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setSt(ios ? "ios" : "unsupported");
+      if (Notification.permission === "denied") return setSt("denied");
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      setSt((await reg.pushManager.getSubscription()) ? "on" : "off");
+    })().catch(() => setSt("unsupported"));
+  }, []);
+  const enable = async () => {
+    setSt("busy");
+    try {
+      if ((await Notification.requestPermission()) !== "granted") return setSt("denied");
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      const { key } = await (await fetch("/api/push")).json();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
+      setSt(r.ok ? "on" : "off");
+    } catch { setSt("off"); }
+  };
+  const disable = async () => {
+    setSt("busy");
+    const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub) { await fetch("/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
+    setSt("off");
+  };
+  if (st === "loading" || st === "unsupported") return null;
+  if (st === "ios") return <span className="mute sm lv-hint">Sur iPhone : ajoutez MarketKap à l&apos;écran d&apos;accueil (Partager, puis « Sur l&apos;écran d&apos;accueil ») pour recevoir les alertes.</span>;
+  if (st === "denied") return <span className="mute sm">Notifications bloquées dans les réglages du navigateur</span>;
+  if (st === "on") return <span className="lv-ok">✓ Alertes activées sur cet appareil <button className="lv-link" onClick={disable}>Désactiver</button></span>;
+  return <button className="pill-btn dark" onClick={enable} disabled={st === "busy"}>{st === "busy" ? "Activation…" : "Activer les alertes sur cet appareil"}</button>;
 }
 
 /** Recharge les données de la page à intervalle régulier (cours et mouvements). */

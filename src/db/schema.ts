@@ -18,6 +18,8 @@ export const users = pgTable("users", {
   premiumGranted: boolean("premium_granted").notNull().default(false),
   /** Dernière visite de « Notre portefeuille » : les mouvements plus récents sont signalés comme nouveaux. */
   liveSeenAt: timestamp("live_seen_at", { withTimezone: true }),
+  /** Reçoit un e-mail à chaque mouvement de « Notre portefeuille » (Premium). */
+  liveEmail: boolean("live_email").notNull().default(true),
 });
 
 export const sessions = pgTable("sessions", {
@@ -128,3 +130,23 @@ export const liveTrades = pgTable(
   (t) => [index("live_trades_created_idx").on(t.createdAt)],
 );
 export type LiveTrade = typeof liveTrades.$inferSelect;
+
+/** Abonnements aux notifications push (Web Push) : un par navigateur ou appareil. */
+export const pushSubs = pgTable(
+  "push_subs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_subs_user_idx").on(t.userId)],
+);
+
+/** Réglages internes de l'app (ex. clés VAPID générées au premier usage). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
