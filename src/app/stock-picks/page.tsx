@@ -29,7 +29,6 @@ export default async function StockPicksPage() {
   const week = fresh;
   const old = rows.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
   const avg = (a: PickRow[]) => (a.length ? a.reduce((s, r) => s + r.perf, 0) / a.length : null);
-  const win = old.length ? old.filter((r) => r.perf > 0).length / old.length : null;
   const best = week.length ? week.reduce((m, r) => (r.perf > m.perf ? r : m)) : null;
 
   return (
@@ -37,10 +36,9 @@ export default async function StockPicksPage() {
       <div className="pagehd">
         <div><h1>Stock Picks</h1><p className="mute">Une action chaque matin à 9 h, passée au filtre de la méthode, et un récap chaque semaine.</p></div>
       </div>
-      <div className="kpi4" style={{ marginBottom: 16 }}>
+      <div className="kpi4 three" style={{ marginBottom: 16 }}>
         <Kpi hi icon="megaphone" title="Stock picks publiés" value={String(rows.length)} sub="un chaque matin à 9 h" />
-        <Kpi icon="chart" title="Anciens stock picks" value={pct(avg(old))} sub={`performance moyenne (${old.length})`} />
-        <Kpi icon="up" title="Taux de réussite" value={win == null ? "—" : pct(win, 0, false)} sub="des anciens picks en gain" />
+        <Kpi icon="chart" title="Performance moyenne" value={pct(avg(old))} sub={`de ${old.length} stock pick${old.length > 1 ? "s" : ""}`} />
         <Kpi icon="target" title="Picks de la semaine" value={premium ? pct(avg(week)) : "🔒"} sub={premium ? "performance moyenne" : "réservé Premium"} />
       </div>
 

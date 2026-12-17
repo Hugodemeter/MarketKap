@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen, evaluate, STRATEGY, type Pick } from "@/lib/strategy";
@@ -105,7 +105,7 @@ export async function allPicks(): Promise<PickRow[]> {
   const rows = (await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt))).filter((c) => c.symbol.includes("."));
   const quotes = await market.quotes([...new Set(rows.filter((c) => c.status === "open").map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
-  const freshIds = new Set(rows.filter((c) => c.status === "open").slice(0, WEEK_COUNT).map((c) => c.id));
+  const freshIds = new Set(rows.filter((c) => c.status === "open" && c.source !== "legacy").slice(0, WEEK_COUNT).map((c) => c.id));
   return rows.map((c) => {
     const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
     return { ...c, now, perf: now / c.entryPrice - 1, fresh: freshIds.has(c.id) };
@@ -115,7 +115,7 @@ export async function allPicks(): Promise<PickRow[]> {
 /** Ids des picks réservés à Premium (les 7 plus récents en cours). */
 export async function freshIds() {
   const db = await getDb();
-  const r = await db.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.status, "open")).orderBy(desc(schema.calls.createdAt)).limit(WEEK_COUNT);
+  const r = await db.select({ id: schema.calls.id }).from(schema.calls).where(and(eq(schema.calls.status, "open"), ne(schema.calls.source, "legacy"))).orderBy(desc(schema.calls.createdAt)).limit(WEEK_COUNT);
   return new Set(r.map((x) => x.id));
 }
 
@@ -127,6 +127,7 @@ let lastCheck = 0;
 async function catchUp() {
   if (Date.now() - lastCheck < 10 * 60_000) return;
   lastCheck = Date.now();
+  await seedLegacy().catch(() => {});
   try {
     const db = await getDb();
     const [last] = await db.select({ createdAt: schema.calls.createdAt }).from(schema.calls).where(eq(schema.calls.source, "auto")).orderBy(desc(schema.calls.createdAt)).limit(1);
@@ -138,6 +139,39 @@ async function catchUp() {
       if (row && !row.skipped && aiEnabled()) after(() => aiRewrite(row.id, row.symbol));
     }
   } catch { /* données indisponibles : on réessaiera */ }
+}
+
+/**
+ * Anciens stock picks publiés par Scale Investor avant l'application (liste de Hugo, 17/12/2026).
+ * Jour exact inconnu : prix d'entrée = clôture du premier jour de cotation du mois indiqué.
+ */
+const LEGACY: [symbol: string, month: string, label: string][] = [
+  ["PLTR.US", "2025-03", "mars 2025"],
+  ["PANW.US", "2025-06", "juin 2025"],
+  ["CRWD.US", "2025-07", "juillet 2025"],
+  ["FTNT.US", "2025-08", "août 2025"],
+  ["MU.US", "2025-12", "décembre 2025"],
+  ["AMD.US", "2026-01", "janvier 2026"],
+  ["ZETA.US", "2026-01", "janvier 2026"],
+];
+
+/** Ajoute une fois pour toutes les anciens picks, avec le vrai cours historique du mois (réessaie si les cours manquent). */
+async function seedLegacy() {
+  const db = await getDb();
+  const have = new Set((await db.select({ symbol: schema.calls.symbol }).from(schema.calls).where(eq(schema.calls.source, "legacy"))).map((r) => r.symbol));
+  for (const [symbol, month, label] of LEGACY) {
+    if (have.has(symbol)) continue;
+    const bars = await market.history(symbol, 3).catch(() => []);
+    const bar = bars.find((b) => b.time.startsWith(month));
+    if (!bar) continue;
+    const [pr] = await Promise.all([market.profile(symbol).catch(() => null)]);
+    await db.insert(schema.calls).values({
+      authorId: null, source: "legacy", symbol, name: pr?.name ?? symbol,
+      title: `Notre stock pick de ${label}`,
+      thesis: `Action sélectionnée par Scale Investor en ${label}, avant le lancement de MarketKap. Performance calculée depuis le cours de clôture du ${new Date(bar.time + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} (${bar.close.toFixed(2)} ${pr?.currency ?? "USD"}).`,
+      entryPrice: bar.close, currency: pr?.currency ?? "USD", horizon: null, createdAt: new Date(bar.time + "T21:00:00Z"),
+    });
+  }
 }
 
 /** Début de la semaine en cours (lundi 00:00, heure de Dubaï, UTC+4). */
