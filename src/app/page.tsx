@@ -7,7 +7,7 @@ import { REVIEWS } from "@/lib/reviews";
 import { Pricing } from "@/components/landing/Pricing";
 import { TileLogo } from "@/components/landing/TileLogo";
 
-export const metadata = { title: "MarketKap · Trouve les pépites avant tout le monde" };
+export const metadata = { title: "MarketKap · Repère. Analyse. Investis." };
 
 const FEATURES: [string, string, string][] = [
   ["◎", "Top Pick de la semaine", "Chaque semaine, la mid-cap que nous préférons, avec sa thèse et son objectif. Premium."],
@@ -80,10 +80,10 @@ export default async function Home() {
     <div className="lh">
       <section className="lh-w lh-hero">
         <div>
-          <h1>Trouve les <em>pépites</em> avant tout le monde.</h1>
-          <p className="lh-sub">MarketKap applique la méthode Scale Investor à ton portefeuille : mid-caps en forte croissance, 8 à 10 convictions, une thèse et un objectif pour chaque achat.</p>
-          <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Créer mon compte gratuit →</Link><a className="lh-btn ghost" href="#offres">Voir Premium</a></div>
-          <div className="lh-trust"><span>Inscription gratuite</span><span>Sans carte bancaire</span><span>26 000 actions et ETF</span></div>
+          <h1>Repère. <em>Analyse.</em> Investis.</h1>
+          <p className="lh-sub">Les actions à fort potentiel de croissance, trouvées et analysées pour toi. Suis ton portefeuille en temps réel, comprends chaque entreprise et prends de meilleures décisions.</p>
+          <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Commencer</Link></div>
+          <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
         </div>
         <div className="lh-shot" aria-hidden="true">
           <div className="row">
