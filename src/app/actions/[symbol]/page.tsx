@@ -102,8 +102,8 @@ export default async function StockPage({ params, searchParams }: P) {
           </nav>
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
           {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
-          {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} />}
-          {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} currency={cur} />}
+          {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />}
+          {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} />}
           {tab === "valorisation" && (last
             ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
             : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
@@ -168,7 +168,8 @@ function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
 
 const VIEWS = [["graphiques", "Graphiques"], ["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
 
-async function FinData({ symbol, quarterly, currency, view }: { symbol: string; quarterly: boolean; currency: string; view?: string }) {
+/** keep : nombre de périodes visibles pour un compte gratuit (5 ans), comme Stock Analysis ; undefined = tout. */
+async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: string; quarterly: boolean; currency: string; view?: string; keep?: number }) {
   const v = VIEWS.find(([k]) => k === view)?.[0] ?? "graphiques";
   const per = quarterly ? "trimestriel" : "annuel";
   const [f, bars, st, ttm] = await Promise.all([
@@ -183,7 +184,11 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
   const endBy = new Map(st?.labels.map((l, i) => [l, st.ends?.[i]]) ?? []);
   const fEnds = f.map((x) => endBy.get(x.label ?? String(x.year)));
   const gPrices = fEnds.every((e): e is string => !!e) ? endPrices(fEnds as string[], bars) : periodPrices(f, bars, quarterly);
-  const labels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
+  const allLabels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
+  // Graphiques : calculés sur tout l'historique (croissance de la 1re année visible juste), puis coupés aux 5 dernières années.
+  const gCut = v === "graphiques" && keep != null && allLabels.length > keep ? allLabels.length - keep : 0;
+  const labels = allLabels.slice(gCut);
+  const charts = v === "graphiques" && f.length ? finCharts(f, gPrices, quarterly).map((c) => ({ ...c, series: c.series.map((x) => ({ ...x, values: x.values.slice(gCut) })) })) : [];
   const title = VIEWS.find(([k]) => k === v)![1];
   return (
     <div className="finwhite">
@@ -201,8 +206,8 @@ async function FinData({ symbol, quarterly, currency, view }: { symbol: string; 
         {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === v ? "page" : undefined}>{l}</Link>)}
       </nav>
       {v === "graphiques"
-        ? (f.length ? <FinGrid charts={finCharts(f, gPrices, quarterly)} labels={labels} currency={currency} /> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
-        : sv ? <StatementViewTable title={title} view={sv} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
+        ? (f.length ? <>{gCut > 0 && <p className="st-lockline">Historique avant {labels[0]} réservé aux membres · <Link href="/abonnement/choix?offre=premium">Passer Premium 🔒</Link></p>}<FinGrid charts={charts} labels={labels} currency={currency} /></> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
+        : sv ? <StatementViewTable title={title} view={sv} keep={keep} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
 }
@@ -218,7 +223,7 @@ async function reportRate(sts: (Statements | null)[], currency: string): Promise
   return { rate: Number.isFinite(x) && x > 0 ? x : null, from };
 }
 
-async function RatiosTab({ symbol, quote, currency }: { symbol: string; quote: Quote; currency: string }) {
+async function RatiosTab({ symbol, quote, currency, keep }: { symbol: string; quote: Quote; currency: string; keep?: number }) {
   const S = (p: "annual" | "quarter" | "ttm") => (market.statements ? market.statements(symbol, p).catch(() => null) : Promise.resolve(null));
   const [st0, q0, ttm0, bars, ks] = await Promise.all([
     S("annual"), S("quarter"), S("ttm"),
@@ -234,7 +239,7 @@ async function RatiosTab({ symbol, quote, currency }: { symbol: string; quote: Q
     <div className="finwhite">
       <div className="fw-top"><div><h2>Ratios</h2><p>Aujourd&apos;hui (12 derniers mois et cours actuel), puis exercice par exercice (cours du jour de clôture de l&apos;exercice).{rate !== 1 && from ? ` Comptes publiés en ${from}, convertis en ${currency} au cours du jour pour être comparés au cours de bourse.` : ""}</p></div></div>
       {groups.length > 0 && <Ratios groups={groups} currency={currency} />}
-      {hist.length > 0 && <div className="st-list"><RatioHistory tables={hist} labels={st!.labels} currency={currency} /></div>}
+      {hist.length > 0 && <div className="st-list"><RatioHistory tables={hist} labels={st!.labels} currency={currency} keep={keep} /></div>}
     </div>
   );
 }
