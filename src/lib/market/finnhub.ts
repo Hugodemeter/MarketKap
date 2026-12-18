@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 /**
- * PER prévisionnel et PEG repris tels quels de Finnhub (/stock/metric, clé gratuite FINNHUB_API_KEY ou FINHUB_API).
+ * PER prévisionnel repris tels quels de Finnhub (/stock/metric, clé gratuite FINNHUB_API_KEY ou FINHUB_API).
  * Rien n'est calculé ici. Chaque titre est gardé 24 h en base pour rester loin de la limite gratuite (60 appels/min).
  */
 export type FhStats = { forwardPE: number | null; peg: number | null; targetPrice: number | null; at: string };
@@ -30,12 +30,12 @@ export async function finnhubStats(symbol: string): Promise<FhStats | null> {
   // Finnhub gratuit : actions américaines (symbole sans suffixe).
   if (!(process.env.FINNHUB_API_KEY ?? process.env.FINHUB_API) || !symbol.endsWith(".US")) return null;
   const sym = symbol.slice(0, -3).replace(/-/g, ".");
-  const ck = `fh:${sym}`;
+  const ck = `fh2:${sym}`;
   const hit = await get(ck).catch(() => null);
   if (hit) { const v = JSON.parse(hit) as FhStats; if (Date.now() - Date.parse(v.at) < TTL) return v; }
   const m = await finnhubMetric(sym);
   if (!m) return hit ? (JSON.parse(hit) as FhStats) : null;
-  const v: FhStats = { forwardPE: n(m.forwardPE), peg: n(m.pegTTM ?? m.pegRatio ?? m.peg), targetPrice: null, at: new Date().toISOString() };
+  const v: FhStats = { forwardPE: n(m.forwardPE), peg: null /* pegTTM de Finnhub = PEG historique (1,18 pour Vertiv), pas le PEG prévisionnel de référence (0,49) : non affiché */, targetPrice: null, at: new Date().toISOString() };
   await put(ck, JSON.stringify(v)).catch(() => {});
   return v;
 }
