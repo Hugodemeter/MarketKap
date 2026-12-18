@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 /**
- * PER prévisionnel et PEG repris tels quels de Finnhub (/stock/metric, clé gratuite FINNHUB_API_KEY).
+ * PER prévisionnel et PEG repris tels quels de Finnhub (/stock/metric, clé gratuite FINNHUB_API_KEY ou FINHUB_API).
  * Rien n'est calculé ici. Chaque titre est gardé 24 h en base pour rester loin de la limite gratuite (60 appels/min).
  */
 export type FhStats = { forwardPE: number | null; peg: number | null; targetPrice: number | null; at: string };
@@ -19,7 +19,7 @@ async function put(key: string, value: string) {
 
 /** Réponse brute de Finnhub (diagnostic et lecture des champs). */
 export async function finnhubMetric(sym: string): Promise<Record<string, unknown> | null> {
-  const k = process.env.FINNHUB_API_KEY;
+  const k = (process.env.FINNHUB_API_KEY ?? process.env.FINHUB_API);
   if (!k) return null;
   const r = await fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${encodeURIComponent(sym)}&metric=all&token=${k}`, { cache: "no-store" }).catch(() => null);
   const j = r?.ok ? ((await r.json().catch(() => null)) as { metric?: Record<string, unknown> } | null) : null;
@@ -28,7 +28,7 @@ export async function finnhubMetric(sym: string): Promise<Record<string, unknown
 
 export async function finnhubStats(symbol: string): Promise<FhStats | null> {
   // Finnhub gratuit : actions américaines (symbole sans suffixe).
-  if (!process.env.FINNHUB_API_KEY || !symbol.endsWith(".US")) return null;
+  if (!(process.env.FINNHUB_API_KEY ?? process.env.FINHUB_API) || !symbol.endsWith(".US")) return null;
   const sym = symbol.slice(0, -3).replace(/-/g, ".");
   const ck = `fh:${sym}`;
   const hit = await get(ck).catch(() => null);
