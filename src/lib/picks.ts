@@ -1,5 +1,6 @@
 import "server-only";
 import { after } from "next/server";
+import { cache } from "react";
 import { and, desc, eq, gte, isNull, lt, ne, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
@@ -102,10 +103,17 @@ export const WEEK_COUNT = 7;
 
 /** Tous les stock picks avec leur cours actuel et leur performance depuis la publication.
  *  `fresh` = parmi les 7 picks en cours les plus récents : chaque nouveau pick fait sortir le plus ancien. */
-export async function allPicks(): Promise<PickRow[]> {
-  await catchUp();
+/** Mémorisé pour la durée d'une requête : plusieurs blocs d'une même page le demandent. */
+export const allPicks = cache(async (): Promise<PickRow[]> => {
   const db = await getDb();
-  const rows = (await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt))).filter((c) => c.symbol.includes("."));
+  let rows = (await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt))).filter((c) => c.symbol.includes("."));
+  // Filet de sécurité : attendu seulement s'il n'y a encore aucun pick, sinon fait après l'envoi de la page (aucune attente au clic).
+  if (!rows.length) {
+    await catchUp();
+    rows = (await db.select().from(schema.calls).orderBy(desc(schema.calls.createdAt))).filter((c) => c.symbol.includes("."));
+  } else if (Date.now() - lastCheck >= 10 * 60_000) {
+    try { after(catchUp); } catch { void catchUp().catch(() => {}); }
+  }
   const quotes = await market.quotes([...new Set(rows.filter((c) => c.status === "open").map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
   const freshIds = new Set(rows.filter((c) => c.status === "open" && c.source !== "legacy").slice(0, WEEK_COUNT).map((c) => c.id));
@@ -113,7 +121,7 @@ export async function allPicks(): Promise<PickRow[]> {
     const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
     return { ...c, now, perf: now / c.entryPrice - 1, fresh: freshIds.has(c.id) };
   });
-}
+});
 
 /** Ids des picks réservés à Premium (les 7 plus récents en cours). */
 export async function freshIds() {
