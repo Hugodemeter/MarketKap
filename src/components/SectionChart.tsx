@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * Graphique au-dessus d'un tableau (façon Stock Analysis) : légende cliquable, courbe ou barres, 5 ans / 10 ans / Max.
@@ -36,7 +36,9 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
   const [range, setRange] = useState<5 | 10 | 0>(5);
   const [type, setType] = useState<Kind>(kind);
   const [on, setOn] = useState(series.map((s) => s.on !== false));
-  const hasTtm = labels.at(-1) === "TTM" || labels.at(-1) === "Dernier";
+  const [hov, setHov] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const hasTtm = labels.at(-1) === "TTM" || labels.at(-1) === "Latest";
   const periods = labels.length - (hasTtm ? 1 : 0);
   const keep = range ? Math.min(periods, range * step) : periods;
   const from = periods - keep;
@@ -68,6 +70,11 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
           <button type="button" aria-pressed={isBar} onClick={() => setType("bars")}>Barres</button>
         </div>
       </div>
+      <div className="sc-plot" ref={box} onMouseLeave={() => setHov(null)} onMouseMove={(e) => {
+        const r = box.current!.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
+        let best = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i;
+        setHov(n ? best : null);
+      }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}, en ${unit === "pct" ? "pourcentage" : currency}`}>
         {tk.map((v) => <g key={v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke={v === 0 && lo < 0 ? "#d4d4d4" : "#f0f0f0"} /><text x={W - pr + 8} y={Y(v) + 4} className="sc-ax">{fmt(v, unit)}</text></g>)}
         {L.map((l, i) => (i % every === 0 || i === n - 1) && <text key={i} x={X(i)} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}
@@ -93,7 +100,16 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
                 </g>
               );
             })}
+        {hov != null && <line x1={X(hov)} x2={X(hov)} y1={pt} y2={H - pb} stroke="#d4d4d4" strokeDasharray="3 3" />}
+        {hov != null && !isBar && S.map((s) => s.values[hov] != null && <circle key={s.name} cx={X(hov)} cy={Y(s.values[hov]!)} r={3.5} fill="#fff" stroke={s.color} strokeWidth={1.5} />)}
       </svg>
+      {hov != null && S.length > 0 && (
+        <div className="sc-tip" style={{ left: `${(X(hov) / W) * 100}%`, transform: `translateX(${X(hov) > W * 0.7 ? "-100%" : X(hov) < W * 0.2 ? "0" : "-50%"})` }}>
+          <b>{L[hov]}</b>
+          {S.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name}<em>{s.values[hov] == null ? "—" : fmt(s.values[hov]!, unit)}</em></span>)}
+        </div>
+      )}
+      </div>
       <div className="sc-lg">
         {series.map((s, i) => (
           <button key={s.name} type="button" className={on[i] ? "" : "off"} aria-pressed={on[i]} onClick={() => setOn((o) => o.map((x, k) => (k === i ? !x : x)))}>

@@ -1345,3 +1345,6 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .sc-lg button{font:inherit;font-size:12.5px;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#0a0a0a;padding:2px}
 .sc-lg button.off{color:#b5b5b5}.sc-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}.sc-lg button.off i{background:#e5e5e5!important}
 @media (max-width:640px){.sc-ax,.sc-x{font-size:20px}.sc-v{display:none}}
+.sc-plot{position:relative;cursor:crosshair}
+.sc-tip{position:absolute;top:8px;background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:12px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 10px 30px -10px #0004;font-feature-settings:"tnum"}
+.sc-tip b{font-weight:500}.sc-tip span{display:flex;align-items:center;gap:6px;color:#525252}.sc-tip i{width:8px;height:8px;border-radius:50%;display:inline-block}.sc-tip em{font-style:normal;color:#0a0a0a;margin-left:auto;padding-left:14px}

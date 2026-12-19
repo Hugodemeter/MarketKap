@@ -77,7 +77,7 @@ const endFr = (e?: string) => (e ? new Date(e + "T12:00:00").toLocaleDateString(
 /** État financier façon Stock Analysis : TTM en tête, puis du plus récent au plus ancien, croissances et marges. */
 export function StatementViewTable({ title, view: full, keep }: { title: string; view: StatementView; keep?: number }) {
   // Colonnes du plus récent au plus ancien (TTM en tête, toujours visible) : au-delà de `keep` périodes, une colonne verrouillée.
-  const t0 = full.cols[0] && (full.cols[0].label === "TTM" || full.cols[0].label === "Dernier") ? 1 : 0;
+  const t0 = full.cols[0] && ["TTM", "Latest", "Dernier"].includes(full.cols[0].label) ? 1 : 0;
   const n = keep != null && full.cols.length > t0 + keep ? t0 + keep : full.cols.length;
   const hidden = full.cols.slice(n), lockLabel = hidden.length ? span(hidden.at(-1)!.label, hidden[0].label) : "";
   const cut = (rows: ViewRow[]) => rows.map((r) => ({ ...r, values: r.values.slice(0, n) }));
@@ -108,7 +108,7 @@ export function StatementViewTable({ title, view: full, keep }: { title: string;
   return (
     <>
       <T rows={view.main} h={title} />
-      {view.extra.length > 0 && <T rows={view.extra} h="Indicateurs complémentaires" />}
+      {view.extra.length > 0 && <T rows={view.extra} h="Additional Metrics" />}
     </>
   );
 }
