@@ -4,7 +4,7 @@ import { money, pct, tone } from "@/lib/format";
 import type { PosRow } from "./Positions";
 import { Logo } from "./Logo";
 
-type Line = { symbol: string; changePct: number | null; bench: { name: string; changePct: number } | null; sector: { name: string; changePct: number } | null; news: { title: string; url?: string; source?: string; date: string }[] };
+type Line = { symbol: string; changePct: number | null; bench: { name: string; changePct: number } | null; sector: { name: string; changePct: number } | null; news: { title: string; source?: string; date: string }[]; why?: string };
 
 const pts = (x: number) => `${Math.abs(x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} pt${Math.abs(x) >= 0.015 ? "s" : ""}`;
 
@@ -27,12 +27,13 @@ export function ResumeDialog({ rows, base }: { rows: PosRow[]; base: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [err, setErr] = useState(false);
+  const [ai, setAi] = useState(false);
   const open = () => {
     ref.current?.showModal();
     setErr(false);
     fetch(`/api/resume?s=${encodeURIComponent(rows.map((r) => r.symbol).join(","))}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setLines(d.lines))
+      .then((d) => { setLines(d.lines); setAi(!!d.ai); })
       .catch(() => setErr(true));
   };
   const totEur = rows.reduce((s, r) => s + (r.dayEur || 0), 0);
@@ -55,7 +56,7 @@ export function ResumeDialog({ rows, base }: { rows: PosRow[]; base: string }) {
           </p>
           {mk.length > 0 && <p className="rs-mk">{mk.map((b) => <span key={b.name}>{b.name} <b className={tone(b.changePct)}>{pct(b.changePct, 1)}</b></span>)}</p>}
           {err && <p className="mute">Impossible de charger les explications pour le moment. Réessaie dans un instant.</p>}
-          {!lines && !err && <p className="mute" aria-busy="true">Analyse des mouvements du jour…</p>}
+          {!lines && !err && <p className="mute" aria-busy="true">Recherche des raisons du jour…</p>}
           {lines && sorted.map((r) => {
             const l = by.get(r.symbol);
             const v = l ? verdict(l, r.dayPct) : null;
@@ -65,13 +66,13 @@ export function ResumeDialog({ rows, base }: { rows: PosRow[]; base: string }) {
                 <div className="rs-fig"><b className={tone(r.dayPct)}>{pct(r.dayPct, 2)}</b><small className={tone(r.dayEur)}>{eur(r.dayEur)}</small></div>
                 {v && <div className="rs-why">
                   <span className={`rs-tag${v.own ? " k" : ""}`}>{v.tag}</span>
-                  {v.text && <p>{v.text}</p>}
-                  {l!.news.length > 0 && <ul>{l!.news.map((n) => <li key={n.title}>{n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.title}</a> : n.title}<span>{[n.source, n.date.split("-").reverse().slice(0, 2).join("/")].filter(Boolean).join(" · ")}</span></li>)}</ul>}
+                  {l!.why ? <p className="rs-ai">{l!.why}</p> : v.text && <p>{v.text}</p>}
+                  {!l!.why && l!.news.length > 0 && <ul>{l!.news.map((n) => <li key={n.title}>{n.title}<span>{[n.source, n.date.split("-").reverse().slice(0, 2).join("/")].filter(Boolean).join(" · ")}</span></li>)}</ul>}
                 </div>}
               </div>
             );
           })}
-          <p className="note">Classé par impact en euros. Comparaison avec le secteur (actions US) ou l&apos;indice de la place de cotation, et actualités des dernières 48 h. Information, pas un conseil en investissement.</p>
+          <p className="note">Classé par impact en euros. {ai ? "Raisons recherchées sur le web du jour, résumées par l'IA. " : ""}Comparaison avec le secteur (actions US) ou l&apos;indice de la place de cotation. Information, pas un conseil en investissement.</p>
         </div>
       </dialog>
     </>

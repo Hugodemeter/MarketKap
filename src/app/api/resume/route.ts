@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
 import { market } from "@/lib/market";
-import { indexQuotes, lightQuotes, sectorOf } from "@/lib/market/catalog";
+import { indexQuotes, lightQuotes, nameOf, sectorOf } from "@/lib/market/catalog";
+import { aiEnabled } from "@/lib/ai";
+import { whyMoves } from "@/lib/why";
+
+// Recherche web de Claude : jusqu'à ~45 s au premier affichage du jour, ensuite gardée en base.
+export const maxDuration = 60;
 
 /** Secteurs américains → ETF sectoriels SPDR (comparaison du jour). */
 const SECTOR_ETF: Record<string, string> = {
@@ -21,7 +26,9 @@ export type ResumeLine = {
   symbol: string; changePct: number | null;
   bench: { name: string; changePct: number } | null;
   sector: { name: string; changePct: number } | null;
-  news: { title: string; url?: string; source?: string; date: string }[];
+  news: { title: string; source?: string; date: string }[];
+  /** 1 à 2 phrases trouvées sur le web par Claude (sans lien). */
+  why?: string;
 };
 
 /** « Pourquoi ça bouge » : variation du jour de chaque ligne, comparée à son marché et à son secteur, avec l'actualité des 48 dernières heures. */
@@ -47,8 +54,12 @@ export async function GET(req: NextRequest) {
       changePct: q.get(s) ?? null,
       bench: b ? { name: b.name, changePct: b.changePct } : null,
       sector: etf && e.has(etf) ? { name: sec!, changePct: e.get(etf)! } : null,
-      news: news[i].filter((n) => n.date >= since).slice(0, 2).map((n) => ({ title: n.title, url: n.url, source: n.source, date: n.date })),
+      news: news[i].filter((n) => n.date >= since).slice(0, 2).map((n) => ({ title: n.title, source: n.source, date: n.date })),
     };
   });
-  return NextResponse.json({ lines }, { headers: { "Cache-Control": "private, max-age=300" } });
+  // Raisons concrètes par l'IA pour les lignes qui bougent (≥ 0,5 %).
+  const moving = lines.filter((l) => l.changePct != null && Math.abs(l.changePct) >= 0.005);
+  const why = await whyMoves(moving.map((l) => ({ symbol: l.symbol, name: nameOf(l.symbol) ?? l.symbol, changePct: l.changePct!, bench: l.bench ? `${l.bench.name} ${(l.bench.changePct * 100).toFixed(1)} %` : undefined })));
+  for (const l of lines) { const w = why.get(l.symbol); if (w) l.why = w; }
+  return NextResponse.json({ lines, ai: aiEnabled() }, { headers: { "Cache-Control": "private, max-age=300" } });
 }

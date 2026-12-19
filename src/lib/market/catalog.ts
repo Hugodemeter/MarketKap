@@ -39,6 +39,7 @@ export const CATALOG_SIZE = ROWS.length;
 export const ETF_COUNT = ROWS.filter((r) => r[4] === "ETF").length;
 export const MSCI_WORLD_COUNT = ROWS.filter((r) => r[12]).length;
 export const sectorOf = (symbol: string) => BY_SYM.get(symbol)?.[4];
+export const nameOf = (symbol: string) => BY_SYM.get(symbol)?.[1];
 export const isEtf = (symbol: string) => BY_SYM.get(symbol)?.[4] === "ETF";
 /** CIK SEC : celui du référentiel (S&P 500), sinon la liste publique de la SEC pour toute action américaine. */
 const cik = async (r: Entry) => r[10] || (r[4] !== "ETF" ? await cikOf(r[0]).catch(() => 0) : 0);
