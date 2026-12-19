@@ -1435,3 +1435,5 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 .fc-src{margin:16px 0 0;font-size:12px;color:#9a9a9a}
 @media (max-width:900px){.fc-top{grid-template-columns:1fr}.fc-tr{gap:8px}}
 .rs-why p.rs-ai{color:#16181d;font-size:14px;line-height:1.55}
+.co-tabs + .fin-views{margin:0 0 14px}
+.fin-part + .fin-part{margin-top:36px;padding-top:28px;border-top:1px solid #eceef2}

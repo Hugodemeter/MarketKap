@@ -26,7 +26,7 @@ import { OurAnalysis } from "@/components/OurAnalysis";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
-const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["graphique", "Graphique"], ["fondamentaux", "Finances"], ["ratios", "Ratios"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
+const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["graphique", "Graphique"], ["fondamentaux", "Finances"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string; vue?: string }> };
 
 // Rédaction par l'IA : laisser jusqu'à 5 minutes.
@@ -42,7 +42,9 @@ export default async function StockPage({ params, searchParams }: P) {
   const { onglet, periode, vue } = await searchParams;
   const quarterly = periode === "trimestriel";
   // « valorisation » (ancien onglet DCF, remplacé par Forecast le 20/12) : anciens liens dirigés vers Forecast.
-  const tab = TABS.find(([k]) => k === (onglet === "valorisation" ? "forecast" : onglet))?.[0] ?? "recap";
+  // « ratios » est devenu un sous-onglet de Finances (Hugo, 20/12).
+  const tab = TABS.find(([k]) => k === (onglet === "valorisation" ? "forecast" : onglet === "ratios" ? "fondamentaux" : onglet))?.[0] ?? "recap";
+  const finView = onglet === "ratios" ? "ratios" : vue;
   const [profile, [quote], fin, user] = await Promise.all([
     market.profile(symbol).catch(() => null),
     market.quotes([symbol]).catch(() => []),
@@ -109,8 +111,9 @@ export default async function StockPage({ params, searchParams }: P) {
           </nav>
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} report={report} newResults={newResults} />}
           {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
-          {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />}
-          {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} />}
+          {tab === "fondamentaux" && (finView === "ratios"
+            ? <><FinNav view="ratios" per={quarterly ? "trimestriel" : "annuel"} /><RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} /></>
+            : <FinData symbol={symbol} quarterly={quarterly} currency={cur} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />)}
           {tab === "forecast" && <ForecastTab symbol={symbol} name={profile.name} price={quote.price} currency={cur} />}
           {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} position={posCard} />}
           {tab === "actualites" && (
@@ -179,42 +182,54 @@ function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
   });
 }
 
-// Sous-onglet « Graphiques » retiré (Hugo, 19/12) : les graphiques sont au-dessus de chaque état financier.
-const VIEWS = [["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
+// Sous-onglets de Finances (Hugo, 20/12) : les trois états sur une seule page, puis les ratios.
+const VIEWS = [["etats", "États financiers"], ["ratios", "Ratios"]] as const;
+const STATEMENTS = [["resultat", "Income Statement"], ["bilan", "Balance Sheet"], ["flux", "Cash Flow Statement"]] as const;
+
+function FinNav({ view, per }: { view: (typeof VIEWS)[number][0]; per: string }) {
+  return (
+    <nav className="fin-views" aria-label="Finances">
+      {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === view ? "page" : undefined}>{l}</Link>)}
+    </nav>
+  );
+}
 
 /** keep : nombre de périodes visibles pour un compte gratuit (5 ans), comme Stock Analysis ; undefined = tout. */
-async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: string; quarterly: boolean; currency: string; view?: string; keep?: number }) {
-  const v = VIEWS.find(([k]) => k === view)?.[0] ?? "resultat";
+async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; quarterly: boolean; currency: string; keep?: number }) {
   const per = quarterly ? "trimestriel" : "annuel";
   const [st, ttm] = await Promise.all([
     market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
     market.statements && !quarterly ? market.statements(symbol, "ttm").catch(() => null) : null,
   ]);
-  const sv = st ? buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) : null;
+  const views = st ? STATEMENTS.map(([v, title]) => ({ v, title, sv: buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) })) : [];
   const stCur = st?.currency ?? currency;
   const labels = st?.labels ?? [];
-  const titleEn = { resultat: "Income Statement", bilan: "Balance Sheet", flux: "Cash Flow Statement" }[v];
+  const first = views[0]?.sv;
   return (
-    <div className="finwhite">
-      <div className="fw-top">
-        <div>
-          <h2>Finances</h2>
-          <p>{labels.length ? (`${sv?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
+    <>
+      <FinNav view="etats" per={per} />
+      <div className="finwhite">
+        <div className="fw-top">
+          <div>
+            <h2>États financiers</h2>
+            <p>{labels.length ? (`Compte de résultat, bilan et flux de trésorerie · ${first?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
+          </div>
+          <nav className="fw-seg" aria-label="Période">
+            <Link href={`?onglet=fondamentaux&periode=annuel&vue=etats`} scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
+            <Link href={`?onglet=fondamentaux&periode=trimestriel&vue=etats`} scroll={false} aria-current={quarterly ? "page" : undefined}>Trimestriel</Link>
+          </nav>
         </div>
-        <nav className="fw-seg" aria-label="Période">
-          <Link href={`?onglet=fondamentaux&periode=annuel&vue=${v}`} scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
-          <Link href={`?onglet=fondamentaux&periode=trimestriel&vue=${v}`} scroll={false} aria-current={quarterly ? "page" : undefined}>Trimestriel</Link>
-        </nav>
+        {st && views.length ? views.map(({ v, title, sv }) => (
+          <div key={v} className="fin-part">
+            <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />
+            <StatementViewTable title={title} view={sv} keep={keep} />
+          </div>
+        )) : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
       </div>
-      <nav className="fin-views" aria-label="État financier">
-        {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === v ? "page" : undefined}>{l}</Link>)}
-      </nav>
-      {sv ? <>{st && <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}<StatementViewTable title={titleEn} view={sv} keep={keep} /></> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
-    </div>
+    </>
   );
 }
 
-/** Graphiques au-dessus du tableau (comme Stock Analysis) : mêmes chiffres que le tableau, du plus ancien au plus récent. */
 function StatementCharts({ view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string }) {
   const { labels, ser } = chartData(view, st, { ttm, keep });
   const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
