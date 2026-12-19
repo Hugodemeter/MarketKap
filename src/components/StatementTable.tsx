@@ -88,8 +88,8 @@ export function StatementViewTable({ title, view: full, keep }: { title: string;
       <div className="st-wrap">
         <table className="st-t st-sa">
           <thead>
-            <tr><th>Période</th>{view.cols.map((c, i) => <th key={i}>{c.label}</th>)}{hidden.length > 0 && <th className="st-lock">{lockLabel}</th>}</tr>
-            <tr className="st-end"><th>Clôture</th>{view.cols.map((c, i) => <th key={i}>{endFr(c.end)}</th>)}{hidden.length > 0 && <th className="st-lock">{lockLabel}</th>}</tr>
+            <tr><th>{""}</th>{view.cols.map((c, i) => <th key={i}>{c.label}</th>)}{hidden.length > 0 && <th className="st-lock">{lockLabel}</th>}</tr>
+            <tr className="st-end"><th>{""}</th>{view.cols.map((c, i) => <th key={i}>{endFr(c.end)}</th>)}{hidden.length > 0 && <th className="st-lock">{lockLabel}</th>}</tr>
           </thead>
           <tbody>
             {rows.map((r) => (
