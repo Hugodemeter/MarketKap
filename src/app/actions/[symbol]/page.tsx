@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { positionOf, type MyPosition } from "@/lib/stats";
-import { cagr, currentRatios, finCharts, ratioHistory } from "@/lib/analysis";
+import { cagr, currentRatios, ratioHistory } from "@/lib/analysis";
 import { convertStatements, line } from "@/lib/market/statements";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote, Statements } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
@@ -10,7 +10,6 @@ import { market } from "@/lib/market";
 import { isPremium, requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
-import { FinGrid } from "@/components/FinGrid";
 import { Ratios } from "@/components/Ratios";
 import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
 import { buildView, chartData } from "@/lib/market/view";
@@ -153,9 +152,6 @@ function NewsList({ items, max = 12 }: { items: NewsItem[]; max?: number }) {
 }
 
 /** Cours de clôture à la fin de chaque période (dernier cours connu à cette date). */
-function periodPrices(f: AnnualFinancials[], bars: Bar[], quarterly: boolean) {
-  return labelPrices(f.map((x) => x.label ?? String(x.year)), bars, quarterly);
-}
 function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
   return labels.map((l) => {
     const year = Number(/\d{4}/.exec(l)?.[0]);
@@ -167,37 +163,27 @@ function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
   });
 }
 
-const VIEWS = [["graphiques", "Graphiques"], ["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
+// Sous-onglet « Graphiques » retiré (Hugo, 19/12) : les graphiques sont au-dessus de chaque état financier.
+const VIEWS = [["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
 
 /** keep : nombre de périodes visibles pour un compte gratuit (5 ans), comme Stock Analysis ; undefined = tout. */
 async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: string; quarterly: boolean; currency: string; view?: string; keep?: number }) {
-  const v = VIEWS.find(([k]) => k === view)?.[0] ?? "graphiques";
+  const v = VIEWS.find(([k]) => k === view)?.[0] ?? "resultat";
   const per = quarterly ? "trimestriel" : "annuel";
-  const [f, bars, st, ttm] = await Promise.all([
-    market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
-    v === "graphiques" ? market.history(symbol, 20).catch(() => [] as Bar[]) : ([] as Bar[]),
+  const [st, ttm] = await Promise.all([
     market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
-    market.statements && v !== "graphiques" && !quarterly ? market.statements(symbol, "ttm").catch(() => null) : null,
+    market.statements && !quarterly ? market.statements(symbol, "ttm").catch(() => null) : null,
   ]);
-  const sv = st && v !== "graphiques" ? buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) : null;
+  const sv = st ? buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) : null;
   const stCur = st?.currency ?? currency;
-  // Cours au jour de clôture réel de chaque période (exercices décalés, ex. 30 juin) quand la source le donne.
-  const endBy = new Map(st?.labels.map((l, i) => [l, st.ends?.[i]]) ?? []);
-  const fEnds = f.map((x) => endBy.get(x.label ?? String(x.year)));
-  const gPrices = fEnds.every((e): e is string => !!e) ? endPrices(fEnds as string[], bars) : periodPrices(f, bars, quarterly);
-  const allLabels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
-  // Graphiques : calculés sur tout l'historique (croissance de la 1re année visible juste), puis coupés aux 5 dernières années.
-  const gCut = v === "graphiques" && keep != null && allLabels.length > keep ? allLabels.length - keep : 0;
-  const labels = allLabels.slice(gCut);
-  const charts = v === "graphiques" && f.length ? finCharts(f, gPrices, quarterly).map((c) => ({ ...c, series: c.series.map((x) => ({ ...x, values: x.values.slice(gCut) })) })) : [];
-  const title = VIEWS.find(([k]) => k === v)![1];
-  const titleEn = { graphiques: title, resultat: "Income Statement", bilan: "Balance Sheet", flux: "Cash Flow Statement" }[v];
+  const labels = st?.labels ?? [];
+  const titleEn = { resultat: "Income Statement", bilan: "Balance Sheet", flux: "Cash Flow Statement" }[v];
   return (
     <div className="finwhite">
       <div className="fw-top">
         <div>
           <h2>Finances</h2>
-          <p>{labels.length ? (v === "graphiques" ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · montants en ${currency}` : `${sv?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
+          <p>{labels.length ? (`${sv?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
         </div>
         <nav className="fw-seg" aria-label="Période">
           <Link href={`?onglet=fondamentaux&periode=annuel&vue=${v}`} scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
@@ -207,9 +193,7 @@ async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: st
       <nav className="fin-views" aria-label="État financier">
         {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === v ? "page" : undefined}>{l}</Link>)}
       </nav>
-      {v === "graphiques"
-        ? (f.length ? <>{gCut > 0 && <p className="st-lockline">Historique avant {labels[0]} réservé aux membres · <Link href="/abonnement/choix?offre=premium">Passer Premium 🔒</Link></p>}<FinGrid charts={charts} labels={labels} currency={currency} /></> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
-        : sv ? <>{st && <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}<StatementViewTable title={titleEn} view={sv} keep={keep} /></> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
+      {sv ? <>{st && <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}<StatementViewTable title={titleEn} view={sv} keep={keep} /></> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
 }
