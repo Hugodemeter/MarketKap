@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { positionOf, type MyPosition } from "@/lib/stats";
-import { cagr, currentRatios, finCharts, ratioHistory } from "@/lib/analysis";
+import { cagr, currentRatios, ratioHistory } from "@/lib/analysis";
 import { convertStatements, line } from "@/lib/market/statements";
 import type { AnnualFinancials, Bar, NewsItem, Profile, Quote, Statements } from "@/lib/market/types";
 import { compact, money, num, pct, tone } from "@/lib/format";
@@ -10,17 +10,17 @@ import { market } from "@/lib/market";
 import { isPremium, requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 import { PriceChart } from "@/components/PriceChart";
-import { FinGrid } from "@/components/FinGrid";
 import { Ratios } from "@/components/Ratios";
 import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
-import { buildView } from "@/lib/market/view";
+import { buildView, chartData } from "@/lib/market/view";
+import { SectionChart, type ChartSeries } from "@/components/SectionChart";
 import { EarningsDialog } from "@/components/EarningsDialog";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
-import { freshIds, refreshAnalysis } from "@/lib/picks";
+import { freshIds } from "@/lib/picks";
+import { generateReport, getReport, latestBasis, type PickReport } from "@/lib/report";
 import { after } from "next/server";
-import { aiEnabled } from "@/lib/ai";
 import { OurAnalysis } from "@/components/OurAnalysis";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
@@ -72,9 +72,15 @@ export default async function StockPage({ params, searchParams }: P) {
   }
   const posCard = mine && <MyPositionCard p={mine} />;
   const pick = calls[0] ?? null;
-  // Analyse jamais rédigée avec la conviction et la recherche web : rédaction en arrière-plan, visible à la visite suivante.
-  if (pick && !pick.aiAt && aiEnabled()) after(() => refreshAnalysis(pick.id).catch(() => false));
   const shownTab = tab === "analyse" && !pick ? "recap" : tab;
+  // Note de recherche du pick ; jamais rédigée : rédaction en arrière-plan, visible à la visite suivante.
+  let report: PickReport | null = null, newResults: string | null = null;
+  if (pick && shownTab === "analyse") {
+    report = await getReport(pick.id).catch(() => null);
+    if (!report && pick.status === "open") after(() => generateReport(pick.id).then(() => {}, () => {}));
+    // Conseiller : de nouveaux résultats ont été publiés depuis la rédaction ? On propose de régénérer.
+    if (report?.basis && isAdvisor(user)) { const b = await latestBasis(symbol).catch(() => null); if (b && b !== report.basis) newResults = b; }
+  }
   const news = tab === "actualites" || shownTab === "recap" ? await market.news(symbol).catch(() => []) : [];
   const sub = [symbol.replace(/\.US$/, ""), profile.exchange, cur, profile.industry || profile.sector].filter(Boolean).join(" · ");
 
@@ -100,7 +106,7 @@ export default async function StockPage({ params, searchParams }: P) {
           <nav className="tabs co-tabs" aria-label="Analyse">
             {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
           </nav>
-          {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} />}
+          {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} report={report} newResults={newResults} />}
           {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
           {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />}
           {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} />}
@@ -152,9 +158,6 @@ function NewsList({ items, max = 12 }: { items: NewsItem[]; max?: number }) {
 }
 
 /** Cours de clôture à la fin de chaque période (dernier cours connu à cette date). */
-function periodPrices(f: AnnualFinancials[], bars: Bar[], quarterly: boolean) {
-  return labelPrices(f.map((x) => x.label ?? String(x.year)), bars, quarterly);
-}
 function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
   return labels.map((l) => {
     const year = Number(/\d{4}/.exec(l)?.[0]);
@@ -166,36 +169,27 @@ function labelPrices(labels: string[], bars: Bar[], quarterly: boolean) {
   });
 }
 
-const VIEWS = [["graphiques", "Graphiques"], ["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
+// Sous-onglet « Graphiques » retiré (Hugo, 19/12) : les graphiques sont au-dessus de chaque état financier.
+const VIEWS = [["resultat", "Compte de résultat"], ["bilan", "Bilan"], ["flux", "Flux de trésorerie"]] as const;
 
 /** keep : nombre de périodes visibles pour un compte gratuit (5 ans), comme Stock Analysis ; undefined = tout. */
 async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: string; quarterly: boolean; currency: string; view?: string; keep?: number }) {
-  const v = VIEWS.find(([k]) => k === view)?.[0] ?? "graphiques";
+  const v = VIEWS.find(([k]) => k === view)?.[0] ?? "resultat";
   const per = quarterly ? "trimestriel" : "annuel";
-  const [f, bars, st, ttm] = await Promise.all([
-    market.financials(symbol, quarterly ? "quarter" : "annual").catch(() => [] as AnnualFinancials[]),
-    v === "graphiques" ? market.history(symbol, 20).catch(() => [] as Bar[]) : ([] as Bar[]),
+  const [st, ttm] = await Promise.all([
     market.statements ? market.statements(symbol, quarterly ? "quarter" : "annual").catch(() => null) : null,
-    market.statements && v !== "graphiques" && !quarterly ? market.statements(symbol, "ttm").catch(() => null) : null,
+    market.statements && !quarterly ? market.statements(symbol, "ttm").catch(() => null) : null,
   ]);
-  const sv = st && v !== "graphiques" ? buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) : null;
+  const sv = st ? buildView(v, st, { ttm, step: quarterly ? 4 : 1 }) : null;
   const stCur = st?.currency ?? currency;
-  // Cours au jour de clôture réel de chaque période (exercices décalés, ex. 30 juin) quand la source le donne.
-  const endBy = new Map(st?.labels.map((l, i) => [l, st.ends?.[i]]) ?? []);
-  const fEnds = f.map((x) => endBy.get(x.label ?? String(x.year)));
-  const gPrices = fEnds.every((e): e is string => !!e) ? endPrices(fEnds as string[], bars) : periodPrices(f, bars, quarterly);
-  const allLabels = v === "graphiques" ? f.map((x) => x.label ?? String(x.year)) : st?.labels ?? [];
-  // Graphiques : calculés sur tout l'historique (croissance de la 1re année visible juste), puis coupés aux 5 dernières années.
-  const gCut = v === "graphiques" && keep != null && allLabels.length > keep ? allLabels.length - keep : 0;
-  const labels = allLabels.slice(gCut);
-  const charts = v === "graphiques" && f.length ? finCharts(f, gPrices, quarterly).map((c) => ({ ...c, series: c.series.map((x) => ({ ...x, values: x.values.slice(gCut) })) })) : [];
-  const title = VIEWS.find(([k]) => k === v)![1];
+  const labels = st?.labels ?? [];
+  const titleEn = { resultat: "Income Statement", bilan: "Balance Sheet", flux: "Cash Flow Statement" }[v];
   return (
     <div className="finwhite">
       <div className="fw-top">
         <div>
           <h2>Finances</h2>
-          <p>{labels.length ? (v === "graphiques" ? `${quarterly ? "Trimestres" : "Exercices"} ${labels[0]} à ${labels.at(-1)} · montants en ${currency}` : `${sv?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
+          <p>{labels.length ? (`${sv?.cols[0]?.label === "TTM" ? "12 derniers mois, puis " : ""}${quarterly ? "trimestres" : "exercices"} du plus récent au plus ancien · en millions de ${stCur}, sauf BPA et ratios`) : "Aucune donnée pour cette période."}</p>
         </div>
         <nav className="fw-seg" aria-label="Période">
           <Link href={`?onglet=fondamentaux&periode=annuel&vue=${v}`} scroll={false} aria-current={!quarterly ? "page" : undefined}>Annuel</Link>
@@ -205,11 +199,48 @@ async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: st
       <nav className="fin-views" aria-label="État financier">
         {VIEWS.map(([k, l]) => <Link key={k} href={`?onglet=fondamentaux&periode=${per}&vue=${k}`} scroll={false} aria-current={k === v ? "page" : undefined}>{l}</Link>)}
       </nav>
-      {v === "graphiques"
-        ? (f.length ? <>{gCut > 0 && <p className="st-lockline">Historique avant {labels[0]} réservé aux membres · <Link href="/abonnement/choix?offre=premium">Passer Premium 🔒</Link></p>}<FinGrid charts={charts} labels={labels} currency={currency} /></> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
-        : sv ? <StatementViewTable title={title} view={sv} keep={keep} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
+      {sv ? <>{st && <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}<StatementViewTable title={titleEn} view={sv} keep={keep} /></> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
+}
+
+/** Graphiques au-dessus du tableau (comme Stock Analysis) : mêmes chiffres que le tableau, du plus ancien au plus récent. */
+function StatementCharts({ view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string }) {
+  const { labels, ser } = chartData(view, st, { ttm, keep });
+  const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
+  const K = "#0a0a0a", G1 = "#525252", G2 = "#8a8a8a", G3 = "#bdbdbd";
+  const common = { labels, step, full: keep == null, currency };
+  const has = (s: ChartSeries[]) => s.some((x) => x.values.some((v) => v != null && v !== 0));
+  const charts: { title: string; unit: "money" | "pct"; kind: "area" | "line" | "bars"; series: ChartSeries[] }[] = [];
+  if (view === "resultat") {
+    const rev = ser("revenue");
+    charts.push({ title: "Revenue & Profits", unit: "money", kind: "area", series: [
+      { name: "Revenue", color: K, values: rev },
+      { name: "Gross Profit", color: G1, values: ser("grossProfit"), on: false },
+      { name: "Operating Income", color: G3, values: ser("operatingIncome"), on: false },
+      { name: "Net Income", color: G2, values: ser("netIncome") },
+    ] });
+    charts.push({ title: "Margins", unit: "pct", kind: "line", series: [
+      { name: "Gross Margin", color: K, values: ratio(ser("grossProfit"), rev) },
+      { name: "Operating Margin", color: G1, values: ratio(ser("operatingIncome"), rev) },
+      { name: "Profit Margin", color: G2, values: ratio(ser("netIncome"), rev) },
+    ] });
+  } else if (view === "bilan") {
+    const cash = ser("cash").map((c, i) => (c == null ? null : c + (ser("shortInvest")[i] ?? 0)));
+    const debt = ser("totalDebt");
+    charts.push({ title: "Cash & Debt", unit: "money", kind: "bars", series: [
+      { name: "Cash & Short-Term Investments", color: K, values: cash },
+      { name: "Total Debt", color: G2, values: debt },
+      { name: "Net Cash", color: G3, values: cash.map((c, i) => (c != null && debt[i] != null ? c - debt[i]! : null)), on: false },
+    ] });
+  } else {
+    charts.push({ title: "Cash Flow & Capex", unit: "money", kind: "bars", series: [
+      { name: "Operating Cash Flow", color: K, values: ser("ocf") },
+      { name: "Capex", color: "#dc2626", values: ser("capex").map((v) => (v == null ? null : -Math.abs(v))) },
+      { name: "Free Cash Flow", color: G2, values: ser("fcf") },
+    ] });
+  }
+  return <>{charts.filter((c) => has(c.series)).map((c) => <SectionChart key={c.title} title={c.title} unit={c.unit} kind={c.kind} series={c.series} {...common} />)}</>;
 }
 
 /**

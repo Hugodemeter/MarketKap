@@ -27,6 +27,13 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.deleted":
         await syncSubscription(event.data.object);
         break;
+      case "invoice.payment_failed":
+      case "invoice.paid": {
+        // Renouvellement payé ou refusé : on relit l'abonnement (statut active / past_due).
+        const sub = event.data.object.parent?.subscription_details?.subscription;
+        if (sub) await syncSubscription(await stripe().subscriptions.retrieve(typeof sub === "string" ? sub : sub.id));
+        break;
+      }
     }
   } catch (e) {
     console.error("Stripe webhook", event.type, e);

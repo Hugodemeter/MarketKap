@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 
-const PUBLIC = ["/", "/connexion", "/inscription"];
+const PUBLIC = ["/", "/connexion", "/inscription", "/cgv", "/mentions-legales", "/confidentialite"];
 
 type P = { loggedIn: boolean; nav: React.ReactNode; foot: React.ReactNode; side: React.ReactNode; top: React.ReactNode; children: React.ReactNode };
 
@@ -17,7 +17,7 @@ export function AppFrame({ loggedIn, nav, foot, side, top, children }: P) {
       <div className="mainc">
         {top}
         <main>{children}</main>
-        <footer>Les informations affichées ne constituent pas un conseil en investissement.</footer>
+        <footer>Les informations affichées ne constituent pas un conseil en investissement. · <a href="/cgv">CGV</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></footer>
       </div>
     </div>
   );

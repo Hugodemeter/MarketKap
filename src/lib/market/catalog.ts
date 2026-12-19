@@ -38,13 +38,14 @@ const INDEX = ROWS.map((r) => ({ r, t: norm(r[0].split(".")[0]), n: norm(r[1] + 
 export const CATALOG_SIZE = ROWS.length;
 export const ETF_COUNT = ROWS.filter((r) => r[4] === "ETF").length;
 export const MSCI_WORLD_COUNT = ROWS.filter((r) => r[12]).length;
+export const sectorOf = (symbol: string) => BY_SYM.get(symbol)?.[4];
 export const isEtf = (symbol: string) => BY_SYM.get(symbol)?.[4] === "ETF";
 /** CIK SEC : celui du référentiel (S&P 500), sinon la liste publique de la SEC pour toute action américaine. */
 const cik = async (r: Entry) => r[10] || (r[4] !== "ETF" ? await cikOf(r[0]).catch(() => 0) : 0);
 
 /** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL ; 7203.TSE → 7203.T ; CBA.AU → CBA.AX ; D05.SG → D05.SI. */
 const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "", TSE: "T", AU: "AX", SG: "SI", WAR: "WA" };
-function yahoo(symbol: string) {
+export function yahoo(symbol: string) {
   const i = symbol.lastIndexOf(".");
   const code = symbol.slice(0, i), ex = symbol.slice(i + 1);
   const suf = ex in YAHOO_SUFFIX ? YAHOO_SUFFIX[ex] : ex;

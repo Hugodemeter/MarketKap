@@ -20,7 +20,38 @@ const growth = (now: number | null, before: number | null) => (now != null && be
  * `st` : périodes du plus ancien au plus récent. `ttm` : 12 derniers mois (colonne ajoutée en tête si plus récente que le dernier exercice).
  * `ttm.prev` : les 12 mois précédents, pour la croissance de la colonne TTM. `step` : écart entre une période et la même un an plus tôt (1 en annuel, 4 en trimestriel).
  */
+/** Libellés en anglais, comme Stock Analysis (demande de Hugo). */
+const EN: Record<string, string> = {
+  revenue: "Revenue", revenueG: "Revenue Growth (YoY)", costOfRevenue: "Cost of Revenue", grossProfit: "Gross Profit",
+  sga: "Selling, General & Admin", rnd: "Research & Development", opex: "Operating Expenses", operatingIncome: "Operating Income",
+  interestExpense: "Interest Expense", interestIncome: "Interest & Investment Income", otherNonOp: "Other Non Operating Income (Expenses)",
+  ebtx: "EBT Excluding Unusual Items", unusual: "Unusual Items", pretax: "Pretax Income", incomeTax: "Income Tax Expense",
+  continuing: "Earnings From Continuing Operations", minority: "Minority Interest", netIncome: "Net Income", netIncomeG: "Net Income Growth",
+  sharesBasic: "Shares Outstanding (Basic)", sharesDiluted: "Shares Outstanding (Diluted)", sharesOut: "Shares Outstanding (End of Period)",
+  sharesBasicG: "Shares Change (YoY)", sharesDilutedG: "Shares Change (YoY)", sharesOutG: "Shares Change (YoY)",
+  epsBasic: "EPS (Basic)", epsDiluted: "EPS (Diluted)", epsG: "EPS Growth", fcf: "Free Cash Flow", fcfPs: "Free Cash Flow Per Share",
+  gm: "Gross Margin", om: "Operating Margin", pm: "Profit Margin", fm: "Free Cash Flow Margin", ebitda: "EBITDA", em: "EBITDA Margin",
+  da: "D&A For EBITDA", cfDa: "D&A For EBITDA", ebm: "EBIT Margin", etr: "Effective Tax Rate",
+  cash: "Cash & Equivalents", shortInvest: "Short-Term Investments", receivables: "Receivables", inventory: "Inventory",
+  otherCurrentAssets: "Other Current Assets", currentAssets: "Total Current Assets", ppe: "Property, Plant & Equipment", goodwill: "Goodwill",
+  intangibles: "Other Intangible Assets", longInvest: "Long-Term Investments", nonCurrentAssets: "Total Non-Current Assets", totalAssets: "Total Assets",
+  payables: "Accounts Payable", deferredRevenue: "Deferred Revenue", shortDebt: "Short-Term Debt", currentLiabilities: "Total Current Liabilities",
+  longDebt: "Long-Term Debt", leases: "Lease Liabilities", totalDebt: "Total Debt", nonCurrentLiabilities: "Total Non-Current Liabilities",
+  totalLiabilities: "Total Liabilities", commonStock: "Common Stock", retained: "Retained Earnings", equity: "Shareholders' Equity",
+  netDebt: "Net Debt", cfNetIncome: "Net Income", sbc: "Stock-Based Compensation", workingCapital: "Change in Working Capital",
+  ocf: "Operating Cash Flow", ocfG: "Operating Cash Flow Growth", capex: "Capital Expenditures", acquisitions: "Acquisitions",
+  investPurchases: "Investment Purchases", investSales: "Investment Sales", icf: "Investing Cash Flow", debtIssued: "Debt Issued",
+  debtRepaid: "Debt Repaid", stockIssued: "Issuance of Common Stock", buybacks: "Repurchase of Common Stock", dividends: "Dividends Paid",
+  fcfFin: "Financing Cash Flow", netChange: "Net Cash Flow", fcfG: "Free Cash Flow Growth", fcfM: "Free Cash Flow Margin",
+};
+const en = (rows: ViewRow[], over: Record<string, string> = {}) => rows.map((r) => ({ ...r, label: over[r.key] ?? EN[r.key] ?? r.label }));
+
 export function buildView(view: "resultat" | "bilan" | "flux", st: Statements, o: { ttm?: Statements | null; step: number }): StatementView {
+  const v = buildViewFr(view, st, o);
+  return { cols: v.cols.map((c) => (c.label === "Dernier" ? { ...c, label: "Latest" } : c)), main: en(v.main), extra: en(v.extra, { operatingIncome: "EBIT" }) };
+}
+
+function buildViewFr(view: "resultat" | "bilan" | "flux", st: Statements, o: { ttm?: Statements | null; step: number }): StatementView {
   const n = st.labels.length;
   const lastEnd = st.ends?.[n - 1] ?? "";
   const ttmEnd = o.ttm?.ends?.[0] ?? "";
@@ -130,4 +161,17 @@ export function buildView(view: "resultat" | "bilan" | "flux", st: Statements, o
   add(ratio("ebm", "Marge EBIT", op, rev));
   add({ key: "etr", label: "Taux d'imposition effectif", values: tax.map((t, i) => (t != null && t >= 0 && pre[i] != null && pre[i]! > 0 ? t / pre[i]! : null)), kind: "pct" });
   return { cols, main, extra: rows };
+}
+
+/**
+ * Séries des graphiques au-dessus des tableaux : du plus ancien au plus récent, puis TTM (ou « Dernier » pour le bilan),
+ * avec la même règle que la colonne TTM du tableau. `keep` : nombre de périodes envoyées (compte gratuit).
+ */
+export function chartData(view: "resultat" | "bilan" | "flux", st: Statements, o: { ttm?: Statements | null; keep?: number }) {
+  const n = st.labels.length, lastEnd = st.ends?.[n - 1] ?? "", ttmEnd = o.ttm?.ends?.[0] ?? "";
+  const useTtm = !!o.ttm && ttmEnd > lastEnd && (!o.ttm.currency || !st.currency || o.ttm.currency === st.currency);
+  const from = o.keep != null && n > o.keep ? n - o.keep : 0;
+  const labels = [...st.labels.slice(from), ...(useTtm ? [view === "bilan" ? "Latest" : "TTM"] : [])];
+  const ser = (key: string): S => [...line(st, key).slice(from).map((v) => v ?? null), ...(useTtm ? [line(o.ttm, key)[0] ?? null] : [])];
+  return { labels, ser };
 }

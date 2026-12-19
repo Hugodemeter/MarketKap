@@ -98,6 +98,8 @@ export async function checkoutUrl(u: User, o: Offer, period: Period) {
     // Stripe refuse un coupon et la saisie de codes promo en même temps.
     ...(welcome ? { discounts: [{ coupon: await welcomeCoupon() }] } : { allow_promotion_codes: true }),
     locale: "fr",
+    // Trace de l'accord donné sur /abonnement/choix (CGV + accès immédiat, art. L221-28 du Code de la consommation).
+    custom_text: { submit: { message: `En validant, tu confirmes accepter les CGV (${base}/cgv) et demander l'accès immédiat, ce qui met fin au droit de rétractation de 14 jours. Résiliable à tout moment depuis tes paramètres.` } },
     success_url: `${base}/abonnement/merci?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/abonnement?annule=1`,
   });
@@ -108,10 +110,13 @@ export async function checkoutUrl(u: User, o: Offer, period: Period) {
 export async function syncSubscription(sub: Stripe.Subscription, userId?: string) {
   const db = await getDb();
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-  const end = sub.items.data[0]?.current_period_end;
+  const item = sub.items.data[0];
+  const end = item?.current_period_end;
+  // Formule lue sur le prix (mk_<formule>_<période>_<centimes>) : reste juste après un changement de formule dans le portail Stripe.
+  const m = /^mk_(premium|vip)_(mensuel|annuel)_/.exec(item?.price?.lookup_key ?? "");
   const values = {
-    plan: sub.metadata.offer ?? null,
-    planPeriod: sub.metadata.period ?? null,
+    plan: m?.[1] ?? sub.metadata.offer ?? null,
+    planPeriod: m?.[2] ?? sub.metadata.period ?? null,
     subStatus: sub.status,
     stripeCustomerId: customer,
     stripeSubscriptionId: sub.id,
@@ -124,7 +129,7 @@ export async function syncSubscription(sub: Stripe.Subscription, userId?: string
 
 /** Après le paiement : relit la session Checkout et active l'abonnement sans attendre le webhook. */
 export async function syncCheckout(sessionId: string, userId: string) {
-  const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription"] });
+  const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription", "subscription.items.data.price"] });
   if (s.client_reference_id !== userId || !s.subscription || typeof s.subscription === "string") return false;
   await syncSubscription(s.subscription, userId);
   return ACTIVE.has(s.subscription.status);

@@ -6,12 +6,13 @@ import { deletePosition, deleteTransaction } from "@/lib/actions";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { compact, money, num, pct, tone } from "@/lib/format";
-import { ValueChart } from "@/components/ValueChart";
+import { Positions } from "@/components/Positions";
+import { PerfKpi } from "@/components/PerfKpi";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { EditPositionDialog } from "@/components/EditPositionDialog";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
-import { Donut, Kpi, PALETTE, Spark } from "@/components/Viz";
+import { Donut, Kpi, PALETTE } from "@/components/Viz";
 
 export const metadata = { title: "Portefeuille" };
 
@@ -25,6 +26,10 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const txs = await db.select().from(schema.transactions).where(eq(schema.transactions.portfolioId, id)).orderBy(desc(schema.transactions.tradeDate), desc(schema.transactions.createdAt));
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
+  // Courbe de la valeur du portefeuille sur un an (positions actuelles, comme sur le tableau de bord).
+  // Courbe allégée : quotidienne sur 2 ans, hebdomadaire avant.
+  const twoY = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
+  const pts = s.holdings.filter((p, i) => p.time >= twoY || i % 5 === 0).map((p) => ({ time: p.time, value: Math.round(p.value * 100) / 100 }));
 
   return (
     <div className="wrap">
@@ -45,13 +50,14 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
       <div className="kpi4">
         <Kpi hi icon="wallet" title="Valeur" value={money(total, base, 0)} sub={`${rows.length} ligne${rows.length > 1 ? "s" : ""}`} />
         <Kpi icon="chart" title="Plus-value latente" value={money(total - cost, base, 0)} sub={<b className={tone(total - cost)}>{cost ? pct(total / cost - 1) : "—"}</b>} />
-        <Kpi icon="target" title="Plus-values réalisées" value={money(s.realized, base, 0)} sub="ventes passées" />
+        <PerfKpi points={pts} dayPct={total ? s.day / (total - s.day) : null} />
         <Kpi icon="coins" title="Dividendes / an" value={money(s.divs, base, 0)} sub={<>rendement {total ? pct(s.divs / total, 2, false) : "—"}</>} />
       </div>
 
       <div className="dash">
-        <div className="panel"><div className="phd"><h2>Évolution sur un an</h2></div><ValueChart points={s.series} currency={base} /></div>
-        <div className="stackv">
+        <Positions base={base} more={false}
+          rowExtra={Object.fromEntries(rows.map((r) => [r.symbol, <div className="rowact" key={r.symbol}><EditPositionDialog portfolioId={P.id} symbol={r.symbol} name={r.name} logo={r.logo} quantity={r.quantity} avgCost={r.avgCost} currency={r.currency} /><form action={deletePosition.bind(null, P.id, r.symbol)}><button className="x" title="Retirer l'action et ses transactions" aria-label={`Retirer ${r.symbol} du portefeuille`}>Retirer</button></form></div>]))}
+          rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
         <div className="panel">
           <div className="phd"><h2>Répartition</h2><span className="mute sm">par secteur</span></div>
           {rows.length ? (
@@ -60,40 +66,11 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
               <div className="dleg">{s.sectors.slice(0, 5).map(([n, v], i) => <div key={n}><i style={{ background: PALETTE[i % PALETTE.length] }} /><span>{n}</span><b>{pct(v / total, 0, false)}</b></div>)}</div>
             </div>
           ) : <p className="mute">La répartition s&apos;affichera avec vos premières positions.</p>}
+          {rows.length > 0 && <>
+            <h3 className="pf-sub">Par ligne</h3>
+            <div className="alloc">{rows.map((r) => <div className="r" key={r.symbol}><span>{r.symbol}</span><span className="t"><i style={{ width: `${(r.value / total) * 100}%` }} /></span><span>{pct(r.value / total, 0, false)}</span></div>)}</div>
+          </>}
         </div>
-        <div className="panel">
-          <h2>Par ligne</h2>
-          <div className="alloc">{rows.map((r) => <div className="r" key={r.symbol}><span>{r.symbol}</span><span className="t"><i style={{ width: `${(r.value / total) * 100}%` }} /></span><span>{pct(r.value / total, 0, false)}</span></div>)}</div>
-          {!rows.length && <p className="mute">La répartition s&apos;affichera avec vos positions.</p>}
-        </div>
-        </div>
-      </div>
-
-      <div className="panel" style={{ marginTop: 16 }}>
-        <div className="phd"><h2>Positions</h2></div>
-        {rows.length ? (
-          <div className="scroll">
-            <table className="stack">
-              <thead><tr><th>Action</th><th>1 an</th><th>Quantité</th><th>PRU</th><th>Cours</th><th>Valeur ({base})</th><th>+/- latente</th><th>Poids</th><th></th></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.symbol}>
-                    <td><Link className="withlogo" href={`/actions/${encodeURIComponent(r.symbol)}`} style={{ textDecoration: "none" }}><Logo symbol={r.symbol} name={r.name} src={r.logo} size={32} /><span><b>{r.symbol}</b><span className="mute sm">{r.name}</span></span></Link></td>
-                    <td><Spark values={r.spark} w={70} h={24} color="#0a0a0a" /></td>
-                    <td>{num(r.quantity, r.quantity % 1 ? 4 : 0)}</td>
-                    <td>{money(r.avgCost, r.currency)}</td>
-                    <td>{money(r.price, r.currency)} <span className={`sm ${tone(r.day)}`}>{pct(r.day, 2)}</span></td>
-                    <td>{money(r.value, base, 0)}</td>
-                    <td className={tone(r.gain)}>{money(r.gain, base, 0)} · {pct(r.gainPct)}</td>
-                    <td>{total ? pct(r.value / total, 1, false) : "—"}</td>
-                    <td><div className="rowact"><EditPositionDialog portfolioId={P.id} symbol={r.symbol} name={r.name} logo={r.logo} quantity={r.quantity} avgCost={r.avgCost} currency={r.currency} /><form action={deletePosition.bind(null, P.id, r.symbol)}><button className="x" title="Retirer l'action et ses transactions" aria-label={`Retirer ${r.symbol} du portefeuille`}>Retirer</button></form></div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <p className="mute">Aucune position ouverte. Cliquez sur « Ajouter une action » pour enregistrer votre premier achat.</p>}
-        {s.currencies.some((c) => c !== base) && <p className="note">Valeurs converties en {base} au taux de change actuel. « Retirer » efface l&apos;action et toutes ses transactions ; pour garder l&apos;historique, enregistrez plutôt une vente.</p>}
       </div>
 
       <div className="panel" style={{ marginTop: 16 }}>

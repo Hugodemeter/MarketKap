@@ -28,8 +28,9 @@ export type AiAnalysis = z.infer<typeof AiAnalysis>;
 export const aiEnabled = () => !!(process.env.ANTHROPIC_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.AI_GATEWAY_ENABLED === "1");
 const viaGateway = () => !process.env.ANTHROPIC_API_KEY;
 /** Rédaction : Sonnet 5.5 (2 $ / 10 $ par million de jetons). Recherche : Haiku 5.5, 20 fois moins cher, qui lit les pages web. */
-const MODELS = { write: ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"], research: ["claude-haiku-5-5", "anthropic/claude-haiku-5.5"] } as const;
-const model = (k: keyof typeof MODELS) => MODELS[k][viaGateway() ? 1 : 0];
+/** Note de recherche des stock picks (src/lib/report.ts) : Opus 5.5, la qualité et la fiabilité priment. */
+const MODELS = { write: ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"], research: ["claude-haiku-5-5", "anthropic/claude-haiku-5.5"], report: ["claude-opus-5-5", "anthropic/claude-opus-5.5"] } as const;
+export const model = (k: keyof typeof MODELS) => MODELS[k][viaGateway() ? 1 : 0];
 
 export async function makeClient() {
   if (!viaGateway()) return new Anthropic();

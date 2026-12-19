@@ -64,14 +64,14 @@ export default async function StockPicksPage() {
             {!premium ? <BlurList title={`Nos ${WEEK_COUNT} top picks de la semaine`} rows={7} /> : !week.length ? <p className="mute">Aucun stock pick cette semaine pour le moment.</p> : (
               <>
                 <p className="sp-sum">{week.length} stock pick{week.length > 1 ? "s" : ""} sur les 7 derniers jours, performance moyenne <b className={tone(avg(week) ?? 0)}>{pct(avg(week))}</b>{best && <> ; meilleur : <b>{best.name}</b> <b className={tone(best.perf)}>{pct(best.perf)}</b></>}.</p>
-                <div className="list">{week.map((c) => <PickLine key={c.id} c={c} />)}</div>
+                <div className="list">{week.map((c) => <PickLine key={c.id} c={c} advisor={advisor} />)}</div>
               </>
             )}
           </section>
 
           <section className="panel sp-sec">
             <div className="phd"><h2>Anciens stock picks</h2><span className="mute sm">Performance depuis l&apos;annonce</span></div>
-            {old.length ? <div className="list">{old.map((c) => <PickLine key={c.id} c={c} />)}</div>
+            {old.length ? <div className="list">{old.map((c) => <PickLine key={c.id} c={c} advisor={advisor} />)}</div>
               : <p className="mute">Chaque nouveau pick fait sortir le plus ancien des {WEEK_COUNT} picks de la semaine, qui rejoint alors cette liste.</p>}
             <p className="note">Tous nos anciens stock picks sont listés, gagnants comme perdants, classés du plus performant au moins performant. Performance depuis le cours de publication, hors frais et dividendes. Les performances passées ne préjugent pas des performances futures ; ceci n&apos;est pas un conseil en investissement.</p>
           </section>
@@ -86,7 +86,8 @@ export default async function StockPicksPage() {
   );
 }
 
-function PickLine({ c }: { c: PickRow }) {
+function PickLine({ c, advisor }: { c: PickRow; advisor?: boolean }) {
+  if (advisor) return <div className="li-edit"><PickLine c={c} /><Link className="sm" href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse#modifier`} aria-label={`Modifier le stock pick ${c.name}`}>Modifier</Link></div>;
   return (
     <Link className="li" href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`}>
       <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.title}</small></span></span>

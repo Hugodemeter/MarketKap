@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="pcta"><Link className="lh-btn ghost sm" href="/connexion">Connexion</Link><Link className="lh-btn dark sm" href="/inscription">Commencer</Link></div>
             </header>
           }
-          foot={<footer className="pfoot"><span className="pbrand">Market<b>Kap</b></span><span className="pf-l">MarketKap est un outil pédagogique. Les contenus ne constituent pas un conseil en investissement personnalisé. Investir en Bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</span><span>© {new Date().getFullYear()} MarketKap · Scale Investor</span></footer>}
+          foot={<footer className="pfoot"><span className="pbrand">Market<b>Kap</b></span><span className="pf-l">MarketKap est un outil pédagogique. Les contenus ne constituent pas un conseil en investissement personnalisé. Investir en Bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</span><span>© {new Date().getFullYear()} MarketKap · Scale Investor · <Link href="/cgv">CGV</Link> · <Link href="/mentions-legales">Mentions légales</Link> · <Link href="/confidentialite">Confidentialité</Link></span></footer>}
           side={<Sidebar loggedIn={!!user} initials={user ? initialsOf(user.name) : undefined} admin={isAdvisor(user)} liveNew={liveNew} />}
           top={null}
         >

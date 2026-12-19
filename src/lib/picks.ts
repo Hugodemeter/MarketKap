@@ -1,11 +1,11 @@
 import "server-only";
 import { after } from "next/server";
 import { cache } from "react";
-import { and, desc, eq, gte, isNull, lt, ne, or } from "drizzle-orm";
+import { and, desc, eq, gte, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen, evaluate, STRATEGY, type Pick } from "@/lib/strategy";
-import { aiEnabled, writeAnalysis, type AiAnalysis, type Source } from "@/lib/ai";
+import { generateReport, picksWithoutReport, reportTitle } from "@/lib/report";
 
 const DAY = 86_400_000;
 
@@ -59,41 +59,14 @@ export async function pickDaily({ ai = true }: { ai?: boolean } = {}) {
   const ranked = (await screen().catch(() => [])).filter((x) => (x.metrics.growth ?? 0) > 0.15).sort((a, b) => b.score - a.score);
   const p = ranked.find((x) => !skip.has(x.symbol)) ?? ranked.find((x) => !recent.some((r) => r.symbol === x.symbol && r.status === "open"));
   if (!p) return null;
-  const title = titleOf(p);
+  const title = reportTitle(p.symbol, null, p.currency);
   const [row] = await db.insert(schema.calls).values({
     authorId: null, source: "auto", symbol: p.symbol, name: p.name, title, thesis: thesisOf(p),
     entryPrice: p.price, currency: p.currency, targetPrice: null, horizon: "18 mois", analysis: snapshot(p),
   }).returning({ id: schema.calls.id, symbol: schema.calls.symbol });
-  // Rédaction par l'IA (si la clé est configurée) ; sinon la thèse factuelle ci-dessus reste en place.
-  if (ai && aiEnabled()) await aiRewrite(row.id, p.symbol);
+  // Note de recherche complète (IA si activée, sinon trame tirée des comptes) ; l'IA propose aussi l'objectif de cours.
+  if (ai) await generateReport(row.id).catch(() => "error");
   return { ...row, skipped: false };
-}
-
-async function aiRewrite(id: string, symbol: string) {
-  const text = await writeAnalysis(symbol);
-  if (text) await (await getDb()).update(schema.calls).set(aiFields(text)).where(eq(schema.calls.id, id));
-}
-
-/** Colonnes d'un pick remplies à partir du texte de l'IA. */
-export function aiFields(ai: AiAnalysis & { sources?: Source[] }) {
-  return {
-    title: ai.title.slice(0, 120), thesis: ai.thesis, opinion: ai.opinion, opportunities: ai.opportunities.join("\n"), risks: ai.risks.join("\n"),
-    conviction: ai.conviction, verdict: ai.verdict.slice(0, 300), sources: ai.sources ?? [], aiAt: new Date(),
-  };
-}
-
-/** Titre et thèse factuels (sans IA), tirés des comptes publiés. */
-export async function factualText(symbol: string) {
-  const [q] = await market.quotes([symbol]).catch(() => []);
-  if (!q) return null;
-  const [pr, f] = await Promise.all([market.profile(symbol).catch(() => null), market.financials(symbol).catch(() => [])]);
-  const e = evaluate(q, pr, f);
-  if (!e) return null;
-  return { title: titleOf(e), thesis: thesisOf(e) };
-}
-
-function titleOf(p: Pick) {
-  return `Chiffre d'affaires ${pc(p.metrics.growth)} par an sur 3 ans${p.metrics.marginDelta && p.metrics.marginDelta > 0 ? ", marges en hausse" : ""}`;
 }
 
 export type PickRow = typeof schema.calls.$inferSelect & { now: number; perf: number; fresh: boolean };
@@ -147,7 +120,7 @@ async function catchUp() {
     if (!any || (!last && dubaiHour >= 9) || (last && Date.now() - last.createdAt.getTime() > 24 * 3600_000 && dubaiHour >= 9)) {
       // Pas d'attente de l'IA pendant l'affichage : la rédaction se fait après la réponse.
       const row = await pickDaily({ ai: false });
-      if (row && !row.skipped && aiEnabled()) after(() => aiRewrite(row.id, row.symbol));
+      if (row && !row.skipped) after(() => generateReport(row.id).then(() => {}, () => {}));
     }
   } catch { /* données indisponibles : on réessaiera */ }
 }
@@ -192,26 +165,5 @@ export function weekStart(now = new Date()) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow) - 4 * 3600_000);
 }
 
-/**
- * Analyses à refaire avec la nouvelle rédaction (conviction + recherche web) : jamais rédigées par l'IA.
- * Un pick est « réservé » avant la rédaction pour éviter deux rédactions en parallèle ; réservation abandonnée après 15 min.
- */
-export async function refreshAnalysis(id: string): Promise<boolean> {
-  if (!aiEnabled()) return false;
-  const db = await getDb();
-  const claim = new Date(Date.now() - 50 * 365 * 864e5); // marqueur « en cours » très ancien, jamais confondu avec une vraie date
-  const stale = new Date(claim.getTime() - 15 * 60e3);
-  const [c] = await db.update(schema.calls).set({ aiAt: claim })
-    .where(and(eq(schema.calls.id, id), or(isNull(schema.calls.aiAt), lt(schema.calls.aiAt, stale))))
-    .returning({ symbol: schema.calls.symbol });
-  if (!c) return false;
-  const text = await writeAnalysis(c.symbol).catch(() => null);
-  await db.update(schema.calls).set(text ? aiFields(text) : { aiAt: null }).where(eq(schema.calls.id, id));
-  return !!text;
-}
-
-/** Les picks dont l'analyse n'a pas encore la nouvelle rédaction, du plus récent au plus ancien. */
-export async function staleAnalyses(limit = 2) {
-  const db = await getDb();
-  return db.select({ id: schema.calls.id }).from(schema.calls).where(isNull(schema.calls.aiAt)).orderBy(desc(schema.calls.createdAt)).limit(limit);
-}
+/** Picks encore sans note de recherche (le cron en rédige un par matin, la visite de la fiche aussi). */
+export const staleAnalyses = (limit = 1) => picksWithoutReport(limit);
