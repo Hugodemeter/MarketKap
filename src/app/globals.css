@@ -1437,3 +1437,5 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 .rs-why p.rs-ai{color:#16181d;font-size:14px;line-height:1.55}
 .co-tabs + .fin-views{margin:0 0 14px}
 .fin-part + .fin-part{margin-top:36px;padding-top:28px;border-top:1px solid #eceef2}
+/* Glisser le doigt sur un graphique affiche les valeurs (Hugo, 20/12) */
+.sc-plot,.mpc svg,.ph-svg,.bal-cv svg{touch-action:pan-y;-webkit-user-select:none;user-select:none}

@@ -63,8 +63,8 @@ export function PortfolioHero({ points, total, currency, day, dayPct, actions }:
       <div className="ph-cv">
       {hasCurve ? (
         <svg className="ph-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur du portefeuille"
-          onMouseLeave={() => setHov(null)} onTouchEnd={() => setHov(null)}
-          onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
+          onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}
+          onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
           <path d={smooth(xy)} fill="none" stroke="#0a0a0a" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
           {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
         </svg>
@@ -129,8 +129,8 @@ export function BalanceCard({ points, total, currency, dayPct, dayEur, actions }
         <div className="bal-cv">
           {hasCurve ? (
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur du portefeuille"
-              onMouseLeave={() => setHov(null)} onTouchEnd={() => setHov(null)}
-              onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
+              onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}
+              onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
               <defs><linearGradient id="balg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a0a0a" stopOpacity=".06" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
               <path d={`${path}L${W},${H}L0,${H}Z`} fill="url(#balg)" />
               <path d={path} fill="none" stroke="#0a0a0a" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />

@@ -41,8 +41,8 @@ export function MiniPriceChart({ bars, currency }: { bars: Bar[]; currency: stri
           {PERIODS.map(([l, n]) => <button type="button" key={l} aria-pressed={p === n} onClick={() => setP(n)}>{l}</button>)}
         </nav>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Évolution du cours" onMouseLeave={() => setHov(null)}
-        onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const f = ((e.clientX - r.left) / r.width) * W / (W - R); setHov(Math.max(0, Math.min(data.length - 1, Math.round(f * (data.length - 1))))); }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Évolution du cours" onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}
+        onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); const f = ((e.clientX - r.left) / r.width) * W / (W - R); setHov(Math.max(0, Math.min(data.length - 1, Math.round(f * (data.length - 1))))); }} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const f = ((e.clientX - r.left) / r.width) * W / (W - R); setHov(Math.max(0, Math.min(data.length - 1, Math.round(f * (data.length - 1))))); }}>
         <defs><linearGradient id="mpcg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#0a0a0a" stopOpacity=".06" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
         {ticks.map((t) => <g key={t}><line x1={0} x2={W - R} y1={y(t)} y2={y(t)} className="grid" /><text x={W - R + 8} y={y(t)} dy=".32em" className="tick">{money(t, currency, t >= 1000 ? 0 : 2)}</text></g>)}
         <path d={`${line}L${x(data.length - 1)},${H - B}L0,${H - B}Z`} fill="url(#mpcg)" />

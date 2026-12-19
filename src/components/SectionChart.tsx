@@ -56,6 +56,12 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
   const every = Math.ceil(n / 12); // pas plus de 12 libellés en bas
   const showVals = n <= 12;
 
+  // Souris ou doigt qui glisse : la valeur suit (touch-action: pan-y laisse le défilement vertical de la page).
+  const track = (cx: number) => {
+        const r = box.current!.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W;
+        let best = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i;
+        setHov(n ? best : null);
+      };
   return (
     <div className="sc">
       <div className="sc-hd">
@@ -70,11 +76,7 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
           <button type="button" aria-pressed={isBar} onClick={() => setType("bars")}>Barres</button>
         </div>
       </div>
-      <div className="sc-plot" ref={box} onMouseLeave={() => setHov(null)} onMouseMove={(e) => {
-        const r = box.current!.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
-        let best = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i;
-        setHov(n ? best : null);
-      }}>
+      <div className="sc-plot" ref={box} onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)} onPointerDown={(e) => track(e.clientX)} onPointerMove={(e) => track(e.clientX)}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}, en ${unit === "pct" ? "pourcentage" : currency}`}>
         {tk.map((v) => <g key={v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke={v === 0 && lo < 0 ? "#d4d4d4" : "#f0f0f0"} /><text x={W - pr + 8} y={Y(v) + 4} className="sc-ax">{fmt(v, unit)}</text></g>)}
         {L.map((l, i) => (i % every === 0 || i === n - 1) && <text key={i} x={X(i)} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}

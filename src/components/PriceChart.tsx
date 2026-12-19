@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AreaSeries, CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IChartApi, type Time } from "lightweight-charts";
+import { AreaSeries, CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, TrackingModeExitMode, type IChartApi, type Time } from "lightweight-charts";
 import { rsi, sma } from "@/lib/analysis";
 import type { Bar } from "@/lib/market/types";
 import { useThemeColors } from "./useThemeColors";
@@ -28,6 +28,9 @@ export function PriceChart({ bars, currency }: { bars: Bar[]; currency: string }
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false },
       localization: { locale: "fr-FR", priceFormatter: (p: number) => fmt.format(p) },
+      // Mobile : le doigt qui glisse déplace le curseur et affiche les valeurs (pas de défilement du graphique).
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: false, vertTouchDrag: false },
+      trackingMode: { exitMode: TrackingModeExitMode.OnTouchEnd },
       crosshair: { horzLine: { labelBackgroundColor: col["--ink"] }, vertLine: { labelBackgroundColor: col["--ink"] } },
     });
     chart.current = c;
