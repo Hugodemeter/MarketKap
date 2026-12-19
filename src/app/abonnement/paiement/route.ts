@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
   if (!offer) return to("/abonnement");
   const user = await getUser();
   if (!user) return to(`/inscription?offre=${offer.id}`);
+  if (q.get("cgv") !== "1") return to(`/abonnement/choix?offre=${offer.id}&periode=${period}`);
   if (!billingEnabled()) return to("/abonnement?indispo=1");
   try {
     return NextResponse.redirect(await checkoutUrl(user, offer, period), 303);
