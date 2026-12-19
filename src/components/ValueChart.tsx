@@ -12,13 +12,13 @@ export function ValueChart({ points, currency }: { points: { time: string; value
     const fmt = new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 });
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: col["--panel"] }, textColor: col["--mute"], fontFamily: "Inter, sans-serif" },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: col["--mute"], fontFamily: "Inter, sans-serif" },
       grid: { vertLines: { visible: false }, horzLines: { color: col["--line"] } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false },
       localization: { locale: "fr-FR", priceFormatter: (p: number) => fmt.format(p) },
       handleScroll: false, handleScale: false,
     });
-    c.addSeries(AreaSeries, { lineColor: col["--acc"], topColor: col["--acc"].replace("rgb(", "rgba(").replace(")", ",.22)"), bottomColor: "rgba(0,0,0,0)", lineWidth: 2 })
+    c.addSeries(AreaSeries, { lineColor: "#0a0a0a", topColor: "rgba(10,10,10,.06)", bottomColor: "rgba(10,10,10,0)", lineWidth: 1 })
       .setData(points.map((p) => ({ time: p.time as Time, value: p.value })));
     c.addSeries(LineSeries, { color: col["--mute"], lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false })
       .setData(points.map((p) => ({ time: p.time as Time, value: p.invested })));

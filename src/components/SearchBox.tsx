@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import type { SearchHit } from "@/lib/market/types";
 
 /** Recherche d'action avec suggestions (combobox accessible au clavier). */
-export function SearchBox({ onPick, placeholder = "Rechercher une action", id }: { onPick?: (h: SearchHit) => void; placeholder?: string; id?: string }) {
+export function SearchBox({ onPick, onQuery, placeholder = "Rechercher une action", id }: { onPick?: (h: SearchHit) => void; onQuery?: (q: string) => void; placeholder?: string; id?: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [sel, setSel] = useState(0);
   const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false); // recherche terminée (pour afficher « aucun résultat »)
   const listId = useId();
   const ctrl = useRef<AbortController | null>(null);
 
@@ -17,6 +18,7 @@ export function SearchBox({ onPick, placeholder = "Rechercher une action", id }:
     const s = q.trim();
     setHits([]); // jamais de suggestions périmées pendant la frappe
     setOpen(false);
+    setDone(false);
     if (!s) return;
     const t = setTimeout(async () => {
       ctrl.current?.abort();
@@ -26,6 +28,7 @@ export function SearchBox({ onPick, placeholder = "Rechercher une action", id }:
         setHits(r.ok ? await r.json() : []);
         setSel(0);
         setOpen(true);
+        setDone(true);
       } catch {}
     }, 200);
     return () => clearTimeout(t);
@@ -46,10 +49,10 @@ export function SearchBox({ onPick, placeholder = "Rechercher une action", id }:
         placeholder={placeholder}
         autoComplete="off"
         role="combobox"
-        aria-expanded={open && hits.length > 0}
+        aria-expanded={open}
         aria-controls={listId}
         aria-label={placeholder}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => { setQ(e.target.value); onQuery?.(e.target.value); }}
         onFocus={() => hits.length && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
@@ -59,6 +62,9 @@ export function SearchBox({ onPick, placeholder = "Rechercher une action", id }:
           else if (e.key === "Escape") setOpen(false);
         }}
       />
+      {open && done && hits.length === 0 && (
+        <ul className="sug" id={listId} role="listbox"><li className="mute sm" style={{ padding: "10px 12px" }}>Aucune action trouvée pour « {q.trim()} ».</li></ul>
+      )}
       {open && hits.length > 0 && (
         <ul className="sug" id={listId} role="listbox">
           {hits.map((h, i) => (

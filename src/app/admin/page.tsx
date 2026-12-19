@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { desc } from "drizzle-orm";
+import { requireUser } from "@/lib/auth";
+import { isAdvisor } from "@/lib/roles";
+import { getDb, schema } from "@/db";
+import { repickWeekly, setPremiumGrant, setScaleMember } from "@/lib/actions";
+import { Kpi } from "@/components/Viz";
+
+export const metadata = { title: "Admin" };
+export const dynamic = "force-dynamic";
+
+const ACTIVE = new Set(["active", "trialing", "past_due"]);
+const SUB_LABEL: Record<string, string> = { active: "Actif", trialing: "Essai", past_due: "Paiement en retard", canceled: "Résilié", incomplete: "Incomplet", unpaid: "Impayé" };
+type P = { searchParams: Promise<{ q?: string; f?: string }> };
+
+/** Espace admin : réservé aux adresses de ADVISOR_EMAILS (404 pour tout autre compte). */
+export default async function Admin({ searchParams }: P) {
+  const me = await requireUser();
+  if (!isAdvisor(me)) notFound();
+  const { q = "", f = "tous" } = await searchParams;
+  const db = await getDb();
+  const [users, [pick]] = await Promise.all([
+    db.select({
+      id: schema.users.id, name: schema.users.name, email: schema.users.email, phone: schema.users.phone, createdAt: schema.users.createdAt,
+      subStatus: schema.users.subStatus, currentPeriodEnd: schema.users.currentPeriodEnd, premiumGranted: schema.users.premiumGranted, scaleMember: schema.users.scaleMember, stripeCustomerId: schema.users.stripeCustomerId,
+    }).from(schema.users).orderBy(desc(schema.users.createdAt)),
+    db.select().from(schema.weeklyPicks).orderBy(desc(schema.weeklyPicks.pickedAt)).limit(1),
+  ]);
+  const kind = (u: (typeof users)[number]) => (isAdvisor(u as never) ? "admin" : u.subStatus && ACTIVE.has(u.subStatus) ? "paye" : u.premiumGranted ? "offert" : "gratuit");
+  const counts = { paye: 0, offert: 0, gratuit: 0, admin: 0 };
+  users.forEach((u) => counts[kind(u)]++);
+  const week = users.filter((u) => Date.now() - u.createdAt.getTime() < 7 * 86400e3).length;
+  const needle = q.trim().toLowerCase();
+  const list = users
+    .filter((u) => f === "tous" || (f === "premium" ? ["paye", "offert"].includes(kind(u)) : kind(u) === f))
+    .filter((u) => !needle || [u.name, u.email, u.phone ?? ""].some((v) => v.toLowerCase().includes(needle)));
+  const d = (x: Date | null) => (x ? x.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
+  const tabs: [string, string][] = [["tous", `Tous (${users.length})`], ["gratuit", `Gratuits (${counts.gratuit})`], ["premium", `Premium (${counts.paye + counts.offert})`]];
+
+  return (
+    <div className="wrap adm">
+      <div className="pagehd"><div><h1>Admin</h1><p className="mute">Inscrits, abonnements et accès Premium. Visible par toi seul.</p></div><Link href="/admin/notre-portefeuille" className="acc">Gérer Notre portefeuille</Link></div>
+      <div className="kpi4" style={{ marginBottom: 16 }}>
+        <Kpi hi icon="chart" title="Inscrits" value={String(users.length)} sub={`+${week} ces 7 derniers jours`} />
+        <Kpi icon="coins" title="Premium payants" value={String(counts.paye)} sub={`${(counts.paye * 29.7).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € par mois environ`} />
+        <Kpi icon="spark" title="Premium offerts" value={String(counts.offert)} sub="accès sans paiement" />
+        <Kpi icon="wallet" title="Gratuits" value={String(counts.gratuit)} sub={users.length ? `${Math.round((counts.gratuit / users.length) * 100)} % des inscrits` : "—"} />
+      </div>
+
+      <section className="panel adm-pick">
+        <div><span className="mute sm">Top Pick de la semaine (choisi automatiquement chaque lundi à 9 h, heure de Dubaï)</span>
+          <b>{pick ? `${pick.name} · ${pick.symbol}` : "Pas encore choisi"}</b>{pick && <small className="mute">Choisi le {d(pick.pickedAt)}</small>}</div>
+        <form action={repickWeekly}><button className="pill-btn">Relancer le choix maintenant</button></form>
+      </section>
+
+      <section className="panel">
+        <div className="adm-bar">
+          <nav className="chips">{tabs.map(([k, l]) => <Link key={k} href={`/admin?f=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`} aria-current={f === k ? "page" : undefined}>{l}</Link>)}</nav>
+          <form className="adm-q"><input type="hidden" name="f" value={f} /><input name="q" defaultValue={q} placeholder="Nom, e-mail ou téléphone" aria-label="Rechercher un client" /></form>
+        </div>
+        <div className="adm-tw">
+          <table className="adm-t">
+            <thead><tr><th>Client</th><th>Téléphone</th><th>Inscrit le</th><th>Accès</th><th>Abonnement</th><th>Chat Scale</th><th /></tr></thead>
+            <tbody>
+              {list.map((u) => {
+                const k = kind(u);
+                return (
+                  <tr key={u.id}>
+                    <td><div className="adm-c"><b>{u.name}</b><a href={`mailto:${u.email}`}>{u.email}</a></div></td>
+                    <td>{u.phone ? <a href={`tel:${u.phone.replace(/[^+0-9]/g, "")}`}>{u.phone}</a> : <span className="mute">—</span>}</td>
+                    <td>{d(u.createdAt)}</td>
+                    <td><span className={`adm-tag ${k}`}>{{ paye: "Premium payant", offert: "Premium offert", gratuit: "Gratuit", admin: "Admin" }[k]}</span></td>
+                    <td className="sm">{u.subStatus ? <>{SUB_LABEL[u.subStatus] ?? u.subStatus}{u.currentPeriodEnd && <span className="mute"> · jusqu&apos;au {d(u.currentPeriodEnd)}</span>}</> : <span className="mute">—</span>}</td>
+                    <td>{k === "admin" ? <span className="mute sm">Accès admin</span> : (
+                      <form action={setScaleMember.bind(null, u.id, !u.scaleMember)}>
+                        <button className={`pill-btn${u.scaleMember ? "" : " dark"}`}>{u.scaleMember ? "Retirer Scale" : "Donner Scale"}</button>
+                      </form>
+                    )}</td>
+                    <td>{k !== "admin" && k !== "paye" && (
+                      <form action={setPremiumGrant.bind(null, u.id, !u.premiumGranted)}>
+                        <button className={`pill-btn${u.premiumGranted ? "" : " dark"}`}>{u.premiumGranted ? "Retirer Premium" : "Passer Premium"}</button>
+                      </form>
+                    )}</td>
+                  </tr>
+                );
+              })}
+              {!list.length && <tr><td colSpan={7} className="mute">Aucun client ne correspond.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

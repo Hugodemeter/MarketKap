@@ -11,8 +11,11 @@ const z = (v: number, d: number) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v); // �
 export const num = (v: number | null | undefined, d = 2) => (ok(v) ? fmt({ minimumFractionDigits: d, maximumFractionDigits: d }).format(z(v, d)) : "—");
 export const money = (v: number | null | undefined, cur = "EUR", d = 2) =>
   ok(v) ? fmt({ style: "currency", currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format(z(v, d)) : "—";
-export const pct = (v: number | null | undefined, d = 1, sign = true) =>
-  ok(v) ? (sign && v > 0 ? "+" : "") + fmt({ style: "percent", minimumFractionDigits: d, maximumFractionDigits: d }).format(v) : "—";
+export const pct = (v: number | null | undefined, d = 1, sign = true) => {
+  if (!ok(v)) return "—";
+  const r = z(v, d + 2); // évite « -0,0 % »
+  return (sign && r > 0 ? "+" : "") + fmt({ style: "percent", minimumFractionDigits: d, maximumFractionDigits: d }).format(r);
+};
 /** 1,23 Md / 456 M / 12 k */
 export const compact = (v: number | null | undefined, cur?: string) => {
   if (!ok(v)) return "—";
@@ -21,4 +24,4 @@ export const compact = (v: number | null | undefined, cur?: string) => {
   return num(n, Math.abs(n) >= 100 ? 0 : Math.abs(n) >= 10 ? 1 : 2) + u + (cur ? " " + symbolOf(cur) : "");
 };
 export const symbolOf = (cur: string) => ({ EUR: "€", USD: "$", GBP: "£", JPY: "¥", CHF: "CHF" })[cur] ?? cur;
-export const tone = (v: number | null | undefined) => (ok(v) ? (v >= 0 ? "up" : "dn") : "");
+export const tone = (v: number | null | undefined) => (ok(v) && Math.abs(v) >= 5e-4 ? (v > 0 ? "up" : "dn") : "");
