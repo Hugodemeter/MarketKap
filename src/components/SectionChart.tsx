@@ -106,7 +106,7 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
         {hov != null && !isBar && S.map((s) => s.values[hov] != null && <circle key={s.name} cx={X(hov)} cy={Y(s.values[hov]!)} r={3.5} fill="#fff" stroke={s.color} strokeWidth={1.5} />)}
       </svg>
       {hov != null && S.length > 0 && (
-        <div className="sc-tip" style={{ left: `${(X(hov) / W) * 100}%`, transform: `translateX(${X(hov) > W * 0.7 ? "-100%" : X(hov) < W * 0.2 ? "0" : "-50%"})` }}>
+        <div className="sc-tip" style={{ left: `${(X(hov) / W) * 100}%`, transform: `translateX(${X(hov) > W * 0.6 ? "calc(-100% - 10px)" : X(hov) < W * 0.25 ? "10px" : "-50%"})` }}>
           <b>{L[hov]}</b>
           {S.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name}<em>{s.values[hov] == null ? "—" : fmt(s.values[hov]!, unit)}</em></span>)}
         </div>

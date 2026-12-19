@@ -39,17 +39,15 @@ export default async function StockPicksPage() {
   const best = week.length ? week.reduce((m, r) => (r.perf > m.perf ? r : m)) : null;
 
   return (
-    <div className="wrap">
+    <div className="wrap sp-page">
       <div className="pagehd">
         <div><h1>Stock Picks</h1><p className="mute">Une action chaque matin à 9 h, passée au filtre de la méthode, et un récap chaque semaine.</p></div>
       </div>
       <Suspense fallback={<div className="mini3" aria-busy="true" />}><MiniPicks premium={premium} advisor={advisor} /></Suspense>
-      <div className="kpi4 three" style={{ marginBottom: 16, marginTop: 16 }}>
-        <Kpi hi icon="megaphone" title="Stock picks publiés" value={String(rows.length)} sub="un chaque matin à 9 h" />
-        <Kpi icon="chart" title="Performance moyenne" value={pct(avg(old))} unit={first ? `sur ${span}` : undefined} sub={`moyenne de ${old.length} stock pick${old.length > 1 ? "s" : ""}${since ? `, depuis ${since}` : ""}`} />
-        <Kpi icon="target" title="Picks de la semaine" value={premium ? pct(avg(week)) : "🔒"} sub={premium ? "performance moyenne" : "réservé Premium"} />
+      {/* Seul indicateur gardé (Hugo, 20/12) : la performance moyenne globale ; tout en haut sur téléphone. */}
+      <div className="kpi4 sp-kpi">
+        <Kpi hi icon="chart" title="Performance moyenne" value={pct(avg(old))} unit={first ? `sur ${span}` : undefined} sub={`tous nos stock picks${since ? ` depuis ${since}` : ""}`} />
       </div>
-
       <div className={advisor ? "grid2" : ""}>
         <div className="stackv">
           <section className="sp-sec">
@@ -63,7 +61,7 @@ export default async function StockPicksPage() {
             <div className="phd"><h2>Sum up de la semaine</h2><span className="mute sm">les {WEEK_COUNT} derniers picks</span></div>
             {!premium ? <BlurList title={`Nos ${WEEK_COUNT} top picks de la semaine`} rows={7} /> : !week.length ? <p className="mute">Aucun stock pick cette semaine pour le moment.</p> : (
               <>
-                <p className="sp-sum">{week.length} stock pick{week.length > 1 ? "s" : ""} sur les 7 derniers jours, performance moyenne <b className={tone(avg(week) ?? 0)}>{pct(avg(week))}</b>{best && <> ; meilleur : <b>{best.name}</b> <b className={tone(best.perf)}>{pct(best.perf)}</b></>}.</p>
+                <p className="sp-sum">{week.length} stock pick{week.length > 1 ? "s" : ""} sur les 7 derniers jours{best && <> ; meilleur : <b>{best.name}</b> <b className={tone(best.perf)}>{pct(best.perf)}</b></>}.</p>
                 <div className="list">{week.map((c) => <PickLine key={c.id} c={c} advisor={advisor} />)}</div>
               </>
             )}

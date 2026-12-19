@@ -9,7 +9,6 @@ import { compact, money, num, pct, tone } from "@/lib/format";
 import { market } from "@/lib/market";
 import { isPremium, requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
-import { PriceChart } from "@/components/PriceChart";
 import { Ratios } from "@/components/Ratios";
 import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
 import { buildView, chartData } from "@/lib/market/view";
@@ -26,7 +25,7 @@ import { OurAnalysis } from "@/components/OurAnalysis";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
-const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["graphique", "Graphique"], ["fondamentaux", "Finances"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
+const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["fondamentaux", "Finances"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string; vue?: string }> };
 
 // Rédaction par l'IA : laisser jusqu'à 5 minutes.
@@ -42,7 +41,7 @@ export default async function StockPage({ params, searchParams }: P) {
   const { onglet, periode, vue } = await searchParams;
   const quarterly = periode === "trimestriel";
   // « valorisation » (ancien onglet DCF, remplacé par Forecast le 20/12) : anciens liens dirigés vers Forecast.
-  // « ratios » est devenu un sous-onglet de Finances (Hugo, 20/12).
+  // « graphique » (onglet retiré le 20/12) retombe sur l'Aperçu par défaut. « ratios » est devenu un sous-onglet de Finances (Hugo, 20/12).
   const tab = TABS.find(([k]) => k === (onglet === "valorisation" ? "forecast" : onglet === "ratios" ? "fondamentaux" : onglet))?.[0] ?? "recap";
   const finView = onglet === "ratios" ? "ratios" : vue;
   const [profile, [quote], fin, user] = await Promise.all([
@@ -110,7 +109,6 @@ export default async function StockPage({ params, searchParams }: P) {
             {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
           </nav>
           {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} report={report} newResults={newResults} />}
-          {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
           {tab === "fondamentaux" && (finView === "ratios"
             ? <><FinNav view="ratios" per={quarterly ? "trimestriel" : "annuel"} /><RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} /></>
             : <FinData symbol={symbol} quarterly={quarterly} currency={cur} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />)}
