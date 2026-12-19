@@ -6,7 +6,7 @@ import { deletePosition, deleteTransaction } from "@/lib/actions";
 import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { compact, money, num, pct, tone } from "@/lib/format";
-import { ValueChart } from "@/components/ValueChart";
+import { Positions } from "@/components/Positions";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { EditPositionDialog } from "@/components/EditPositionDialog";
@@ -25,6 +25,10 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const txs = await db.select().from(schema.transactions).where(eq(schema.transactions.portfolioId, id)).orderBy(desc(schema.transactions.tradeDate), desc(schema.transactions.createdAt));
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
+  // Courbe de la valeur du portefeuille sur un an (positions actuelles, comme sur le tableau de bord).
+  const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const curve = s.holdings.filter((p) => p.time >= yearAgo).map((p) => p.value);
+  const perf = curve.length > 1 && curve[0] > 0 ? curve.at(-1)! / curve[0] - 1 : null;
 
   return (
     <div className="wrap">
@@ -45,13 +49,13 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
       <div className="kpi4">
         <Kpi hi icon="wallet" title="Valeur" value={money(total, base, 0)} sub={`${rows.length} ligne${rows.length > 1 ? "s" : ""}`} />
         <Kpi icon="chart" title="Plus-value latente" value={money(total - cost, base, 0)} sub={<b className={tone(total - cost)}>{cost ? pct(total / cost - 1) : "—"}</b>} />
-        <Kpi icon="target" title="Plus-values réalisées" value={money(s.realized, base, 0)} sub="ventes passées" />
+        <Kpi icon="chart" title="Performance 1 an" value={perf == null ? "—" : pct(perf)} sub={<span className={tone(perf)}>valeur de mes positions</span>} viz={<Spark values={curve.filter((_, i) => i % Math.max(1, Math.ceil(curve.length / 60)) === 0 || i === curve.length - 1)} w={120} h={34} color="#0a0a0a" />} />
         <Kpi icon="coins" title="Dividendes / an" value={money(s.divs, base, 0)} sub={<>rendement {total ? pct(s.divs / total, 2, false) : "—"}</>} />
       </div>
 
       <div className="dash">
-        <div className="panel"><div className="phd"><h2>Évolution sur un an</h2></div><ValueChart points={s.series} currency={base} /></div>
-        <div className="stackv">
+        <Positions base={base} more={false}
+          rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
         <div className="panel">
           <div className="phd"><h2>Répartition</h2><span className="mute sm">par secteur</span></div>
           {rows.length ? (
@@ -60,12 +64,10 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
               <div className="dleg">{s.sectors.slice(0, 5).map(([n, v], i) => <div key={n}><i style={{ background: PALETTE[i % PALETTE.length] }} /><span>{n}</span><b>{pct(v / total, 0, false)}</b></div>)}</div>
             </div>
           ) : <p className="mute">La répartition s&apos;affichera avec vos premières positions.</p>}
-        </div>
-        <div className="panel">
-          <h2>Par ligne</h2>
-          <div className="alloc">{rows.map((r) => <div className="r" key={r.symbol}><span>{r.symbol}</span><span className="t"><i style={{ width: `${(r.value / total) * 100}%` }} /></span><span>{pct(r.value / total, 0, false)}</span></div>)}</div>
-          {!rows.length && <p className="mute">La répartition s&apos;affichera avec vos positions.</p>}
-        </div>
+          {rows.length > 0 && <>
+            <h3 className="pf-sub">Par ligne</h3>
+            <div className="alloc">{rows.map((r) => <div className="r" key={r.symbol}><span>{r.symbol}</span><span className="t"><i style={{ width: `${(r.value / total) * 100}%` }} /></span><span>{pct(r.value / total, 0, false)}</span></div>)}</div>
+          </>}
         </div>
       </div>
 

@@ -7,13 +7,13 @@ import { Logo } from "./Logo";
 export type PosRow = { symbol: string; name: string; logo?: string; price: number; currency: string; weight: number; dayPct: number; dayEur: number; totPct: number | null; totEur: number };
 
 /** Tableau « Mes positions » du tableau de bord : P&L du jour ou total, en % ou en € (clic sur la pastille). */
-export function Positions({ rows, base, actions }: { rows: PosRow[]; base: string; actions?: React.ReactNode }) {
+export function Positions({ rows, base, actions, more = true }: { rows: PosRow[]; base: string; actions?: React.ReactNode; more?: boolean }) {
   const [period, setPeriod] = useState<"day" | "all">("all");
   const [unit, setUnit] = useState<"pct" | "eur">("pct");
   const flip = () => setUnit(unit === "pct" ? "eur" : "pct");
   return (
     <section className="mp-card" aria-label="Mes positions">
-      <div className="mp-hd"><h2>Mes positions</h2><span className="mp-act">{actions}<Link href="/portefeuilles">Tout voir →</Link></span></div>
+      <div className="mp-hd"><h2>Mes positions</h2><span className="mp-act">{actions}{more && <Link href="/portefeuilles">Tout voir →</Link>}</span></div>
       {rows.length ? (<>
         <div className="mp-seg" role="tablist" aria-label="P&L">
           <button type="button" role="tab" aria-selected={period === "day"} onClick={() => setPeriod("day")}>Jour</button>
