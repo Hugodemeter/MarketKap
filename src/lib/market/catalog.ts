@@ -45,7 +45,7 @@ const cik = async (r: Entry) => r[10] || (r[4] !== "ETF" ? await cikOf(r[0]).cat
 
 /** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL ; 7203.TSE → 7203.T ; CBA.AU → CBA.AX ; D05.SG → D05.SI. */
 const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "", TSE: "T", AU: "AX", SG: "SI", WAR: "WA" };
-function yahoo(symbol: string) {
+export function yahoo(symbol: string) {
   const i = symbol.lastIndexOf(".");
   const code = symbol.slice(0, i), ex = symbol.slice(i + 1);
   const suf = ex in YAHOO_SUFFIX ? YAHOO_SUFFIX[ex] : ex;
