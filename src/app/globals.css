@@ -1360,3 +1360,6 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .cho-cgv a{color:inherit;text-decoration:underline}
 .cho-go[aria-disabled=true]{opacity:.35;cursor:not-allowed}
 .mainc>footer a{color:inherit}
+.li-edit{display:flex;align-items:center;gap:10px}
+.li-edit>.li{flex:1;min-width:0}
+.li-edit>a.sm{color:#555;text-decoration:underline;white-space:nowrap}

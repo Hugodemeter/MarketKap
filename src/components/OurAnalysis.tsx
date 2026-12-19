@@ -171,15 +171,27 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
 
         {advisor && (
           <section className="panel sp-sec">
-            <h3>Rédiger l&apos;analyse (conseiller)</h3>
-            <p className="mute sm" style={{ margin: 0 }}>Laissez un champ vide pour garder le texte tiré des données. Une idée par ligne pour les risques et opportunités.</p>
+            <h3 id="modifier">Modifier le stock pick (conseiller)</h3>
+            <p className="mute sm" style={{ margin: 0 }}>Tout est modifiable, même après publication. Laissez un champ de texte vide pour garder le texte tiré des données. Une idée par ligne pour les risques et opportunités.</p>
             <form action={savePickAnalysis.bind(null, pick.id)} className="stackv" style={{ gap: 10 }}>
+              <label className="field">Titre<input name="title" defaultValue={pick.title} maxLength={200} /></label>
+              <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                <label className="field" style={{ flex: 1, minWidth: 140 }}>Cours d&apos;entrée ({pick.currency})<input name="entryPrice" type="number" min="0" step="any" defaultValue={pick.entryPrice} /></label>
+                <label className="field" style={{ flex: 1, minWidth: 140 }}>Date de publication<input name="createdAt" type="date" defaultValue={new Date(pick.createdAt).toISOString().slice(0, 10)} /></label>
+              </div>
+              {pick.status === "closed" && (
+                <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                  <label className="field" style={{ flex: 1, minWidth: 140 }}>Cours de sortie ({pick.currency})<input name="exitPrice" type="number" min="0" step="any" defaultValue={pick.exitPrice ?? ""} /></label>
+                  <label className="field" style={{ flex: 1, minWidth: 140 }}>Date de clôture<input name="closedAt" type="date" defaultValue={pick.closedAt ? new Date(pick.closedAt).toISOString().slice(0, 10) : ""} /></label>
+                </div>
+              )}
+              <label className="field">Horizon<input name="horizon" defaultValue={pick.horizon ?? ""} maxLength={40} placeholder="ex. 3 à 5 ans" /></label>
               <label className="field">Thèse<textarea name="thesis" rows={4} defaultValue={pick.thesis} /></label>
               <label className="field">Ce qu&apos;on en pense<textarea name="opinion" rows={4} defaultValue={pick.opinion ?? ""} /></label>
               <label className="field">Opportunités<textarea name="opportunities" rows={3} defaultValue={pick.opportunities ?? ""} /></label>
               <label className="field">Risques<textarea name="risks" rows={3} defaultValue={pick.risks ?? ""} /></label>
               <label className="field">Objectif de cours ({pick.currency})<input name="targetPrice" type="number" min="0" step="any" defaultValue={pick.targetPrice ?? ""} placeholder="Vide = non fixé" /></label>
-              <button className="acc">Enregistrer l&apos;analyse</button>
+              <button className="acc">Enregistrer les modifications</button>
             </form>
             {aiEnabled()
               ? <form action={regenPickAnalysis.bind(null, pick.id)}><SubmitButton className="ghost" pending="L'IA rédige… (jusqu'à 4 min)">✦ Faire rédiger par l&apos;IA</SubmitButton></form>

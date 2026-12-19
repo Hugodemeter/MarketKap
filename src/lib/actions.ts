@@ -233,12 +233,21 @@ export async function savePickAnalysis(id: string, fd: FormData) {
   const raw = String(fd.get("targetPrice") ?? "").replace(",", ".").trim();
   const target = raw === "" ? null : Number(raw);
   const db = await getDb();
-  const [c] = await db.select({ symbol: schema.calls.symbol, thesis: schema.calls.thesis }).from(schema.calls).where(eq(schema.calls.id, id));
+  const [c] = await db.select().from(schema.calls).where(eq(schema.calls.id, id));
   if (!c) return;
+  const num = (k: string) => { const r = String(fd.get(k) ?? "").replace(",", ".").trim(); const v = Number(r); return r && v > 0 ? v : null; };
+  const day = (k: string) => { const r = String(fd.get(k) ?? "").trim(); const d = r ? new Date(`${r}T12:00:00Z`) : null; return d && !isNaN(+d) ? d : null; };
   await db.update(schema.calls).set({
+    title: t("title")?.slice(0, 200) ?? c.title,
     thesis: t("thesis") ?? c.thesis, opinion: t("opinion"), risks: t("risks"), opportunities: t("opportunities"),
     targetPrice: target != null && target > 0 ? target : null,
+    entryPrice: num("entryPrice") ?? c.entryPrice,
+    createdAt: day("createdAt") ?? c.createdAt,
+    horizon: fd.has("horizon") ? t("horizon")?.slice(0, 40) ?? null : c.horizon,
+    ...(c.status === "closed" ? { exitPrice: num("exitPrice") ?? c.exitPrice, closedAt: day("closedAt") ?? c.closedAt } : {}),
   }).where(eq(schema.calls.id, id));
+  revalidatePath("/tableau-de-bord");
+  revalidatePath("/explorer");
   revalidatePath(`/actions/${encodeURIComponent(c.symbol)}`);
   revalidatePath("/stock-picks", "layout");
 }
