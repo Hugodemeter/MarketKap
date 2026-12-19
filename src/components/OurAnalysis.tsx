@@ -4,9 +4,11 @@ import { compact, money, pct, tone } from "@/lib/format";
 import { evaluate, STRATEGY } from "@/lib/strategy";
 import { snapshot, type PickAnalysis } from "@/lib/picks";
 import { PICK_YEAR } from "@/lib/offers";
-import { closeCall, deleteCall, regenPickAnalysis, savePickAnalysis, setYearPick } from "@/lib/actions";
+import { closeCall, deleteCall, regenReport, restoreReportAction, savePickAnalysis, saveReportAction, setYearPick } from "@/lib/actions";
 import { aiEnabled } from "@/lib/ai";
 import { SubmitButton } from "@/components/SubmitButton";
+import { ReportBody } from "@/components/ReportBody";
+import type { PickReport } from "@/lib/report";
 import type { AnnualFinancials, Profile, Quote } from "@/lib/market/types";
 import type { schema } from "@/db";
 
@@ -48,7 +50,7 @@ function computedConviction(a: PickAnalysis, passed: number): { level: string; v
  * points clés, thèse, notre avis, données récentes, opportunités, risques et ce qu'on vise.
  * Les textes du conseiller priment ; à défaut, chaque partie est tirée des comptes publiés.
  */
-export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call; quote: Quote; profile: Profile; fin: AnnualFinancials[]; advisor: boolean }) {
+export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newResults }: { pick: Call; quote: Quote; profile: Profile; fin: AnnualFinancials[]; advisor: boolean; report?: PickReport | null; newResults?: string | null }) {
   const live = evaluate(quote, profile, fin);
   const a: PickAnalysis | null = live ? snapshot(live) : (pick.analysis as PickAnalysis | null);
   const now = pick.status === "closed" ? pick.exitPrice ?? pick.entryPrice : isFinite(quote.price) ? quote.price : pick.entryPrice;
@@ -99,8 +101,21 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
   const rows = fin.slice(-4);
   const remove = async () => { "use server"; await deleteCall(pick.id); redirect("/stock-picks"); };
 
+  const pending = report?.status === "pending" && report.startedAt && Date.now() - new Date(report.startedAt).getTime() < 6 * 60_000;
+  const when = (d: Date | null | undefined) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dubai" }) : null;
+
   return (
     <div className="oa">
+      {report?.body ? (
+        <article className="panel oa-art">
+          <span className="oa-k">✦ Notre analyse</span>
+          <h2 className="oa-h">{pick.title}</h2>
+          <p className="oa-by">Scale Investor · {date(pick.createdAt)}{report.generatedAt || report.editedAt ? ` · mise à jour le ${when(report.editedAt ?? report.generatedAt)}` : ""}{pick.pickYear ? ` · #1 stock pick ${pick.pickYear}` : ""}</p>
+          {pending && <p className="rp-st">Nouvelle version en cours de rédaction (2 à 4 minutes) : actualisez la page dans un instant.</p>}
+          <ReportBody md={report.body} />
+          <p className="note">Contenu éducatif, pas un conseil en investissement personnalisé. L&apos;objectif de cours est une estimation de Scale Investor, sans garantie. Investir comporte un risque de perte en capital ; les performances passées ne préjugent pas des performances futures.</p>
+        </article>
+      ) : (
       <article className="panel oa-art">
         <span className="oa-k">✦ Notre analyse</span>
         <h2 className="oa-h">{pick.title}</h2>
@@ -154,7 +169,9 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
           <div className="oa-src"><h3>Nos sources</h3><ol>{sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.title || new URL(x.url).hostname}</a><span>{new URL(x.url).hostname.replace(/^www\./, "")}</span></li>)}</ol></div>
         )}
         <p className="note">Sources : comptes publiés par l&apos;entreprise, cours de bourse{sources.length ? ", presse financière et analyses citées ci-dessus" : ""}. Contenu éducatif, pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital ; les performances passées ne préjugent pas des performances futures.</p>
+        {pending && <p className="rp-st">Notre note de recherche complète est en cours de rédaction (2 à 4 minutes).</p>}
       </article>
+      )}
 
       <aside className="stackv" style={{ alignContent: "start" }}>
         <section className="panel oa-aim">
@@ -168,6 +185,25 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
           )}
           <Link className="sm" href="/stock-picks">Tous nos stock picks →</Link>
         </section>
+
+        {advisor && (
+          <section className="panel sp-sec">
+            <h3 id="note">Note de recherche (conseiller)</h3>
+            {newResults && <p className="rp-new">Nouveaux résultats publiés ({newResults}) depuis la rédaction{report?.basis ? ` (basée sur ${report.basis})` : ""} : régénérez la note pour l&apos;actualiser.</p>}
+            {pending
+              ? <p className="mute sm" style={{ margin: 0 }}>Rédaction en cours (2 à 4 minutes) : actualisez la page dans un instant.</p>
+              : (aiEnabled() || !report?.body) && <form action={regenReport.bind(null, pick.id)}><SubmitButton className={newResults ? "acc" : "ghost"} pending="Lancement…">{report?.body ? "↻ Régénérer la note" : "✦ Rédiger la note"}</SubmitButton></form>}
+            {report?.status === "error" && report.error && <p className="err sm" style={{ margin: 0 }}>Dernière rédaction échouée : {report.error}. {report.body ? "La version précédente est conservée." : ""}</p>}
+            {!aiEnabled() && <p className="mute sm" style={{ margin: 0 }}>Recherche web et rédaction par l&apos;IA non activées (clé ANTHROPIC_API_KEY absente de Vercel) : la note est une trame tirée des comptes publiés, à compléter à la main.</p>}
+            {report?.body && (
+              <form action={saveReportAction.bind(null, pick.id)} className="stackv" style={{ gap: 8 }}>
+                <label className="field">Texte de la note <small className="mute">(## titre, ### sous-titre, - puce, **gras**, [texte](https://lien))</small><textarea name="body" rows={22} defaultValue={report.body} style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 12.5, lineHeight: 1.5 }} /></label>
+                <button className="acc">Enregistrer la note</button>
+              </form>
+            )}
+            {report?.prev && <form action={restoreReportAction.bind(null, pick.id)}><button className="ghost">Revenir à la version précédente</button></form>}
+          </section>
+        )}
 
         {advisor && (
           <section className="panel sp-sec">
@@ -186,16 +222,15 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor }: { pick: Call
                 </div>
               )}
               <label className="field">Horizon<input name="horizon" defaultValue={pick.horizon ?? ""} maxLength={40} placeholder="ex. 3 à 5 ans" /></label>
-              <label className="field">Thèse<textarea name="thesis" rows={4} defaultValue={pick.thesis} /></label>
-              <label className="field">Ce qu&apos;on en pense<textarea name="opinion" rows={4} defaultValue={pick.opinion ?? ""} /></label>
-              <label className="field">Opportunités<textarea name="opportunities" rows={3} defaultValue={pick.opportunities ?? ""} /></label>
-              <label className="field">Risques<textarea name="risks" rows={3} defaultValue={pick.risks ?? ""} /></label>
+              {!report?.body && <>
+                <label className="field">Thèse<textarea name="thesis" rows={4} defaultValue={pick.thesis} /></label>
+                <label className="field">Ce qu&apos;on en pense<textarea name="opinion" rows={4} defaultValue={pick.opinion ?? ""} /></label>
+                <label className="field">Opportunités<textarea name="opportunities" rows={3} defaultValue={pick.opportunities ?? ""} /></label>
+                <label className="field">Risques<textarea name="risks" rows={3} defaultValue={pick.risks ?? ""} /></label>
+              </>}
               <label className="field">Objectif de cours ({pick.currency})<input name="targetPrice" type="number" min="0" step="any" defaultValue={pick.targetPrice ?? ""} placeholder="Vide = non fixé" /></label>
               <button className="acc">Enregistrer les modifications</button>
             </form>
-            {aiEnabled()
-              ? <form action={regenPickAnalysis.bind(null, pick.id)}><SubmitButton className="ghost" pending="L'IA rédige… (jusqu'à 4 min)">✦ Faire rédiger par l&apos;IA</SubmitButton></form>
-              : <p className="mute sm" style={{ margin: 0 }}>Rédaction par l&apos;IA : ajoutez la clé ANTHROPIC_API_KEY dans Vercel pour l&apos;activer.</p>}
             <div className="row">
               {pick.status === "open" && <form action={closeCall.bind(null, pick.id)}><button className="ghost">Clôturer</button></form>}
               {pick.status === "open" && <form action={setYearPick.bind(null, pick.id, pick.pickYear !== PICK_YEAR)}><button className="ghost">{pick.pickYear === PICK_YEAR ? `Retirer le #1 ${PICK_YEAR}` : `#1 ${PICK_YEAR}`}</button></form>}

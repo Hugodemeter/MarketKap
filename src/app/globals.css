@@ -1394,3 +1394,17 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 .lk-in textarea{flex:1;resize:none;border:1px solid #e3e3e3;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;min-height:44px;max-height:140px}
 .lk-foot{font-size:12px;color:#888;margin:8px 4px 0}
 .lk-foot button{background:none;border:0;padding:0;font:inherit;color:#555;text-decoration:underline;cursor:pointer}
+
+/* Note de recherche des stock picks (src/components/ReportBody.tsx) */
+.rp{display:grid;gap:10px}
+.rp p{margin:0;line-height:1.7;font-size:15.5px;color:#222}
+.rp h3{margin:22px 0 2px;font-size:19px;font-weight:500}
+.rp h3:first-child{margin-top:4px}
+.rp h4{margin:12px 0 0;font-size:16px;font-weight:500}
+.rp ul,.rp ol{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.65;font-size:15px;color:#222}
+.rp b{font-weight:500;color:#0a0a0a}
+.rp a{color:#0a0a0a;text-decoration:underline;text-decoration-color:#b5b5b5;text-underline-offset:2px;font-size:.92em}
+.rp a:hover{text-decoration-color:#0a0a0a}
+.rp em{color:#6b6b6b}
+.rp-st{margin:0;padding:10px 12px;border-radius:10px;background:#f4f4f2;font-size:14px;color:#444}
+.rp-new{margin:0;padding:10px 12px;border-radius:10px;background:#f3fde4;border:1px solid #cefd85;font-size:13.5px}
