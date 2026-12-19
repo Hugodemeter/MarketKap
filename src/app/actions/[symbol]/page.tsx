@@ -15,7 +15,8 @@ import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
 import { buildView, chartData } from "@/lib/market/view";
 import { SectionChart, type ChartSeries } from "@/components/SectionChart";
 import { EarningsDialog } from "@/components/EarningsDialog";
-import { Dcf } from "@/components/Dcf";
+import { Forecast } from "@/components/Forecast";
+import { finnhubForecast } from "@/lib/market/finnhub";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { freshIds } from "@/lib/picks";
@@ -25,7 +26,7 @@ import { OurAnalysis } from "@/components/OurAnalysis";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
-const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["graphique", "Graphique"], ["fondamentaux", "Finances"], ["ratios", "Ratios"], ["valorisation", "Valorisation DCF"], ["actualites", "Actualités"]] as const;
+const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["graphique", "Graphique"], ["fondamentaux", "Finances"], ["ratios", "Ratios"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string; vue?: string }> };
 
 // Rédaction par l'IA : laisser jusqu'à 5 minutes.
@@ -40,7 +41,8 @@ export default async function StockPage({ params, searchParams }: P) {
   const symbol = decodeURIComponent((await params).symbol).toUpperCase();
   const { onglet, periode, vue } = await searchParams;
   const quarterly = periode === "trimestriel";
-  const tab = TABS.find(([k]) => k === onglet)?.[0] ?? "recap";
+  // « valorisation » (ancien onglet DCF, remplacé par Forecast le 20/12) : anciens liens dirigés vers Forecast.
+  const tab = TABS.find(([k]) => k === (onglet === "valorisation" ? "forecast" : onglet))?.[0] ?? "recap";
   const [profile, [quote], fin, user] = await Promise.all([
     market.profile(symbol).catch(() => null),
     market.quotes([symbol]).catch(() => []),
@@ -49,7 +51,6 @@ export default async function StockPage({ params, searchParams }: P) {
   ]);
   if (!profile || !quote) notFound();
   const cur = profile.currency;
-  const last = fin.at(-1);
 
   let portfolios: { id: string; name: string }[] = [];
   let calls: (typeof schema.calls.$inferSelect)[] = [];
@@ -110,9 +111,7 @@ export default async function StockPage({ params, searchParams }: P) {
           {tab === "graphique" && <><div className="panel"><PriceChart bars={await market.history(symbol, 30).catch(() => [])} currency={cur} /></div>{posCard}</>}
           {tab === "fondamentaux" && <FinData symbol={symbol} quarterly={quarterly} currency={cur} view={vue} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />}
           {tab === "ratios" && <RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} />}
-          {tab === "valorisation" && (last
-            ? <Dcf symbol={symbol} price={quote.price} currency={cur} fcf0={last.freeCashFlow / last.sharesOut} histGrowth={cagr(fin.map((f) => f.freeCashFlow / f.sharesOut), 5)} />
-            : <p className="panel">Données insuffisantes pour une valorisation.</p>)}
+          {tab === "forecast" && <ForecastTab symbol={symbol} name={profile.name} price={quote.price} currency={cur} />}
           {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} position={posCard} />}
           {tab === "actualites" && (
             <div className="grid2">
@@ -131,6 +130,17 @@ export default async function StockPage({ params, searchParams }: P) {
       </section>
     </>
   );
+}
+
+/** Onglet Forecast : recommandations, résultats et objectifs tels que publiés (Finnhub ; objectif moyen d'une source payante si branchée). */
+async function ForecastTab({ symbol, name, price, currency }: { symbol: string; name: string; price: number; currency: string }) {
+  const [fc, bars] = await Promise.all([finnhubForecast(symbol).catch(() => null), market.history(symbol, 2).catch(() => [])]);
+  let target = fc?.target ? { ...fc.target, source: "Finnhub" } : null;
+  if (!target && market.keyStats) {
+    const ks = await market.keyStats(symbol).catch(() => null);
+    if (ks?.targetPrice) target = { mean: ks.targetPrice, median: null, low: null, high: null, updated: null, source: "fournisseur" };
+  }
+  return <Forecast symbol={symbol} name={name} price={price} currency={currency} bars={bars} fc={fc} target={target} />;
 }
 
 /** « il y a 16 min », « il y a 3 h », sinon la date. */

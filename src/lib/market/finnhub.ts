@@ -39,3 +39,41 @@ export async function finnhubStats(symbol: string): Promise<FhStats | null> {
   await put(ck, JSON.stringify(v)).catch(() => {});
   return v;
 }
+
+/** Prévisions d'analystes reprises telles quelles de Finnhub (aucun chiffre calculé ici). */
+export type FhTrend = { period: string; strongBuy: number; buy: number; hold: number; sell: number; strongSell: number };
+export type FhSurprise = { period: string; quarter: number; year: number; actual: number | null; estimate: number | null; surprisePercent: number | null };
+export type FhTarget = { high: number | null; low: number | null; mean: number | null; median: number | null; updated: string | null };
+export type FhForecast = { trends: FhTrend[]; surprises: FhSurprise[]; target: FhTarget | null; at: string };
+
+async function fh<T>(path: string): Promise<T | null> {
+  const k = (process.env.FINNHUB_API_KEY ?? process.env.FINHUB_API);
+  if (!k) return null;
+  const r = await fetch(`https://finnhub.io/api/v1${path}&token=${k}`, { cache: "no-store" }).catch(() => null);
+  return r?.ok ? ((await r.json().catch(() => null)) as T | null) : null;
+}
+
+export async function finnhubForecast(symbol: string): Promise<FhForecast | null> {
+  if (!(process.env.FINNHUB_API_KEY ?? process.env.FINHUB_API) || !symbol.endsWith(".US")) return null;
+  const sym = encodeURIComponent(symbol.slice(0, -3).replace(/-/g, "."));
+  const ck = `fhf:${sym}`;
+  const hit = await get(ck).catch(() => null);
+  if (hit) { const v = JSON.parse(hit) as FhForecast; if (Date.now() - Date.parse(v.at) < TTL) return v; }
+  const [rec, earn, pt] = await Promise.all([
+    fh<Record<string, unknown>[]>(`/stock/recommendation?symbol=${sym}`),
+    fh<Record<string, unknown>[]>(`/stock/earnings?symbol=${sym}`),
+    // Objectifs de cours : réservés à l'offre payante de Finnhub ; repris seulement si la réponse en contient.
+    fh<Record<string, unknown>>(`/stock/price-target?symbol=${sym}`),
+  ]);
+  const i = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+  const trends = (Array.isArray(rec) ? rec : []).map((r) => ({ period: String(r.period ?? ""), strongBuy: i(r.strongBuy), buy: i(r.buy), hold: i(r.hold), sell: i(r.sell), strongSell: i(r.strongSell) }))
+    .filter((t) => t.period && t.strongBuy + t.buy + t.hold + t.sell + t.strongSell > 0).sort((a, b) => b.period.localeCompare(a.period));
+  const f = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const surprises = (Array.isArray(earn) ? earn : []).map((e) => ({ period: String(e.period ?? ""), quarter: i(e.quarter), year: i(e.year), actual: f(e.actual), estimate: f(e.estimate), surprisePercent: f(e.surprisePercent) }))
+    .filter((e) => e.period).sort((a, b) => b.period.localeCompare(a.period));
+  const target = pt && n(pt.targetMean) ? { high: n(pt.targetHigh), low: n(pt.targetLow), mean: n(pt.targetMean), median: n(pt.targetMedian), updated: pt.lastUpdated ? String(pt.lastUpdated).slice(0, 10) : null } : null;
+  if (!trends.length && !surprises.length && !target) return hit ? (JSON.parse(hit) as FhForecast) : null;
+  const v: FhForecast = { trends, surprises, target, at: new Date().toISOString() };
+  await put(ck, JSON.stringify(v)).catch(() => {});
+  return v;
+}
