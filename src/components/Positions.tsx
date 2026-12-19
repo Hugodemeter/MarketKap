@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { money, pct, tone } from "@/lib/format";
 import { Logo } from "./Logo";
+import { ResumeDialog } from "./ResumeDialog";
 
 export type PosRow = { symbol: string; name: string; logo?: string; price: number; currency: string; weight: number; dayPct: number; dayEur: number; totPct: number | null; totEur: number };
 
@@ -13,7 +14,7 @@ export function Positions({ rows, base, actions, more = true, rowExtra }: { rows
   const flip = () => setUnit(unit === "pct" ? "eur" : "pct");
   return (
     <section className="mp-card" aria-label="Mes positions">
-      <div className="mp-hd"><h2>Mes positions</h2><span className="mp-act">{actions}{more && <Link href="/portefeuilles">Tout voir →</Link>}</span></div>
+      <div className="mp-hd"><h2>Mes positions</h2><span className="mp-act">{rows.length > 0 && <ResumeDialog rows={rows} base={base} />}{actions}{more && <Link href="/portefeuilles">Tout voir →</Link>}</span></div>
       {rows.length ? (<>
         <div className="mp-seg" role="tablist" aria-label="P&L">
           <button type="button" role="tab" aria-selected={period === "day"} onClick={() => setPeriod("day")}>Jour</button>
