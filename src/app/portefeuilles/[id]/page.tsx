@@ -7,11 +7,12 @@ import { getDb, schema } from "@/db";
 import { portfolioStats } from "@/lib/stats";
 import { compact, money, num, pct, tone } from "@/lib/format";
 import { Positions } from "@/components/Positions";
+import { PerfKpi } from "@/components/PerfKpi";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { EditPositionDialog } from "@/components/EditPositionDialog";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
-import { Donut, Kpi, PALETTE, Spark } from "@/components/Viz";
+import { Donut, Kpi, PALETTE } from "@/components/Viz";
 
 export const metadata = { title: "Portefeuille" };
 
@@ -26,9 +27,9 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
   // Courbe de la valeur du portefeuille sur un an (positions actuelles, comme sur le tableau de bord).
-  const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-  const curve = s.holdings.filter((p) => p.time >= yearAgo).map((p) => p.value);
-  const perf = curve.length > 1 && curve[0] > 0 ? curve.at(-1)! / curve[0] - 1 : null;
+  // Courbe allégée : quotidienne sur 2 ans, hebdomadaire avant.
+  const twoY = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
+  const pts = s.holdings.filter((p, i) => p.time >= twoY || i % 5 === 0).map((p) => ({ time: p.time, value: Math.round(p.value * 100) / 100 }));
 
   return (
     <div className="wrap">
@@ -49,7 +50,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
       <div className="kpi4">
         <Kpi hi icon="wallet" title="Valeur" value={money(total, base, 0)} sub={`${rows.length} ligne${rows.length > 1 ? "s" : ""}`} />
         <Kpi icon="chart" title="Plus-value latente" value={money(total - cost, base, 0)} sub={<b className={tone(total - cost)}>{cost ? pct(total / cost - 1) : "—"}</b>} />
-        <Kpi icon="chart" title="Performance 1 an" value={perf == null ? "—" : pct(perf)} sub={<span className={tone(perf)}>valeur de mes positions</span>} viz={<Spark values={curve.filter((_, i) => i % Math.max(1, Math.ceil(curve.length / 60)) === 0 || i === curve.length - 1)} w={120} h={34} color="#0a0a0a" />} />
+        <PerfKpi points={pts} dayPct={total ? s.day / (total - s.day) : null} />
         <Kpi icon="coins" title="Dividendes / an" value={money(s.divs, base, 0)} sub={<>rendement {total ? pct(s.divs / total, 2, false) : "—"}</>} />
       </div>
 
