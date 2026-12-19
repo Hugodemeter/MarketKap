@@ -13,7 +13,8 @@ import { PriceChart } from "@/components/PriceChart";
 import { FinGrid } from "@/components/FinGrid";
 import { Ratios } from "@/components/Ratios";
 import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
-import { buildView } from "@/lib/market/view";
+import { buildView, chartData } from "@/lib/market/view";
+import { SectionChart, type ChartSeries } from "@/components/SectionChart";
 import { EarningsDialog } from "@/components/EarningsDialog";
 import { Dcf } from "@/components/Dcf";
 import { AddStockDialog } from "@/components/AddStockDialog";
@@ -207,9 +208,48 @@ async function FinData({ symbol, quarterly, currency, view, keep }: { symbol: st
       </nav>
       {v === "graphiques"
         ? (f.length ? <>{gCut > 0 && <p className="st-lockline">Historique avant {labels[0]} réservé aux membres · <Link href="/abonnement/choix?offre=premium">Passer Premium 🔒</Link></p>}<FinGrid charts={charts} labels={labels} currency={currency} /></> : <p className="fw-empty">États financiers {quarterly ? "trimestriels " : ""}indisponibles pour cette valeur.</p>)
-        : sv ? <StatementViewTable title={title} view={sv} keep={keep} /> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
+        : sv ? <>{st && <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}<StatementViewTable title={title} view={sv} keep={keep} /></> : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
     </div>
   );
+}
+
+/** Graphiques au-dessus du tableau (comme Stock Analysis) : mêmes chiffres que le tableau, du plus ancien au plus récent. */
+function StatementCharts({ view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string }) {
+  const { labels, ser } = chartData(view, st, { ttm, keep });
+  const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
+  const K = "#0a0a0a", G1 = "#525252", G2 = "#8a8a8a", G3 = "#bdbdbd";
+  const common = { labels, step, full: keep == null, currency };
+  const has = (s: ChartSeries[]) => s.some((x) => x.values.some((v) => v != null && v !== 0));
+  const charts: { title: string; unit: "money" | "pct"; kind: "area" | "line" | "bars"; series: ChartSeries[] }[] = [];
+  if (view === "resultat") {
+    const rev = ser("revenue");
+    charts.push({ title: "Revenus & bénéfices", unit: "money", kind: "area", series: [
+      { name: "Chiffre d'affaires", color: K, values: rev },
+      { name: "Marge brute", color: G1, values: ser("grossProfit"), on: false },
+      { name: "Résultat opérationnel", color: G3, values: ser("operatingIncome"), on: false },
+      { name: "Résultat net", color: G2, values: ser("netIncome") },
+    ] });
+    charts.push({ title: "Marges", unit: "pct", kind: "line", series: [
+      { name: "Marge brute", color: K, values: ratio(ser("grossProfit"), rev) },
+      { name: "Marge opérationnelle", color: G1, values: ratio(ser("operatingIncome"), rev) },
+      { name: "Marge nette", color: G2, values: ratio(ser("netIncome"), rev) },
+    ] });
+  } else if (view === "bilan") {
+    const cash = ser("cash").map((c, i) => (c == null ? null : c + (ser("shortInvest")[i] ?? 0)));
+    const debt = ser("totalDebt");
+    charts.push({ title: "Trésorerie & dettes", unit: "money", kind: "bars", series: [
+      { name: "Trésorerie et placements", color: K, values: cash },
+      { name: "Dette totale", color: G2, values: debt },
+      { name: "Trésorerie nette", color: G3, values: cash.map((c, i) => (c != null && debt[i] != null ? c - debt[i]! : null)), on: false },
+    ] });
+  } else {
+    charts.push({ title: "Cash-flow & Capex", unit: "money", kind: "bars", series: [
+      { name: "Flux de trésorerie d'exploitation", color: K, values: ser("ocf") },
+      { name: "Capex", color: "#dc2626", values: ser("capex").map((v) => (v == null ? null : -Math.abs(v))) },
+      { name: "Free cash flow", color: G2, values: ser("fcf") },
+    ] });
+  }
+  return <>{charts.filter((c) => has(c.series)).map((c) => <SectionChart key={c.title} title={c.title} unit={c.unit} kind={c.kind} series={c.series} {...common} />)}</>;
 }
 
 /**
