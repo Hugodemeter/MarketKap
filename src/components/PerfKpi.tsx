@@ -16,7 +16,7 @@ export function PerfKpi({ curves, perfs }: { curves: Record<string, { time: stri
       <div className="k-hd"><span className="k-ic"><Icon name="chart" /></span>Performance</div>
       <nav className="k-per" aria-label="Période">{PER.map(([l, c]) => <button key={c} type="button" aria-pressed={per === c} onClick={() => setPer(c)}>{l}</button>)}</nav>
       <div><div className={`k-v ${tone(perf)}`}>{perf == null || !Number.isFinite(perf) ? "—" : pct(perf)}</div></div>
-      <div className="k-viz"><Spark values={spark} w={120} h={34} color="#0a0a0a" /></div>
+      <div className="k-viz"><Spark values={spark} w={120} h={34} color="#0E2EFF" /></div>
     </div>
   );
 }

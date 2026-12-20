@@ -65,11 +65,11 @@ export function PortfolioHero({ points, total, currency, day, dayPct, actions }:
         <svg className="ph-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur du portefeuille"
           onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}
           onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
-          <path d={smooth(xy)} fill="none" stroke="#0a0a0a" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+          <path d={smooth(xy)} fill="none" stroke="#0E2EFF" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
           {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
         </svg>
       ) : <div className="ph-empty">La courbe apparaîtra dès votre première action ajoutée.</div>}
-      {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: "#0a0a0a" }} />}
+      {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: "#0E2EFF" }} />}
       </div>
       <nav className="ph-tabs" aria-label="Période">
         {PERIODS.map(([l, c]) => <button key={c} type="button" aria-pressed={per === c} onClick={() => { setPer(c); setHov(null); }}>{l}</button>)}
@@ -132,13 +132,13 @@ export function BalanceCard({ curves, perfs, total, currency, dayEur, actions }:
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur du portefeuille"
               onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}
               onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
-              <defs><linearGradient id="balg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a0a0a" stopOpacity=".06" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
+              <defs><linearGradient id="balg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0E2EFF" stopOpacity=".12" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
               <path d={`${path}L${W},${H}L0,${H}Z`} fill="url(#balg)" />
-              <path d={path} fill="none" stroke="#0a0a0a" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+              <path d={path} fill="none" stroke="#0E2EFF" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
               {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
             </svg>
           ) : <div className="ph-empty" style={{ height: 90 }}>La courbe apparaîtra avec votre première action.</div>}
-          {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: "#0a0a0a" }} />}
+          {hasCurve && <span className="ph-dot" style={{ top: `${(xy[hov ?? xy.length - 1][1] / H) * 100}%`, left: `${(xy[hov ?? xy.length - 1][0] / W) * 100}%`, background: "#0E2EFF" }} />}
         </div>
       </div>
     </section>

@@ -1508,3 +1508,59 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 @media(min-width:761px){.side .brand::before{content:""!important;background:url(/brand/mk-logo.png) center/cover!important}.side .brand img{display:none}}
 .pbrand{display:inline-flex;align-items:center}.pb-logo{margin-right:9px}
 .pb-logo{display:block;border-radius:8px;flex:none}
+
+/* ===== Charte MarketKap (Hugo 2026-12-20) : exemple A clair + menu à icônes seules ===== */
+@font-face{font-family:Satoshi;src:url(/fonts/Satoshi-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:Satoshi;src:url(/fonts/Satoshi-Bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+:root,:root[data-theme=light],:root[data-theme=dark]{--bg:#F6F7F9;--side:#FFFFFF;--panel:#FFFFFF;--panel2:#F1F3F6;--ink:#080B18;--mute:#5B6178;--line:#D6D9E0;--glass-b:#D6D9E0;--acc:#0E2EFF;--accink:#FFFFFF;--accl:#0E2EFF;--blue-soft:#EEF1FF;--bar:#D6D9E0;--vio:#8A90A6;--disp:Satoshi,Inter,system-ui,sans-serif}
+.sat,h1,h2,.bal-v,.ph-v,.big,.lp-score,.k-v,.kpi b,.kpi strong,.mp-v,.tc-v{font-family:Satoshi,Inter,system-ui,sans-serif}
+h1{font-weight:700;letter-spacing:-.02em}h2{font-weight:700;letter-spacing:-.01em}
+.bal-v,.ph-v{font-weight:500;letter-spacing:-.025em}
+:focus-visible{outline-color:#0E2EFF}
+/* Boutons : CTA bleu en pilule, secondaires gris */
+.btn,button{border-radius:999px}
+.btn.acc,button.acc{background:#0E2EFF;color:#fff}
+.btn.acc:hover,button.acc:hover{background:#0A24D6}
+.btn.light,.btn.ghost{background:#F1F3F6;border:1px solid transparent;color:#080B18}
+/* Onglets et segments actifs en bleu */
+.tabs a[aria-current=page],.tabs button[aria-pressed=true]{color:#0E2EFF!important;border-bottom-color:#0E2EFF!important}
+.ph-tabs button[aria-pressed=true],.ph-tabs button[aria-selected=true]{color:#0E2EFF;border-bottom-color:#0E2EFF}
+.seg button[aria-pressed="true"],.fw-seg.sm button[aria-pressed="true"]{background:#0E2EFF;color:#fff;box-shadow:none}
+.nbadge{background:#0E2EFF!important;color:#fff!important}
+/* Menu latéral PC : icônes seules, blanc, actif = carré bleu */
+@media(min-width:761px){
+  .shell{grid-template-columns:88px minmax(0,1fr)}
+  .side{background:#fff;border-right:1px solid #D6D9E0;align-items:center;padding:18px 0;gap:26px}
+  .side .brand{width:46px;height:46px;padding:0;border:0;border-radius:14px;background:#080B18;overflow:hidden}
+  .side .brand::after{content:none!important;display:none}
+  .side .brand::before{width:46px!important;height:46px!important;border-radius:14px!important}
+  .side ul{display:grid;gap:10px}
+  .side a{width:48px;height:48px;padding:0;justify-content:center;border-radius:14px;color:#5B6178;background:transparent!important}
+  .side a svg{width:22px;height:22px;background:none!important}
+  .side a:hover{background:#F1F3F6!important;color:#080B18}
+  .side a[aria-current=page]{background:#0E2EFF!important;color:#fff!important}
+  .side a[aria-current=page] svg{background:none!important}
+  .side a span{position:absolute;left:60px;opacity:0;background:#080B18;color:#fff;font-size:13px;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:40}
+  .side a:hover span,.side a:focus-visible span{opacity:1}
+  .side li a .nbadge{position:absolute;top:2px;right:2px;left:auto;margin:0}
+  .side .me{width:44px!important;height:44px!important;padding:0!important;justify-content:center;border:0;border-radius:50%!important;background:transparent!important}
+  .side .me span{position:absolute;left:60px;opacity:0;background:#080B18;color:#fff;font-size:13px;padding:5px 10px;border-radius:8px;pointer-events:none}
+  .side .me:hover span{opacity:1}
+  .side .me-i{width:40px;height:40px;font-size:13px;background:#EEF1FF;color:#0E2EFF}
+  .side .me[aria-current=page] .me-i{background:#0E2EFF;color:#fff}
+}
+/* Barre d'onglets mobile : actif en bleu */
+@media(max-width:760px){
+  .side a[aria-current=page]{color:#0E2EFF}
+  .side a[aria-current=page] svg{background:#EEF1FF}
+}
+/* Charte : titres de cartes et chiffres clés en Satoshi */
+h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+.bal-v,.ph-v{font-weight:700;letter-spacing:-.035em}
+.mp-seg button[aria-selected="true"]{background:#0E2EFF;color:#fff;box-shadow:none}
+.mp-wv i{background:#EEF1FF}.mp-wv i b{background:#0E2EFF!important}
+.lv-live{background:#EEF1FF;color:#0E2EFF}.lv-live i{background:#0E2EFF}
+.lv-side.buy{background:#EEF1FF;color:#0E2EFF}.lv-side.sell{background:#080B18;color:#fff}
+.lv-sides button.on.buy{background:#0E2EFF;color:#fff}.lv-sides button.on.sell{background:#080B18;color:#fff}
+.panel,.mp-card,.bal{border-color:#D6D9E0}
+.chips a[aria-current=page],.chips button[aria-pressed=true]{background:#0E2EFF!important;border-color:#0E2EFF!important;color:#fff!important}
