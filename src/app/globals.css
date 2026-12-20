@@ -1729,3 +1729,10 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
   .lh-sticky .lh-btn{justify-content:space-between;padding:0 8px 0 22px;height:58px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:15px}
   .lh-sticky .arr{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18);font-size:18px}
 }
+/* Header pilule : reste fixé en haut pendant le défilement (iOS compris) */
+@media(max-width:760px){
+  .public>.pnav{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;margin:0;z-index:60}
+  .public>main{padding-top:92px}
+  .lh-hero>div:first-child{min-height:calc(100svh - 92px)}
+  .pmenu>div{max-height:calc(100svh - 110px);overflow:auto}
+}
