@@ -113,7 +113,7 @@ async function WeekPicks() {
         <Link className="li" key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`}>
           <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>Annoncé le {c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })} à {money(c.entryPrice, c.currency)}</small></span></span>
           <span />
-          <span className="r"><b className={tone(c.perf)}>{pct(c.perf)}</b><small>depuis l&apos;annonce</small></span>
+          {c.targetPrice && c.entryPrice ? <span className="r"><b>{pct(c.targetPrice / c.entryPrice - 1)}</b><small>objectif · {money(c.targetPrice, c.currency)}</small></span> : <span className="r"><b>—</b><small>pas d&apos;objectif</small></span>}
         </Link>
       ))}
     </div>
