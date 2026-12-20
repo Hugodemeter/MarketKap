@@ -1,5 +1,6 @@
 import { requireUser, getUser } from "@/lib/auth";
 import { billingEnabled, isPremium, subscribed } from "@/lib/billing";
+import { whopEnabled } from "@/lib/whop";
 import { PREMIUM, VIP, euro } from "@/lib/offers";
 import { logout, setLiveEmail } from "@/lib/actions";
 import { eq } from "drizzle-orm";
@@ -49,10 +50,10 @@ export default async function Settings() {
           </div>
           {user.currentPeriodEnd && paid && <p className="mute sm">Prochain renouvellement le {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}
           <div className="sub-act">
-            {user.stripeCustomerId && <a className="pill-btn" href="/abonnement/portail">Gérer mon abonnement</a>}
+            {(user.stripeCustomerId || (paid && whopEnabled())) && <a className="pill-btn" href="/abonnement/portail">Gérer mon abonnement</a>}
             {!premium && <a className="pill-btn dark" href="/abonnement">Passer Premium</a>}
           </div>
-          {!billingEnabled() && <p className="mute sm">Le paiement en ligne s&apos;ouvre dès que Stripe est configuré.</p>}
+          {!billingEnabled() && <p className="mute sm">Le paiement en ligne s&apos;ouvre dès que le paiement (Whop ou Stripe) est configuré.</p>}
           {market.id === "catalog" && <p className="mute sm">Version de test : 8 000 vraies actions et 18 000 ETF avec cours publics gratuits. Données complètes dès l&apos;ajout de la source de données EODHD.</p>}
         </section>
 

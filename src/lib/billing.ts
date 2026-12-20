@@ -7,12 +7,13 @@ import { getDb, schema } from "@/db";
 import { getUser, type User } from "@/lib/auth";
 import { isAdvisor } from "@/lib/roles";
 import { OFFERS, WELCOME, type Offer } from "@/lib/offers";
+import { whopCheckoutUrl, whopEnabled, whopManageUrl } from "@/lib/whop";
 
 export type Period = "mensuel" | "annuel";
 const ACTIVE = new Set(["active", "trialing", "past_due"]);
 
 /** Le paiement n'est exigé que lorsque la clé Stripe est configurée (sinon l'app reste ouverte, pour les tests). */
-export const billingEnabled = () => !!process.env.STRIPE_SECRET_KEY;
+export const billingEnabled = () => !!process.env.STRIPE_SECRET_KEY || whopEnabled();
 
 let client: Stripe | null = null;
 export function stripe() {
@@ -87,6 +88,7 @@ async function welcomeCoupon() {
 /** Ouvre une page de paiement Stripe pour la formule choisie et renvoie son adresse. */
 export async function checkoutUrl(u: User, o: Offer, period: Period) {
   const base = await baseUrl();
+  if (whopEnabled()) return whopCheckoutUrl(u, o, period, base);
   const welcome = o.id === "premium" && period === "mensuel" && welcomeEligible(u);
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",
@@ -136,7 +138,8 @@ export async function syncCheckout(sessionId: string, userId: string) {
 }
 
 export async function portalUrl(u: User) {
-  if (!u.stripeCustomerId) return null;
+  if (whopEnabled()) { const w = await whopManageUrl(u); if (w) return w; }
+  if (!u.stripeCustomerId || !process.env.STRIPE_SECRET_KEY) return null;
   const s = await stripe().billingPortal.sessions.create({ customer: u.stripeCustomerId, return_url: `${await baseUrl()}/parametres`, locale: "fr" });
   return s.url;
 }
