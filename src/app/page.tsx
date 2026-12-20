@@ -3,7 +3,7 @@ import { StickyCta } from "@/components/landing/StickyCta";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
-import { receipts, MIN_PERF } from "@/lib/receipts";
+import { receipts } from "@/lib/receipts";
 import { REVIEWS, HERO_RATING } from "@/lib/reviews";
 import { Pricing } from "@/components/landing/Pricing";
 import { TileLogo } from "@/components/landing/TileLogo";
@@ -45,7 +45,6 @@ function ArtTarget() {
 async function Receipts() {
   const r = await receipts();
   if (r.items.length < 3) return <p className="lh-note">Les premiers résultats s&apos;afficheront ici.</p>;
-  const n = `${r.items.length} sur ${r.total}`;
   const half = Math.ceil(r.items.length / 2);
   const rows = r.items.length >= 8 ? [r.items.slice(0, half), r.items.slice(half)] : [r.items];
   // Chaque moitié de la bande doit dépasser la largeur de l'écran pour que le défilement boucle sans trou.
@@ -53,9 +52,6 @@ async function Receipts() {
   const pct = (p: number) => `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} %`;
   return (
     <>
-      <p className="lh-lead c">{r.mode === "calls"
-          ? `Nos stock picks qui ont dépassé +${MIN_PERF * 100} % depuis leur prix d'entrée publié (${n} stock picks).`
-          : `Les mid-caps suivies par la méthode qui ont dépassé +${MIN_PERF * 100} % en 5 ans (${n} valeurs suivies).`}</p>
       {rows.map(fill).map((row, i) => (
         <div className={`lh-mq${i ? " rev" : ""}`} key={i}>
           <div className="lh-trk">
