@@ -6,7 +6,7 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
   const href = (o: Offer, periode: "mensuel" | "annuel") => `/abonnement/choix?offre=${o.id}&periode=${periode}`;
   const perMonth = (o: Offer) => euro(+(o.yearly / 12).toFixed(2));
   const paid = (o: Offer, pop: boolean) => (
-    <div className={`lh-tier${pop ? " pop" : ""}`} key={o.id}>
+    <div className={`lh-tier ${pop ? "pop" : "vip"}`} key={o.id}>
       <span className="lh-badge">{o.tag}</span>
       <span className="lh-k">{o.name.toUpperCase()}</span>
       <h3>{o.name}</h3>
@@ -17,7 +17,7 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
         Ou <Link href={href(o, "annuel")} className="lh-annual">{euro(o.yearly)}/an</Link> (soit {perMonth(o)}/mois avec paiement annuel).
       </div>
       <p className="lh-d">{o.desc}</p>
-      <Link className={`lh-btn ${pop ? "lime" : "dark"}`} href={`/abonnement/choix?offre=${o.id}`}>{current === o.id ? "Ta formule actuelle" : `Choisir ${o.name} · ${euro(o.monthly)}/mois`}</Link>
+      <Link className="lh-btn sr" href={`/abonnement/choix?offre=${o.id}`}>{current === o.id ? "Ta formule actuelle" : `Choisir ${o.name} · ${euro(o.monthly)}/mois`}<i className="sr-arr" aria-hidden>→</i></Link>
       <Perks id={`${to}-${o.id}`} perks={o.perks} />
     </div>
   );
@@ -30,8 +30,8 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
         <div className="lh-yr">Sans carte bancaire</div>
         <p className="lh-d">{FREE.desc}</p>
         {to === "inscription"
-          ? <Link className="lh-btn ghost" href="/inscription">Créer mon compte</Link>
-          : <Link className="lh-btn ghost" href="/tableau-de-bord">{current ? "Retour à l'app" : "Ta formule actuelle"}</Link>}
+          ? <Link className="lh-btn sr out" href="/inscription">Créer mon compte<i className="sr-arr" aria-hidden>→</i></Link>
+          : <Link className="lh-btn sr out" href="/tableau-de-bord">{current ? "Retour à l'app" : "Ta formule actuelle"}<i className="sr-arr" aria-hidden>→</i></Link>}
         <Perks id={`${to}-free`} perks={FREE.perks} />
       </div>
       {paid(PREMIUM, true)}
