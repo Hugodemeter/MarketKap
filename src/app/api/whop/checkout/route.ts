@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   if (!whopEnabled()) return NextResponse.json({ error: "Paiement indisponible" }, { status: 503 });
   const b = (await req.json().catch(() => ({}))) as { offre?: string; periode?: string; cgv?: boolean };
   const o = findOffer(b.offre ?? null);
-  if (!o || b.cgv !== true) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
+  if (!o) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   const user = await getUser();
   if (user && subscribed(user)) return NextResponse.json({ error: "Tu as déjà un abonnement actif." }, { status: 409 });
   const jar = await cookies();

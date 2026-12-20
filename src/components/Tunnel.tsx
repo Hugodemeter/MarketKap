@@ -17,17 +17,16 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
   email?: string; returnUrl: string; change: string; know?: React.ReactNode;
 }) {
   const [sel, setSel] = useState(initial);
-  const [cgv, setCgv] = useState(false);
   const [chs, setChs] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const cur = options.find((o) => o.key === sel) ?? options[0];
   const ch = chs[cur.key];
 
   useEffect(() => {
-    if (!cgv || ch) return;
+    if (ch) return;
     let stop = false;
     setErr(null);
-    fetch("/api/whop/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offre: cur.offer, periode: cur.period, cgv: true }) })
+    fetch("/api/whop/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offre: cur.offer, periode: cur.period }) })
       .then(async (r) => {
         const j = (await r.json().catch(() => ({}))) as { ch?: string; ref?: string; error?: string };
         if (stop) return;
@@ -36,7 +35,7 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
       })
       .catch(() => { if (!stop) setErr("Connexion impossible. Réessaie."); });
     return () => { stop = true; };
-  }, [cgv, ch, cur.key, cur.offer, cur.period]);
+  }, [ch, cur.key, cur.offer, cur.period]);
 
   const vipKey = vipOf[cur.key];
   const baseKey = Object.keys(vipOf).find((k) => vipOf[k] === cur.key);
@@ -81,13 +80,8 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
         )}
         <div className="tn-line"><span>{cur.name}</span><span>{cur.amount}</span></div>
         <div className="tn-tot"><span>À payer aujourd&apos;hui</span><span className="big">{cur.amount}</span></div>
-        <label className="tn-cgv">
-          <input type="checkbox" checked={cgv} onChange={(e) => setCgv(e.target.checked)} />
-          <span>J&apos;accepte les <Link href="/cgv" target="_blank">CGV</Link> et je demande l&apos;accès immédiat. Je reconnais perdre ainsi mon droit de rétractation de 14 jours, le service commençant dès le paiement.</span>
-        </label>
         <div className="tn-pay">
-          {!cgv ? <p className="tn-wait">Coche la case ci-dessus pour afficher le paiement.</p>
-            : err ? <p className="pay-err">{err}</p>
+          {err ? <p className="pay-err">{err}</p>
             : ch ? <WhopPay key={ch} ch={ch} email={email} returnUrl={returnUrl} />
             : <p className="tn-wait">Préparation du paiement sécurisé…</p>}
         </div>
