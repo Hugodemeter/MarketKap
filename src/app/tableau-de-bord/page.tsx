@@ -96,7 +96,7 @@ async function DayPick() {
       <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={market.logo(t.symbol)} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
       <p>{t.title}</p>
       <span className="tpk-f">
-        <span><b>{money(t.now, t.currency)}</b> <em className={tone(t.perf)}>{pct(t.perf)} depuis le pick</em></span>
+        <span><b>{money(t.now, t.currency)}</b> <em className={tone(t.perf)}>{pct(t.perf)} depuis l&apos;annonce</em></span>
         {t.targetPrice && <small>Objectif {money(t.targetPrice, t.currency)}</small>}
       </span>
     </Link>
@@ -111,9 +111,9 @@ async function WeekPicks() {
     <div className="list">
       {week.map((c) => (
         <Link className="li" key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`}>
-          <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>{c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })}</small></span></span>
+          <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>Annoncé le {c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })} à {money(c.entryPrice, c.currency)}</small></span></span>
           <span />
-          <span className="r"><b className={tone(c.perf)}>{pct(c.perf)}</b><small>{money(c.now, c.currency)}</small></span>
+          <span className="r"><b className={tone(c.perf)}>{pct(c.perf)}</b><small>depuis l&apos;annonce</small></span>
         </Link>
       ))}
     </div>
