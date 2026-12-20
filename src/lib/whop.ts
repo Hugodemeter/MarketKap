@@ -7,7 +7,9 @@ import type { Offer } from "@/lib/offers";
 
 /**
  * Paiement par Whop (prioritaire sur Stripe quand WHOP_API_KEY est configurée).
- * Variables Vercel : WHOP_API_KEY, WHOP_WEBHOOK_SECRET, et un plan Whop par formule :
+ * Variables Vercel obligatoires : WHOP_API_KEY, WHOP_WEBHOOK_SECRET.
+ * Les 4 plans sont retrouvés tout seuls dans le compte Whop : produit dont le nom contient « VIP » → VIP, sinon Premium ;
+ * facturation tous les ~30 jours → mensuel, ~365 jours → annuel. Surcharge possible par variable :
  * WHOP_PLAN_PREMIUM_MENSUEL, WHOP_PLAN_PREMIUM_ANNUEL, WHOP_PLAN_VIP_MENSUEL, WHOP_PLAN_VIP_ANNUEL (identifiants plan_…).
  */
 type Period = "mensuel" | "annuel";
@@ -16,7 +18,6 @@ const PAIRS: [Offer["id"], Period][] = [["premium", "mensuel"], ["premium", "ann
 const planEnv = (o: string, p: Period) => process.env[`WHOP_PLAN_${o.toUpperCase()}_${p.toUpperCase()}`]?.trim();
 
 export const whopEnabled = () => !!process.env.WHOP_API_KEY;
-export const whopPlan = (o: Offer, p: Period) => planEnv(o.id, p);
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API}${path}`, {
@@ -28,10 +29,46 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json() as Promise<T>;
 }
 
+type Variant = { id: string; billing_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; product?: { title?: string | null } | null };
+let plansCache: { at: number; map: Record<string, string> } | null = null;
+
+/** Plans Whop par formule (« premium_mensuel » → plan_…), lus dans le compte Whop et gardés 10 minutes. */
+export async function whopPlans(): Promise<Record<string, string>> {
+  const map: Record<string, string> = {};
+  if (plansCache && Date.now() - plansCache.at < 600_000) Object.assign(map, plansCache.map);
+  else {
+    try {
+      const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
+      const all: Variant[] = [];
+      let after = "";
+      for (let i = 0; i < 5; i++) {
+        const page = await api<{ data: Variant[]; page_info?: { has_next_page?: boolean; end_cursor?: string } }>(`/variants?account_id=${encodeURIComponent(account)}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
+        all.push(...page.data);
+        if (!page.page_info?.has_next_page || !page.page_info.end_cursor) break;
+        after = page.page_info.end_cursor;
+      }
+      // Du plus ancien au plus récent : en cas de doublon, le plan le plus récent l'emporte.
+      all.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      for (const v of all) {
+        if (v.billing_type !== "renewal" || !v.billing_period || v.visibility === "archived") continue;
+        const offer = /vip/i.test(v.product?.title ?? "") ? "vip" : "premium";
+        const period = v.billing_period >= 300 ? "annuel" : v.billing_period >= 25 && v.billing_period <= 35 ? "mensuel" : null;
+        if (period) map[`${offer}_${period}`] = v.id;
+      }
+      plansCache = { at: Date.now(), map: { ...map } };
+    } catch (e) {
+      console.error("Whop plans", e);
+    }
+  }
+  for (const [o, p] of PAIRS) { const env = planEnv(o, p); if (env) map[`${o}_${p}`] = env; }
+  return map;
+}
+export const whopPlan = async (o: Offer, p: Period) => (await whopPlans())[`${o.id}_${p}`];
+
 /** Page de paiement Whop pour la formule : l'identifiant du compte voyage dans les métadonnées, recopiées sur l'abonnement. */
 export async function whopCheckoutUrl(u: User, o: Offer, period: Period, base: string) {
-  const plan = whopPlan(o, period);
-  if (!plan) throw new Error(`Plan Whop manquant : WHOP_PLAN_${o.id.toUpperCase()}_${period.toUpperCase()}`);
+  const plan = await whopPlan(o, period);
+  if (!plan) throw new Error(`Plan Whop introuvable pour ${o.id} ${period}`);
   const c = await api<{ purchase_url: string }>("/checkout_configurations", {
     method: "POST",
     body: JSON.stringify({ mode: "payment", plan_id: plan, metadata: { userId: u.id, offer: o.id, period }, redirect_url: `${base}/abonnement/merci?whop=1` }),
@@ -56,7 +93,8 @@ export async function syncWhopMembership(m: Membership) {
   const userId = (typeof meta.userId === "string" && meta.userId) || (await read(`whopmem:${m.id}`));
   if (!userId) return false;
   const planId = m.variant_id ?? m.plan_id ?? m.plan?.id ?? null;
-  const fromPlan = PAIRS.find(([o, p]) => planId && planEnv(o, p) === planId);
+  const plans = planId ? await whopPlans() : {};
+  const fromPlan = PAIRS.find(([o, p]) => planId && plans[`${o}_${p}`] === planId);
   const end = m.current_period_end;
   const db = await getDb();
   await db.update(schema.users).set({
