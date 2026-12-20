@@ -15,7 +15,7 @@ export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: 
   const path = usePathname();
   return (
     <nav className="side" aria-label="Navigation principale">
-      <Link className="brand" href={loggedIn ? "/tableau-de-bord" : "/"} aria-label="MarketKap, accueil"><img src="/brand/mk-logo.png" alt="" width={40} height={19} /></Link>
+      <Link className="brand" href={loggedIn ? "/tableau-de-bord" : "/"} aria-label="MarketKap, accueil"><img src="/brand/mk-logo.png" alt="" width={46} height={46} /></Link>
       <ul>
         {LINKS.filter(([, , , auth]) => loggedIn || !auth).map(([href, label, icon, , short]) => (
           <li key={href}>
