@@ -23,7 +23,7 @@ type Tab = (typeof TABS)[number][0];
 type Status = "Portefeuille" | "Pick du jour" | "Pick" | "Ancien pick";
 type Row = {
   key: string; symbol: string; name: string; status: Status; sub: string; currency: string;
-  weight?: number; pru?: number; perf: number | null; day: number | null; closed?: boolean;
+  weight?: number; pru?: number; perf: number | null; now: number; target: number | null; closed?: boolean;
   /** compte gratuit : nom, logo et cours ne partent pas vers le navigateur */
   locked?: boolean; edit?: string;
 };
@@ -32,15 +32,6 @@ const dShort = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", mont
 const dMonth = (d: Date) => d.toLocaleDateString("fr-FR", { month: "short", year: "numeric", timeZone: "Asia/Dubai" });
 const at = (d: Date) => d.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 const avg = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
-const YEAR = 365.25 * 86400_000;
-
-/** Performance sur 1 an : cours actuel contre la clôture d'il y a un an (ou la plus ancienne si l'action est plus jeune). */
-async function perf1y(symbol: string, now: number) {
-  const bars = await market.history(symbol, 1).catch(() => []);
-  const from = new Date(Date.now() - YEAR).toISOString().slice(0, 10);
-  const b = bars.find((x) => x.time >= from) ?? bars[0];
-  return b && b.close > 0 ? now / b.close - 1 : null;
-}
 
 export default async function StockPicksPage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
   const user = await requireMember();
@@ -51,28 +42,22 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   const [picks, live] = await Promise.all([allPicks(), livePortfolio()]);
   const fresh = picks.filter((r) => r.fresh);
   const old = picks.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
-  const syms = [...new Set([...live.positions.map((p) => p.symbol), ...picks.filter((r) => r.status === "open").map((r) => r.symbol)])];
-  const [quotes, y1] = await Promise.all([
-    syms.length ? market.quotes(syms).catch(() => []) : [],
-    Promise.all(live.positions.map((p) => perf1y(p.symbol, p.now))),
-  ]);
-  const dayOf = new Map(quotes.filter((q) => Number.isFinite(q.changePct)).map((q) => [q.symbol, q.changePct]));
+  // Objectif d'une ligne du portefeuille : celui du stock pick en cours sur la même action, s'il y en a un.
+  const targetOf = new Map(picks.filter((r) => r.status === "open" && r.targetPrice).map((r) => [r.symbol, r.targetPrice as number]));
   if (premium) await markLiveSeen(user.id);
 
-  // En-tête : moyenne de tous les picks depuis l'achat ; portefeuille sur 1 an (lignes actuelles, pondérées par leur poids).
+  // En-tête : moyenne de tous les picks depuis leur publication ; portefeuille depuis l'achat (sur le PRU).
   const picksAvg = avg(picks.map((r) => r.perf));
-  const wy = live.positions.map((p, i) => [p.weight, y1[i]] as const).filter(([, v]) => v != null) as [number, number][];
-  const wSum = wy.reduce((s, [w]) => s + w, 0);
-  const pf1y = wSum ? wy.reduce((s, [w, v]) => s + w * v, 0) / wSum : null;
+  const pfPerf = live.perf;
 
-  const pfRows: Row[] = live.positions.map((p, i) => ({
+  const pfRows: Row[] = live.positions.map((p) => ({
     key: `pf-${p.symbol}`, symbol: p.symbol, name: p.name, status: "Portefeuille", currency: p.currency,
-    sub: `${pct(p.weight, 0, false)} du portefeuille`, weight: p.weight, pru: p.avgCost, perf: y1[i], day: dayOf.get(p.symbol) ?? null, locked: !premium,
+    sub: `${pct(p.weight, 0, false)} du portefeuille`, weight: p.weight, pru: p.avgCost, perf: p.perf, now: p.now, target: targetOf.get(p.symbol) ?? null, locked: !premium,
   }));
   const pickRow = (c: PickRow, status: Status): Row => ({
     key: `pk-${c.id}`, symbol: c.symbol, name: c.name, status, currency: c.currency,
-    sub: c.status === "closed" ? `clôturé · acheté en ${dMonth(c.createdAt)}` : status === "Ancien pick" ? `acheté en ${dMonth(c.createdAt)}` : `acheté le ${dShort(c.createdAt)}`,
-    perf: c.perf, day: c.status === "open" ? dayOf.get(c.symbol) ?? null : null, closed: c.status === "closed",
+    sub: c.status === "closed" ? `clôturé · publié en ${dMonth(c.createdAt)}` : status === "Ancien pick" ? `publié en ${dMonth(c.createdAt)}` : `publié le ${dShort(c.createdAt)}`,
+    perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
     locked: !premium && status !== "Ancien pick",
     edit: advisor ? `/actions/${encodeURIComponent(c.symbol)}?onglet=analyse#modifier` : undefined,
   });
@@ -81,10 +66,10 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   const rows = tab === "portefeuille" ? pfRows : tab === "picks" ? freshRows : tab === "anciens" ? oldRows : [...freshRows.slice(0, 1), ...pfRows, ...freshRows.slice(1)];
 
   const NOTE: Record<Tab, string> = {
-    tout: "Les lignes de notre portefeuille et nos stock picks du moment. Chaque performance précise sa période : 1 an pour le portefeuille, depuis l'achat pour un pick.",
-    portefeuille: "Ce que nous détenons vraiment : poids, prix de revient et performance sur 1 an. Les quantités ne sont jamais montrées.",
-    picks: "Les 7 derniers stock picks, le pick du jour en premier, avec leur performance depuis l'achat (cours du jour de publication).",
-    anciens: "Tous nos anciens stock picks, gagnants comme perdants, du plus performant au moins performant, depuis l'achat.",
+    tout: "Les lignes de notre portefeuille et nos stock picks du moment. Chaque performance précise sa période : depuis l'achat pour le portefeuille, depuis la publication pour un pick.",
+    portefeuille: "Ce que nous détenons vraiment : poids, prix de revient et performance depuis l'achat. Les quantités ne sont jamais montrées.",
+    picks: "Les 7 derniers stock picks, le pick du jour en premier, avec leur performance depuis la publication et leur objectif.",
+    anciens: "Tous nos anciens stock picks, gagnants comme perdants, du plus performant au moins performant, depuis la publication.",
   };
   const EMPTY: Record<Tab, string> = {
     tout: "Rien à afficher pour l'instant.",
@@ -92,7 +77,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
     picks: "Le prochain stock pick sera publié demain à 9 h.",
     anciens: "Chaque nouveau pick fait sortir le plus ancien des 7 picks du moment, qui rejoint alors cette liste.",
   };
-  const perfHead = tab === "portefeuille" ? "Perf. 1 an" : tab === "tout" ? "Performance" : "Depuis l'achat";
+  const perfHead = tab === "portefeuille" ? "Depuis l'achat" : tab === "tout" ? "Performance" : "Depuis la publication";
   const showStatus = tab === "tout", showW = tab === "tout" || tab === "portefeuille", showPru = tab === "portefeuille";
   const lockedTab = !premium && tab !== "anciens";
 
@@ -108,8 +93,8 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
       </div>
 
       <section className="sl-hero" aria-label="Performances">
-        <div><small>Nos stock picks, en moyenne</small><b className={tone(picksAvg)}>{pct(picksAvg)}</b><span>depuis l&apos;achat</span></div>
-        <div><small>Notre portefeuille</small><b className={`sm ${tone(pf1y)}`}>{pct(pf1y)}</b><span>sur 1 an</span></div>
+        <div><small>Nos stock picks, en moyenne</small><b className={tone(picksAvg)}>{pct(picksAvg)}</b><span>depuis la publication</span></div>
+        <div><small>Notre portefeuille</small><b className={`sm ${tone(pfPerf)}`}>{pct(pfPerf)}</b><span>depuis l&apos;achat</span></div>
       </section>
 
       <nav className="tabs co-tabs sl-tabs" aria-label="Vue">
@@ -122,7 +107,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
           <table className="mp-t sl-t">
             <thead><tr>
               <th>Entreprise</th>{showStatus && <th className="sl-d">Statut</th>}{showW && <th className="sl-d">Poids</th>}{showPru && <th className="sl-d">PRU</th>}
-              <th>{perfHead}</th><th>Jour</th>{advisor && tab !== "portefeuille" && <th className="sl-d" />}
+              <th>{perfHead}</th><th>Objectif</th>{advisor && tab !== "portefeuille" && <th className="sl-d" />}
             </tr></thead>
             <tbody>{rows.map((r) => <Line key={r.key} r={r} tab={tab} showStatus={showStatus} showW={showW} showPru={showPru} advisor={advisor} />)}</tbody>
           </table>
@@ -168,13 +153,14 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
         </section>
       )}
 
-      <p className="note">Performance des stock picks depuis le cours du jour de publication ; performance du portefeuille sur 1 an pour les lignes détenues aujourd&apos;hui, pondérée par leur poids. Hors frais et dividendes. Tous nos anciens stock picks sont listés, gagnants comme perdants. Ces informations portent sur nos propres choix et ne constituent pas un conseil en investissement personnalisé. Les performances passées ne préjugent pas des performances futures ; investir en Bourse comporte un risque de perte en capital.</p>
+      <p className="note">Performance des stock picks depuis le cours du jour de publication ; performance du portefeuille depuis l&apos;achat, sur notre prix de revient. Les objectifs sont nos propres estimations, pas une garantie. Hors frais et dividendes. Tous nos anciens stock picks sont listés, gagnants comme perdants. Ces informations portent sur nos propres choix et ne constituent pas un conseil en investissement personnalisé. Les performances passées ne préjugent pas des performances futures ; investir en Bourse comporte un risque de perte en capital.</p>
     </div>
   );
 }
 
 function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Tab; showStatus: boolean; showW: boolean; showPru: boolean; advisor: boolean }) {
-  const period = r.status === "Portefeuille" ? "sur 1 an" : "depuis l'achat";
+  const period = r.status === "Portefeuille" ? "depuis l'achat" : "depuis la publication";
+  const upside = r.target && Number.isFinite(r.now) && r.now > 0 ? r.target / r.now - 1 : null;
   // Compte gratuit : un pick du moment ne montre rien ; une ligne du portefeuille garde sa performance (preuve), sans nom.
   const hidePerf = r.locked && r.status !== "Portefeuille";
   const tag = <span className={`sl-tag${r.status === "Pick du jour" ? " k" : ""}`}>{r.status}</span>;
@@ -193,7 +179,9 @@ function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Ta
       {showW && <td className="sl-d">{r.weight != null && !r.locked ? <span className="mp-wv">{pct(r.weight, 0, false)}<i><b style={{ width: `${Math.round(r.weight * 100)}%` }} /></i></span> : "—"}</td>}
       {showPru && <td className="sl-d">{r.pru != null && !r.locked ? money(r.pru, r.currency) : "—"}</td>}
       <td>{hidePerf ? <span className="mute">🔒</span> : <><span className={tone(r.perf)}>{pct(r.perf)}</span><small className="sl-per">{period}</small></>}</td>
-      <td>{hidePerf ? "" : r.closed ? <span className="mute sm">clôturé</span> : <span className={tone(r.day)}>{pct(r.day, 1)}</span>}</td>
+      <td>{r.target == null ? <span className="mute">—</span>
+        : r.locked ? (upside == null ? <span className="mute">🔒</span> : <span>{pct(upside, 0)}<small className="sl-per">de potentiel</small></span>)
+        : <><span>{money(r.target, r.currency)}</span>{(r.closed || upside != null) && <small className="sl-per">{r.closed ? "clôturé" : upside! <= 0 ? "atteint" : `${pct(upside, 0)} de potentiel`}</small>}</>}</td>
       {advisor && tab !== "portefeuille" && <td className="sl-d">{r.edit && r.status !== "Portefeuille" ? <Link className="sm mute" href={r.edit}>Modifier</Link> : null}</td>}
     </tr>
   );
