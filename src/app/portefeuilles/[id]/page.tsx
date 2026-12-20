@@ -26,10 +26,6 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const txs = await db.select().from(schema.transactions).where(eq(schema.transactions.portfolioId, id)).orderBy(desc(schema.transactions.tradeDate), desc(schema.transactions.createdAt));
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
-  // Courbe de la valeur du portefeuille sur un an (positions actuelles, comme sur le tableau de bord).
-  // Courbe allégée : quotidienne sur 2 ans, hebdomadaire avant.
-  const twoY = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
-  const pts = s.holdings.filter((p, i) => p.time >= twoY || i % 5 === 0).map((p) => ({ time: p.time, value: Math.round(p.value * 100) / 100 }));
 
   return (
     <div className="wrap">
@@ -50,7 +46,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
       <div className="kpi4">
         <Kpi hi icon="wallet" title="Valeur" value={money(total, base, 0)} sub={`${rows.length} ligne${rows.length > 1 ? "s" : ""}`} />
         <Kpi icon="chart" title="Plus-value latente" value={money(total - cost, base, 0)} sub={<b className={tone(total - cost)}>{cost ? pct(total / cost - 1) : "—"}</b>} />
-        <PerfKpi points={pts} dayPct={total ? s.day / (total - s.day) : null} />
+        <PerfKpi curves={s.curves} perfs={s.perfs} />
         <Kpi icon="coins" title="Dividendes / an" value={money(s.divs, base, 0)} sub={<>rendement {total ? pct(s.divs / total, 2, false) : "—"}</>} />
       </div>
 

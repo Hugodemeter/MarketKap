@@ -83,18 +83,19 @@ const SHORT: [string, string][] = [["1J", "1d"], ["1S", "1w"], ["1M", "1m"], ["Y
 const SHORT_LABEL: Record<string, string> = { "1d": "aujourd'hui", "1w": "sur une semaine", "1m": "sur un mois", ytd: "depuis le 1er janvier", "1y": "sur un an", all: "depuis le début" };
 
 /** Carte « solde » compacte : valeur, variation du jour et de la période, petite courbe et actions. */
-export function BalanceCard({ points, total, currency, dayPct, dayEur, actions }: {
-  points: Pt[]; total: number; currency: string; dayPct: number | null; dayEur?: number; actions?: React.ReactNode;
+export function BalanceCard({ curves, perfs, total, currency, dayEur, actions }: {
+  curves: Record<string, Pt[]>; perfs: Record<string, number | null>; total: number; currency: string; dayEur?: number; actions?: React.ReactNode;
 }) {
+  const dayPct = perfs["1d"] ?? null;
   const [per, setPer] = useState("1y");
   const [unit, setUnit] = useState<"pct" | "eur">("pct");
   const [hov, setHov] = useState<number | null>(null);
+  // Courbe de la période : moyenne simple des performances des actions (calculée côté serveur, stats.ts).
   const data = useMemo(() => {
-    const s = since(per), d = points.filter((p) => p.time >= s);
-    const out = d.length >= 2 ? d : points.slice(-2);
+    const out = curves[per] ?? [];
     const step = Math.max(1, Math.ceil(out.length / 60));
     return out.filter((_, i) => i % step === 0 || i === out.length - 1);
-  }, [points, per]);
+  }, [curves, per]);
   const W = 600, H = 120, PAD = 8;
   const vals = data.map((p) => p.value);
   const lo = Math.min(...vals), hi = Math.max(...vals), rg = hi - lo || Math.max(1, hi * 0.02);
@@ -103,12 +104,12 @@ export function BalanceCard({ points, total, currency, dayPct, dayEur, actions }
   const shown = cur ? cur.value : total;
   // Variation de la période choisie (1J : variation du jour des cours ; sinon : depuis le premier point de la période).
   const isDay = per === "1d" && !cur;
-  const chPct = isDay ? dayPct : first ? shown / first - 1 : null;
-  const chEur = isDay ? dayEur ?? (dayPct != null ? total - total / (1 + dayPct) : null) : shown - first;
+  const chPct = isDay ? dayPct : !cur ? perfs[per] ?? null : first ? shown / first - 1 : null;
+  const chEur = isDay ? (dayPct != null ? total - total / (1 + dayPct) : dayEur ?? null) : shown - first;
   const up = (unit === "eur" ? chEur ?? 0 : chPct ?? 0) >= 0, col = up ? "#22a06b" : "#e5484d";
   const hasCurve = data.length >= 2 && total > 0;
   const path = smooth(xy);
-  const label = cur ? `au ${new Date(cur.time + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}` : SHORT_LABEL[per];
+  const label = cur?.time === "veille" ? "à la clôture d'hier" : cur ? `au ${new Date(cur.time + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}` : SHORT_LABEL[per];
   const val = unit === "eur" ? chEur : chPct;
   return (
     <section className="bal" aria-label="Valeur du portefeuille">

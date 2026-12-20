@@ -33,7 +33,7 @@ export default async function Dashboard() {
   return (
     <div className="wrap">
       <div className="dc-top">
-        <BalanceCard points={s.holdings} total={total} currency={base} dayPct={dayPct} dayEur={s.day} />
+        <BalanceCard curves={s.curves} perfs={s.perfs} total={total} currency={base} dayEur={s.day} />
         <Positions base={base}
           actions={pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}
           rows={rows.slice(0, 6).map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />

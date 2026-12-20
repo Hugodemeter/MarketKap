@@ -9,6 +9,8 @@ export type Row = {
   price: number; value: number; cost: number; gain: number; gainPct: number; day: number; dividends: number; spark: number[]; logo?: string;
 };
 
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
 /** Valorisation d'un ensemble de transactions (un portefeuille ou tous) dans la devise de référence. */
 export async function portfolioStats(txs: Transaction[]) {
   const base = BASE_CURRENCY;
@@ -89,7 +91,10 @@ export async function portfolioStats(txs: Transaction[]) {
   const today = new Date().toISOString().slice(0, 10);
   if (total) { if (hold.at(-1)?.time === today) hold[hold.length - 1].value = total; else hold.push({ time: today, value: total }); }
 
+  const { curves, perfs } = periodPerfs(rows, histOf, total, from, today);
+
   return {
+    curves, perfs,
     holdings: hold,
     base, rows, total, cost, day, divs, realized, sectors, series, positions, currencies,
     month: monthAgo ? total / monthAgo - 1 : null,
@@ -129,4 +134,47 @@ export async function positionOf(txs: Transaction[], symbol: string, quote: Quot
     day: (value * dayPct) / (1 + dayPct), dayPct, gain: value - cost, gainPct: price / p.avgCost - 1, realized: p.realized,
     weight: isFinite(total) && total > 0 && isFinite(mine) ? mine / total : null,
   };
+}
+
+type PRow = { symbol: string; price: number; day: number };
+/**
+ * Performances par période (Hugo 20/12) : moyenne simple des performances de chaque action détenue
+ * (cours d'aujourd'hui contre la clôture d'avant le début de la période), sans pondération ni effet des achats.
+ * Courbes exprimées en valeur : la valeur d'aujourd'hui au dernier point, le reste à l'échelle de la moyenne.
+ */
+export function periodPerfs(rows: PRow[], histOf: Record<string, Bar[]>, total: number, from: string, today: string) {
+  const valid = rows.filter((r) => Number.isFinite(r.price) && r.price > 0);
+  const dayAvg = valid.length ? valid.reduce((s2, r) => s2 + r.day, 0) / valid.length : null;
+  const perStart: Record<string, string> = {
+    "1w": iso(Date.now() - 7 * 864e5), "1m": iso(Date.now() - 31 * 864e5), ytd: `${new Date().getFullYear()}-01-01`, "1y": iso(Date.now() - 365 * 864e5), all: from,
+  };
+  const curves: Record<string, { time: string; value: number }[]> = {};
+  const perfs: Record<string, number | null> = { "1d": dayAvg };
+  for (const [per, start] of Object.entries(perStart)) {
+    const series2 = valid.map((r) => {
+      const h = (histOf[r.symbol] ?? []).filter((b) => b.close > 0);
+      // base = dernière clôture avant le début de la période (ou la première si l'action est plus récente)
+      const base0 = [...h].reverse().find((b) => b.time < start) ?? h.find((b) => b.time >= start);
+      return { r, h, base0: base0?.close ?? r.price, after: h.filter((b) => b.time >= start) };
+    });
+    const dates2 = [...new Set(series2.flatMap((x) => x.after.map((b) => b.time)))].sort();
+    const lastOf = series2.map((x) => x.base0);
+    const idx = series2.map((x) => new Map(x.after.map((b) => [b.time, b.close])));
+    const pts: { time: string; value: number }[] = [{ time: start || dates2[0] || today, value: 1 }];
+    for (const d of dates2) {
+      if (d >= today) continue;
+      let sum = 0;
+      series2.forEach((x, k) => { lastOf[k] = idx[k].get(d) ?? lastOf[k]; sum += lastOf[k] / x.base0; });
+      pts.push({ time: d, value: series2.length ? sum / series2.length : 1 });
+    }
+    const end = series2.length ? series2.reduce((s2, x) => s2 + x.r.price / x.base0, 0) / series2.length : null;
+    if (end != null) pts.push({ time: today, value: end });
+    perfs[per] = end != null ? end - 1 : null;
+    // Courbe exprimée en valeur : la valeur d'aujourd'hui au dernier point, le reste à l'échelle de la moyenne.
+    const step = Math.max(1, Math.ceil(pts.length / 150));
+    curves[per] = end ? pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map((pt) => ({ time: pt.time, value: Math.round((total * pt.value) / end * 100) / 100 })) : [];
+  }
+  if (dayAvg != null && total) curves["1d"] = [{ time: "veille", value: Math.round((total / (1 + dayAvg)) * 100) / 100 }, { time: today, value: total }];
+
+  return { curves, perfs };
 }
