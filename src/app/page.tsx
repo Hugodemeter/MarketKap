@@ -100,12 +100,12 @@ export default async function Home() {
 
       <section className="lh-w lh-sec">
         <div className="lh-k">Pourquoi MarketKap</div>
-        <h2>Trois façons d&apos;investir <em>en Bourse</em>.</h2>
-        <p className="lh-lead">Seul, tu passes tes soirées dans les rapports annuels. En gestion privée, tu paies 1 à 2 % par an. Avec MarketKap, tu gardes la main et tu suis une méthode claire.</p>
+        <h2>Repère les prochaines actions qui <em>feront parler d&apos;elles</em>.</h2>
+        <p className="lh-lead">Ne passe plus des heures à chercher. Notre méthode identifie les entreprises à fort potentiel pour te donner accès aux opportunités avant qu&apos;elles attirent tous les regards.</p>
         <div className="lh-three">
-          <div className="lh-col"><h3>Seul</h3><div className="p">Gratuit, mais ton temps compte</div><ul><li>Des heures de recherche</li><li>Pas de méthode claire</li><li>Décisions sous le coup de l&apos;émotion</li><li className="ok">Tu gardes le contrôle</li></ul></div>
-          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, Premium dès 1,57 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Un stock pick par jour, avec sa thèse</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
-          <div className="lh-col"><h3>Gestion privée</h3><div className="p">1 à 2 % de frais par an</div><ul><li>Frais élevés chaque année</li><li>Tu ne choisis rien</li><li>Peu de transparence</li><li className="ok">Zéro effort</li></ul></div>
+          <div className="lh-col"><h3>INVESTIR SEUL</h3><div className="p">Tu cherches seul.</div><ul><li>Des heures de recherche.</li><li>Des opportunités difficiles à repérer.</li><li>Aucune sélection structurée.</li><li>Tu risques de passer à côté des pépites.</li></ul></div>
+          <div className="lh-col mk"><h3>MARKETKAP</h3><div className="p">Tu as une longueur d&apos;avance.</div><ul><li className="ok">Les actions à fort potentiel sélectionnées pour toi.</li><li className="ok">Un Stock Pick chaque jour.</li><li className="ok">Un Top Pick chaque semaine.</li><li className="ok">Des analyses pour comprendre chaque opportunité.</li><li className="ok">Le suivi de ton portefeuille en temps réel.</li></ul></div>
+          <div className="lh-col"><h3>GESTION PRIVÉE</h3><div className="p">Tu délègues.</div><ul><li>Des frais de gestion élevés.</li><li>Peu de liberté dans tes choix.</li><li>Une sélection que tu ne maîtrises pas.</li><li>Tu dépends de ton gestionnaire.</li></ul></div>
         </div>
         <p className="lh-swipe">Glisse pour comparer</p>
       </section>
@@ -122,8 +122,8 @@ export default async function Home() {
       <section id="offres" className="lh-w lh-sec">
         <div className="lh-pr">
           <div className="lh-k">Tarif</div>
-          <h2>Gratuit pour commencer. <em>Premium</em> ou <em>VIP</em> pour aller plus loin.</h2>
-          <p className="lh-lead c">Sans engagement, en mensuel ou en annuel. Résilie quand tu veux.</p>
+          <h2>Ne passe plus à côté des prochaines <em>pépites boursières</em>.</h2>
+          <p className="lh-lead c">Investis sur les meilleures opportunités en avance et suis les investissements de nos experts en temps réel.</p>
           <Pricing />
           <p className="lh-swipe">Glisse pour comparer les offres</p>
           <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
