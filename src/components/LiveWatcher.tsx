@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
 
 type T = { id: string; symbol: string; name: string; side: "buy" | "sell"; price: number; currency: string; createdAt: string };
 const fmt = (v: number, c: string) => { try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: c }).format(v); } catch { return `${v} ${c}`; } };
@@ -56,12 +57,14 @@ export function LiveWatcher() {
 
 const b64 = (s: string) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
 
+type St = "loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy";
+
 /**
- * Alertes push sur cet appareil (téléphone ou ordinateur), reçues même app fermée.
+ * Alertes push sur cet appareil (téléphone ou ordinateur), reçues même app fermée : état, activation, désactivation.
  * Sur iPhone, iOS ne les autorise que pour l'app ajoutée à l'écran d'accueil.
  */
-export function NotifyButton({ card = false }: { card?: boolean }) {
-  const [st, setSt] = useState<"loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy">("loading");
+function usePush() {
+  const [st, setSt] = useState<St>("loading");
   useEffect(() => {
     (async () => {
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !(window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone);
@@ -90,6 +93,19 @@ export function NotifyButton({ card = false }: { card?: boolean }) {
     if (sub) { await fetch("/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
     setSt("off");
   };
+  return { st, enable, disable };
+}
+
+/** Téléphone ou tablette (iPad compris) : c'est là que la marche à suivre sert. */
+function useMobile() {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => setMobile(/iphone|ipad|ipod|android/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)), []);
+  return mobile;
+}
+
+/** Bouton ou carte d'activation des alertes (page Paramètres). */
+export function NotifyButton({ card = false }: { card?: boolean }) {
+  const { st, enable, disable } = usePush();
   if (card) return <NotifyCardView st={st} enable={enable} disable={disable} />;
   if (st === "loading" || st === "unsupported") return null;
   if (st === "ios") return <span className="mute sm lv-hint">Sur iPhone : ajoutez MarketKap à l&apos;écran d&apos;accueil (Partager, puis « Sur l&apos;écran d&apos;accueil ») pour recevoir les alertes.</span>;
@@ -105,32 +121,71 @@ export function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
   return null;
 }
 
-type St = "loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy";
-/** Carte « Alertes sur votre téléphone » : bouton d'activation et marche à suivre, tant qu'il n'y a pas d'app sur l'App Store. */
-function NotifyCardView({ st, enable, disable }: { st: St; enable: () => void; disable: () => void }) {
+const NT_TITLE = (mobile: boolean) => (mobile ? "Alertes sur votre téléphone" : "Alertes sur cet ordinateur");
+const NT_TEXT = "Une notification à chaque achat ou vente de notre portefeuille, même quand MarketKap est fermé. À activer sur chaque appareil.";
+type Ctl = { st: St; enable: () => void; disable: () => void };
+
+/** Bouton d'activation, ou l'état des alertes sur cet appareil. */
+function NtAction({ st, mobile, enable, disable }: Ctl & { mobile: boolean }) {
+  if (st === "on") return <span className="lv-ok">✓ Activées sur cet appareil <button className="lv-link" onClick={disable}>Désactiver</button></span>;
+  if (st === "off" || st === "busy") return <button className="pill-btn dark" onClick={enable} disabled={st === "busy"}>{st === "busy" ? "Activation…" : "Activer les notifications"}</button>;
+  if (st === "denied") return <span className="mute sm">{mobile ? "Bloquées sur cet appareil" : "Bloquées : autorisez-les dans les réglages du navigateur (icône à gauche de l'adresse)"}</span>;
+  if (st === "loading") return null;
+  return <span className="mute sm">{st === "ios" ? "Étape 1 d'abord ↓" : "Non disponible sur ce navigateur"}</span>;
+}
+
+/** Marche à suivre sur téléphone, tant qu'il n'y a pas d'app sur l'App Store. */
+function NtSteps({ st, step3 }: { st: St; step3: React.ReactNode }) {
+  return (
+    <div className="nt-steps">
+      <div><b>iPhone</b> (iOS 16.4 ou plus), en attendant l&apos;app sur l&apos;App Store :
+        <ol><li>Ouvrez MarketKap dans <b>Safari</b>.</li><li>Touchez <b>Partager</b> (le carré avec la flèche), puis <b>« Sur l&apos;écran d&apos;accueil »</b>.</li><li>{step3}</li></ol>
+      </div>
+      <div><b>Android</b> : touchez <b>« Activer les notifications »</b> dans Chrome, puis <b>Autoriser</b>. Vous pouvez aussi installer l&apos;app via le menu ⋮, « Ajouter à l&apos;écran d&apos;accueil ».</div>
+      {st === "denied" && <div className="nt-warn">Les notifications ont été refusées. Pour les réactiver : iPhone, Réglages › Notifications › MarketKap ; Android, Chrome › ⋮ › Paramètres › Notifications.</div>}
+    </div>
+  );
+}
+
+/** Carte « Alertes sur votre téléphone » (page Paramètres) : bouton d'activation et marche à suivre. */
+function NotifyCardView({ st, enable, disable }: Ctl) {
   // La marche à suivre ne sert que sur téléphone ou tablette ; sur ordinateur, seul le bouton reste (Hugo 20/12).
-  const [mobile, setMobile] = useState(false);
-  useEffect(() => setMobile(/iphone|ipad|ipod|android/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)), []);
+  const mobile = useMobile();
   if (!mobile && (st === "unsupported" || st === "loading")) return null;
   return (
-    <section className="nt-card" aria-label="Alertes sur votre téléphone">
+    <section className="nt-card" aria-label={NT_TITLE(mobile)}>
       <div className="nt-hd">
-        <div><b>{mobile ? "Alertes sur votre téléphone" : "Alertes sur cet ordinateur"}</b><small>Une notification à chaque achat ou vente de notre portefeuille, même quand MarketKap est fermé. À activer sur chaque appareil.</small></div>
-        {st === "on" ? <span className="lv-ok">✓ Activées sur cet appareil <button className="lv-link" onClick={disable}>Désactiver</button></span>
-          : st === "off" || st === "busy" ? <button className="pill-btn dark" onClick={enable} disabled={st === "busy"}>{st === "busy" ? "Activation…" : "Activer les notifications"}</button>
-          : st === "denied" ? <span className="mute sm">{mobile ? "Bloquées sur cet appareil" : "Bloquées : autorisez-les dans les réglages du navigateur (icône à gauche de l'adresse)"}</span>
-          : st === "loading" ? null
-          : <span className="mute sm">{st === "ios" ? "Étape 1 d'abord ↓" : "Non disponible sur ce navigateur"}</span>}
+        <div><b>{NT_TITLE(mobile)}</b><small>{NT_TEXT}</small></div>
+        <NtAction st={st} mobile={mobile} enable={enable} disable={disable} />
       </div>
-      {mobile && st !== "on" && (
-        <div className="nt-steps">
-          <div><b>iPhone</b> (iOS 16.4 ou plus), en attendant l&apos;app sur l&apos;App Store :
-            <ol><li>Ouvrez MarketKap dans <b>Safari</b>.</li><li>Touchez <b>Partager</b> (le carré avec la flèche), puis <b>« Sur l&apos;écran d&apos;accueil »</b>.</li><li>Ouvrez MarketKap depuis la nouvelle icône, revenez ici et touchez <b>« Activer les notifications »</b>, puis <b>Autoriser</b>.</li></ol>
-          </div>
-          <div><b>Android</b> : touchez <b>« Activer les notifications »</b> dans Chrome, puis <b>Autoriser</b>. Vous pouvez aussi installer l&apos;app via le menu ⋮, « Ajouter à l&apos;écran d&apos;accueil ».</div>
-          {st === "denied" && <div className="nt-warn">Les notifications ont été refusées. Pour les réactiver : iPhone, Réglages › Notifications › MarketKap ; Android, Chrome › ⋮ › Paramètres › Notifications.</div>}
-        </div>
-      )}
+      {mobile && st !== "on" && <NtSteps st={st} step3={<>Ouvrez MarketKap depuis la nouvelle icône, revenez ici et touchez <b>« Activer les notifications »</b>, puis <b>Autoriser</b>.</>} />}
     </section>
+  );
+}
+
+/**
+ * Cloche en haut à droite de Stock Picks (Hugo 21/12) : remplace la carte des alertes sur téléphone comme sur ordinateur.
+ * Un toucher ouvre la pop-up avec le bouton d'activation et, sur téléphone, la marche à suivre.
+ */
+export function NotifyBell() {
+  const { st, enable, disable } = usePush();
+  const mobile = useMobile();
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = () => ref.current?.close();
+  const label = st === "on" ? "Alertes activées sur cet appareil" : "Alertes sur cet appareil";
+  return (
+    <>
+      <button type="button" className={`nt-bell${st === "on" ? " on" : ""}`} onClick={() => ref.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}>
+        <Icon name="bell" size={20} />
+      </button>
+      <dialog ref={ref} className="modal nt-dlg" aria-labelledby="nt-title" onClick={(e) => { if (e.target === ref.current) close(); }}>
+        <div className="modal-in">
+          <div className="phd"><h2 id="nt-title">{NT_TITLE(mobile)}</h2><button type="button" className="x" onClick={close} aria-label="Fermer">✕</button></div>
+          <p className="mute sm nt-txt">{NT_TEXT}</p>
+          <div className="nt-act"><NtAction st={st} mobile={mobile} enable={enable} disable={disable} /></div>
+          {mobile && st !== "on" && <NtSteps st={st} step3={<>Ouvrez MarketKap depuis la nouvelle icône, touchez la cloche en haut à droite de Stock Picks, puis <b>« Activer les notifications »</b> et <b>Autoriser</b>.</>} />}
+        </div>
+      </dialog>
+    </>
   );
 }

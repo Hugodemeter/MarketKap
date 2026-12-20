@@ -10,7 +10,7 @@ import { getDb, schema } from "@/db";
 import { like } from "drizzle-orm";
 import { CallForm } from "@/components/CallForm";
 import { LiveTradeForm } from "@/components/LiveTradeForm";
-import { AutoRefresh, NotifyButton } from "@/components/LiveWatcher";
+import { AutoRefresh, NotifyBell } from "@/components/LiveWatcher";
 import { PremiumLock } from "@/components/PremiumLock";
 import { Logo } from "@/components/Logo";
 import { EditNumbersForm } from "@/components/EditNumbersForm";
@@ -93,11 +93,10 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
           <h1 className="lv-h">Stock Picks <span className="lv-live"><i />En direct</span></h1>
           <p className="mute">Nos stock picks et notre propre portefeuille, au même endroit, mis à jour en temps réel.</p>
         </div>
+        {premium && <NotifyBell />}
       </div>
 
       <TopCards premium={premium} live={live} fresh={fresh} targetOf={targetOf} yearAvg={yearAvg} />
-
-      {premium && <NotifyButton card />}
 
       <nav className="tabs co-tabs sl-tabs" aria-label="Vue">
         {TABS.map(([k, l]) => <Link key={k} className="btn" href={k === "tout" ? "/stock-picks" : `?onglet=${k}`} aria-current={k === tab ? "page" : undefined} scroll={false}>{l}</Link>)}
