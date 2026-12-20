@@ -108,17 +108,21 @@ export function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
 type St = "loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy";
 /** Carte « Alertes sur votre téléphone » : bouton d'activation et marche à suivre, tant qu'il n'y a pas d'app sur l'App Store. */
 function NotifyCardView({ st, enable, disable }: { st: St; enable: () => void; disable: () => void }) {
+  // La marche à suivre ne sert que sur téléphone ou tablette ; sur ordinateur, seul le bouton reste (Hugo 20/12).
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => setMobile(/iphone|ipad|ipod|android/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)), []);
+  if (!mobile && (st === "unsupported" || st === "loading")) return null;
   return (
     <section className="nt-card" aria-label="Alertes sur votre téléphone">
       <div className="nt-hd">
-        <div><b>Alertes sur votre téléphone</b><small>Une notification à chaque achat ou vente de notre portefeuille, même quand MarketKap est fermé. À activer sur chaque appareil.</small></div>
+        <div><b>{mobile ? "Alertes sur votre téléphone" : "Alertes sur cet ordinateur"}</b><small>Une notification à chaque achat ou vente de notre portefeuille, même quand MarketKap est fermé. À activer sur chaque appareil.</small></div>
         {st === "on" ? <span className="lv-ok">✓ Activées sur cet appareil <button className="lv-link" onClick={disable}>Désactiver</button></span>
           : st === "off" || st === "busy" ? <button className="pill-btn dark" onClick={enable} disabled={st === "busy"}>{st === "busy" ? "Activation…" : "Activer les notifications"}</button>
-          : st === "denied" ? <span className="mute sm">Bloquées sur cet appareil</span>
+          : st === "denied" ? <span className="mute sm">{mobile ? "Bloquées sur cet appareil" : "Bloquées : autorisez-les dans les réglages du navigateur (icône à gauche de l'adresse)"}</span>
           : st === "loading" ? null
           : <span className="mute sm">{st === "ios" ? "Étape 1 d'abord ↓" : "Non disponible sur ce navigateur"}</span>}
       </div>
-      {st !== "on" && (
+      {mobile && st !== "on" && (
         <div className="nt-steps">
           <div><b>iPhone</b> (iOS 16.4 ou plus), en attendant l&apos;app sur l&apos;App Store :
             <ol><li>Ouvrez MarketKap dans <b>Safari</b>.</li><li>Touchez <b>Partager</b> (le carré avec la flèche), puis <b>« Sur l&apos;écran d&apos;accueil »</b>.</li><li>Ouvrez MarketKap depuis la nouvelle icône, revenez ici et touchez <b>« Activer les notifications »</b>, puis <b>Autoriser</b>.</li></ol>
