@@ -1569,3 +1569,48 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 /* Hugo 2026-12-20 : sélection du menu de gauche en noir, pas en bleu */
 @media(min-width:761px){.side a[aria-current=page]{background:#080B18!important;color:#fff!important}.side .me[aria-current=page] .me-i{background:#080B18;color:#fff}}
 @media(max-width:760px){.side a[aria-current=page]{color:#080B18}.side a[aria-current=page] svg{background:#ECEDF1}}
+/* ===== Page d'accueil publique : charte MarketKap (maquette) ===== */
+.lh{background:#fff;color:#080B18}
+.lh h1,.lh h2,.lh h3,.lh-price,.lh-tile b,.lh-shot .sc>b{font-family:Satoshi,Inter,system-ui,sans-serif}
+.lh h1,.lh h2{font-weight:700;letter-spacing:-.035em}
+.lh h3{font-weight:700}
+.lh em,.lh-em{color:#0E2EFF;font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700}
+.lh-k{color:#0E2EFF}
+.lh-sub,.lh-lead,.lh-f p,.lh-pc p,.lh-faq details p{color:#5B6178}
+.lh-btn.dark,.lh-tier .lh-btn.dark{background:#0E2EFF;color:#fff}
+.lh-btn.dark:hover{background:#0A24D6}
+.lh-btn.lime{background:#0E2EFF;color:#fff}
+.lh-btn.ghost{background:#F1F3F6;border-color:transparent;color:#080B18}
+.lh-btn .arr{background:#fff;color:#0E2EFF}
+.pbrand b{background:none;color:#0E2EFF;padding:0;margin-left:0}
+.pnav .btn.acc,.pnav a.acc{background:#0E2EFF;color:#fff}
+/* aperçu de l'app dans le héros */
+.lh-shot{border-color:#D6D9E0;box-shadow:0 40px 80px -40px rgba(14,46,255,.35)}
+.lh-shot .sc{border-color:#D6D9E0}.lh-shot .sc.l{background:#080B18;color:#fff}.lh-shot .sc.l small{color:#A9B0C8}
+.lh-shot svg path,.lh-shot svg polyline{stroke:#0E2EFF}
+.lh-shot .lst div{border-color:#EEF0F4}
+/* tuiles et cartes */
+.lh-col,.lh-f,.lh-pc,.lh-rv,.lh-faq details,.lh-pr{border-color:#D6D9E0}
+.lh-col.mk,.lh-f.big,.lh-tier.pop{background:#080B18;color:#fff}
+.lh-col.mk li.ok::before,.lh-tier.pop li::before{color:#7D90FF}
+.lh-col li.ok::before,.lh-tier li::before{color:#0E2EFF}
+.lh-f .ic{background:#EEF1FF;color:#0E2EFF}.lh-f.big .ic{background:#0E2EFF;color:#fff}
+.lh-tile{background:#080B18}
+.lh-tier{background:#fff;border-color:#D6D9E0}
+.lh-badge{background:#0E2EFF;color:#fff}
+.lh-toggle{background:#F1F3F6}.lh-toggle button.on{background:#080B18}
+.lh-pc .a1{background:radial-gradient(120% 120% at 80% 0%,#0E2EFF 0%,#0B1A8C 45%,#080B18 100%)}
+.lh-pc .a2{background:radial-gradient(120% 120% at 20% 0%,#4F66FF 0%,#0E2EFF 40%,#080B18 110%)}
+.lh-pc .a3{background:linear-gradient(135deg,#EEF1FF 0%,#C9D1FF 60%,#8E9DFF 120%)}
+.lh-end{background:radial-gradient(90% 140% at 50% 0%,#1A3BFF 0%,#0B1A8C 45%,#080B18 100%)}
+.lh-end p{color:#C9D1FF}.lh-end em{color:#fff}
+.lh-end .lh-btn,.lh-end .lh-btn.lime{background:#fff;color:#080B18}
+.lh-faq summary::after{color:#0E2EFF}
+.lh-rv.empty .st{color:#D6D9E0}
+.pfoot{background:#F6F7F9}
+.lh-btn.dark,.lh-btn.dark.sm,.lh-btn.dark.big{background:#0E2EFF!important;color:#fff!important}
+.lh-btn{border-radius:999px!important}
+.lh-shot svg path[fill^="url"]{stroke:none}
+.lh-shot stop:first-child{stop-color:#0E2EFF;stop-opacity:.14}.lh-shot stop:last-child{stop-color:#0E2EFF;stop-opacity:0}
+.pnav{background:rgba(255,255,255,.9)!important;border-bottom:1px solid #EEF0F4}
+.lh-pc .a3 svg g{stroke:#080B18}
