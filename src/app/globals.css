@@ -1837,3 +1837,14 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .sc-ax{fill:#8A90A3}.sc-x{fill:#5B6178}.sc-v{fill:#2A2F45}
 .ratios>div{border-color:#D6D9E0;background:#fff}
 .ratios b{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;color:#080B18}
+
+/* Découvrir à la charte (Hugo 2026-12-21) : cartes picks verrouillées en dégradé bleu nuit, rangs/hover bleus */
+.mini3 .mini-lock{background:radial-gradient(120% 140% at 0% 0%,#2a47ff 0%,#0E2EFF 38%,#0B1A8C 70%,#080B18 100%)!important;border-color:transparent!important;color:#fff;box-shadow:0 10px 30px -14px rgba(14,46,255,.55)}
+.mini3 .mini-lock:hover{filter:brightness(1.08)}
+.mini3 .mini-lock .mini-k,.mini3 .mini-lock small,.mini3 .mini-lock .mini-obj{color:rgba(255,255,255,.82)!important}
+.mini3 .mini-lock .mini-obj b.up{color:#9DF0B6}
+.mini3 .mini-lock small{font-weight:500}
+.mini3 .mini-lock .mini-dot{background:rgba(255,255,255,.75)}
+.mini3 .mini:not(.mini-lock):hover,.trend:hover,.qcard:hover{border-color:#0E2EFF}
+.trend .rank{font-family:Satoshi,Inter,sans-serif;font-weight:500;color:#C3CCFF}
+.idx em,.trend .t-p,.qcard{font-feature-settings:"tnum"}
