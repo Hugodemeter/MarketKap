@@ -95,7 +95,6 @@ export default async function Home() {
               <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
             </div>
           </div>
-          <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
         </div>
       </section>
 
