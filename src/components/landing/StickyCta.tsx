@@ -24,7 +24,7 @@ export function StickyCta() {
   return (
     <>
       <a className={`lh-help${show ? "" : " on"}`} href="#faq">Une question avant de t&apos;abonner ?<span aria-hidden="true">?</span></a>
-      <div className={`lh-sticky${show ? " on" : ""}`}><Link className="lh-btn dark" href="/inscription">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
+      <div className={`lh-sticky${show ? " on" : ""}`}><Link className="lh-btn dark" href="#offres">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
     </>
   );
 }

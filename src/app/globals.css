@@ -1986,3 +1986,6 @@ h3{font-weight:500;letter-spacing:-.022em}
 .nt-dlg .nt-txt{margin:0 0 16px;max-width:none}
 .nt-dlg .nt-steps{margin-top:16px;padding-top:14px}
 @media(min-width:761px){dialog.modal.nt-dlg{max-width:460px}}
+/* Badge d'avis (variante A choisie) : affiché seulement quand HERO_RATING a une source réelle */
+.srh-rate{border-color:#E3E6EE;font-size:14px;color:#3B4058;padding:8px 16px 8px 10px;box-shadow:0 1px 2px rgba(8,11,24,.04)}
+.srh-rate b{font-weight:560}.srh-stars{font-size:14px}

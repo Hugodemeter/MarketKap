@@ -82,15 +82,14 @@ export default async function Home() {
       <section className="lh-w lh-hero sr-hero">
         <div className="srh">
           {HERO_RATING && (
-            <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}</b>/5 sur {HERO_RATING.count.toLocaleString("fr-FR")} avis</span></div>
+            <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}/5</b> · {HERO_RATING.count.toLocaleString("fr-FR")} avis clients</span></div>
           )}
           <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
           <div className="srh-row">
             <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
             <div className="srh-act">
               <div className="lh-cta">
-                <Link className="lh-btn sr dk" href="/inscription">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></Link>
-                <Link className="lh-btn sr out" href="#offres">Voir les offres</Link>
+                <Link className="lh-btn sr dk" href="#offres">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></Link>
               </div>
               <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
             </div>
