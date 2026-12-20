@@ -1809,3 +1809,31 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .tn-know{margin-top:4px}
 @media(max-width:860px){.tn-opts{display:contents}.tn-grid{display:flex;flex-direction:column;gap:12px}.tn-know{order:3}.tn-sum{order:2}}
 .tn-form .field{flex:none!important}
+
+/* Finances des fiches actions à la charte (Hugo 21/12 « applique l'ADN sur toute la partie finance ») */
+.finwhite{border-color:#D6D9E0;box-shadow:0 30px 60px -45px rgba(14,46,255,.35);color:#080B18}
+.fw-top h2,.st-card h3,.sc-hd h3,.fin .ratios-h,.finwhite h3{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#080B18}
+.fw-top h2{font-size:22px}
+.fw-top p,.fw-empty{color:#5B6178}
+.fw-seg{background:#fff;border-color:#D6D9E0}
+.fw-seg a{color:#5B6178}
+.fw-seg a[aria-current=page],.fw-seg.sm button[aria-pressed=true]{background:none!important;box-shadow:none!important;color:#0E2EFF!important;font-weight:600}
+.fin-views a{color:#5B6178;border-color:#D6D9E0;background:#fff}
+.fin-views a[aria-current=page]{background:#fff;color:#0E2EFF;border-color:#0E2EFF;font-weight:600}
+.st-wrap{border-color:#D6D9E0}
+.st-t th,.st-t td{border-bottom-color:#EEF0F4}
+.st-t thead th,.st-t thead th:first-child,.st-sa tr.st-end th{background:#F6F7F9;color:#5B6178}
+.st-sa thead tr:first-child th:nth-child(2){color:#0E2EFF}
+.st-t tbody th{color:#2A2F45}
+.st-t tr.strong th,.st-t tr.strong td{color:#080B18;font-weight:600}
+.st-t tr.strong th{box-shadow:inset 3px 0 0 #0E2EFF}
+.st-t tbody tr:hover th,.st-t tbody tr:hover td{background:#F5F7FF}
+.st-t td.st-lock a:hover,.st-lockline a{color:#0E2EFF}
+.sc{border-color:#D6D9E0}
+.sc-hd{border-bottom-color:#EEF0F4}
+.sc-ctl button[aria-pressed=true]{background:none!important;color:#0E2EFF!important;font-weight:600}
+.sc-ctl a:hover{color:#0E2EFF}
+.sc-lg button{color:#080B18}
+.sc-ax{fill:#8A90A3}.sc-x{fill:#5B6178}.sc-v{fill:#2A2F45}
+.ratios>div{border-color:#D6D9E0;background:#fff}
+.ratios b{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;color:#080B18}

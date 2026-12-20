@@ -231,7 +231,8 @@ async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; 
 function StatementCharts({ view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string }) {
   const { labels, ser } = chartData(view, st, { ttm, keep });
   const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
-  const K = "#0a0a0a", G1 = "#525252", G2 = "#8a8a8a", G3 = "#bdbdbd";
+  // Charte MarketKap : bleu électrique, encre, puis bleus clairs.
+  const K = "#0E2EFF", G1 = "#080B18", G2 = "#7D8BFF", G3 = "#C3CCFF";
   const common = { labels, step, full: keep == null, currency };
   const has = (s: ChartSeries[]) => s.some((x) => x.values.some((v) => v != null && v !== 0));
   const charts: { title: string; unit: "money" | "pct"; kind: "area" | "line" | "bars"; series: ChartSeries[] }[] = [];
