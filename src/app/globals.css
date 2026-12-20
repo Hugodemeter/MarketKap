@@ -1564,3 +1564,5 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .lv-sides button.on.buy{background:#0E2EFF;color:#fff}.lv-sides button.on.sell{background:#080B18;color:#fff}
 .panel,.mp-card,.bal{border-color:#D6D9E0}
 .chips a[aria-current=page],.chips button[aria-pressed=true]{background:#0E2EFF!important;border-color:#0E2EFF!important;color:#fff!important}
+/* Hugo 2026-12-20 : sélection = texte bleu seulement, pas de fond */
+.k-per button[aria-pressed=true],.seg button[aria-pressed="true"],.fw-seg.sm button[aria-pressed="true"],.mp-seg button[aria-selected="true"]{background:none!important;color:#0E2EFF!important;box-shadow:none!important;font-weight:500}
