@@ -1470,3 +1470,16 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 .nt-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.nt-hd b{font-weight:500;display:block}.nt-hd small{color:var(--mute);font-size:12.5px;display:block;max-width:560px}
 .nt-steps{display:grid;gap:8px;font-size:13px;color:var(--mute);border-top:1px solid #f3f3f3;padding-top:10px}.nt-steps b{color:var(--ink);font-weight:500}
 .nt-steps ol{margin:4px 0 0;padding-left:18px;display:grid;gap:2px}.nt-warn{color:var(--dn)}
+/* Stock Picks : 3 cartes du haut (dernier achat, dernier pick, 12 mois) */
+.mini3.sl-top{margin-top:4px}
+.mini3 .mini-when{color:var(--mute);font-size:12px}
+.mini3 .sl-yr{grid-template-columns:minmax(0,1fr)!important}.mini3 .sl-yr b.sl-yr-v{font-size:26px;font-weight:300;letter-spacing:-.02em;font-feature-settings:"tnum"}
+@media(max-width:760px){
+  .mini3.sl-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mini3.sl-top .sl-yr{grid-column:1/-1;order:-1;flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;column-gap:10px}
+  .mini3.sl-top .sl-yr .mini-k{width:100%}
+  .mini3 .sl-yr b.sl-yr-v{font-size:24px}
+  .mini3 .mini-when{display:none}
+}
+@media(max-width:760px){.sl-ed-m{margin:4px 0 0 40px}.sl-ed-m .sl-ed-f{left:0;right:auto;width:min(280px,80vw)}}
+@media(max-width:760px){.sl-t{font-size:13px}.sl-t td:not(:first-child){padding-left:8px}.sl-t .sl-per{white-space:normal;max-width:84px;margin-left:auto;line-height:1.25}.sl-card{padding:12px 14px}}

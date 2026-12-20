@@ -50,10 +50,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   for (const [k, v] of pfTargets) targetOf.set(k, v);
   if (premium) await markLiveSeen(user.id);
 
-  // En-tête : moyenne de tous les picks depuis leur publication ; portefeuille depuis l'achat (sur le PRU).
-  const picksAvg = avg(picks.map((r) => r.perf));
-  const pfPerf = live.perf;
-
+  
   const pfRows: Row[] = live.positions.map((p) => ({
     key: `pf-${p.symbol}`, symbol: p.symbol, name: p.name, status: "Portefeuille", currency: p.currency,
     sub: `${pct(p.weight, 0, false)} du portefeuille`, weight: p.weight, pru: p.avgCost, perf: p.perf, now: p.now, target: targetOf.get(p.symbol) ?? null, locked: !premium,
@@ -94,10 +91,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
         </div>
       </div>
 
-      <section className="sl-hero" aria-label="Performances">
-        <div><small>Nos stock picks, en moyenne</small><b className={tone(picksAvg)}>{pct(picksAvg)}</b><span>depuis la publication</span></div>
-        <div><small>Notre portefeuille</small><b className={`sm ${tone(pfPerf)}`}>{pct(pfPerf)}</b><span>depuis l&apos;achat</span></div>
-      </section>
+      <TopCards premium={premium} live={live} picks={picks} fresh={fresh} targetOf={targetOf} />
 
       {premium && <NotifyButton card />}
 
@@ -111,7 +105,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
           <table className="mp-t sl-t">
             <thead><tr>
               <th>Entreprise</th>{showStatus && <th className="sl-d">Statut</th>}{showW && <th className="sl-d">Poids</th>}{showPru && <th className="sl-d">PRU</th>}
-              <th>{perfHead}</th><th>Objectif</th>{advisor && <th />}
+              <th>{perfHead}</th><th>Objectif</th>{advisor && <th className="sl-d" />}
             </tr></thead>
             <tbody>{rows.map((r) => <Line key={r.key} r={r} tab={tab} showStatus={showStatus} showW={showW} showPru={showPru} advisor={advisor} />)}</tbody>
           </table>
@@ -162,6 +156,43 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   );
 }
 
+const goal = (from?: number | null, target?: number | null) => (from && target ? target / from - 1 : null);
+
+/**
+ * 3 cartes du haut (Hugo 20/12, style des MiniPicks) : notre dernier achat, notre dernier stock pick (perf + objectif),
+ * et la performance moyenne des stock picks publiés sur les 12 derniers mois, depuis leur publication.
+ * Comptes gratuits : nom et logo cachés, seul l'objectif en % reste lisible.
+ */
+function TopCards({ premium, live, picks, fresh, targetOf }: { premium: boolean; live: Awaited<ReturnType<typeof livePortfolio>>; picks: PickRow[]; fresh: PickRow[]; targetOf: Map<string, number> }) {
+  const buy = live.moves.find((m) => m.side === "buy");
+  const held = buy ? live.positions.find((p) => p.symbol === buy.symbol) : undefined;
+  const buyNow = held?.now ?? null;
+  const buyPerf = buy && buyNow ? buyNow / buy.price - 1 : null;
+  const buyGoal = buy ? goal(buy.price, targetOf.get(buy.symbol)) : null;
+  const day = fresh[0];
+  const since = Date.now() - 365.25 * 86400_000;
+  const year = picks.filter((r) => r.createdAt.getTime() >= since);
+  const yearAvg = avg(year.map((r) => r.perf));
+  const obj = (v: number | null) => <span className="mini-obj">Objectif : {v != null ? <b className={tone(v)}>{pct(v)}</b> : <span className="mute">non fixé</span>}</span>;
+  const lock = (k: string, v: number | null) => (
+    <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b className="mini-blur" aria-hidden>XXXX</b><small>Débloquer</small>{obj(v)}</Link>
+  );
+  const card = (k: string, sym: string, name: string, href: string, perf: number | null, g: number | null, when: string) => (
+    <div className="mini mini-wrap"><Link href={href} className="mini-cover" aria-label={name} /><span className="mini-k">{k}</span><Logo symbol={sym} name={name} src={market.logo(sym)} size={28} /><b>{sym.split(".")[0]}</b><small className={tone(perf)}>{pct(perf)}<span className="mini-when"> {when}</span></small>{obj(g)}</div>
+  );
+  return (
+    <div className="mini3 sl-top">
+      {!buy ? <div className="mini"><span className="mini-k">Notre dernier achat</span><i className="mini-dot" /><b>Bientôt</b><small>dès le premier achat</small></div>
+        : !premium ? lock("Notre dernier achat", buyGoal)
+        : card("Notre dernier achat", buy.symbol, buy.name, `/actions/${encodeURIComponent(buy.symbol)}`, buyPerf, buyGoal, "depuis l'achat")}
+      {!day ? <div className="mini"><span className="mini-k">Notre dernier stock pick</span><i className="mini-dot" /><b>À 9 h</b><small>chaque jour</small></div>
+        : !premium ? lock("Notre dernier stock pick", goal(day.entryPrice, day.targetPrice))
+        : card("Notre dernier stock pick", day.symbol, day.name, `/actions/${encodeURIComponent(day.symbol)}?onglet=analyse`, day.perf, goal(day.entryPrice, day.targetPrice), "depuis la publication")}
+      <div className="mini sl-yr"><span className="mini-k">Nos stock picks sur 12 mois</span><b className={`sl-yr-v ${tone(yearAvg)}`}>{pct(yearAvg)}</b><small>en moyenne, depuis leur publication</small></div>
+    </div>
+  );
+}
+
 /** Objectifs posés par l'admin sur les lignes du portefeuille (app_settings pftarget:SYM). */
 async function lineTargets() {
   const db = await getDb();
@@ -205,15 +236,15 @@ function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Ta
   );
   return (
     <tr>
-      <td>{who}</td>
+      <td>{who}{advisor && <span className="sl-m sl-ed-m"><EditNumbers r={r} /></span>}</td>
       {showStatus && <td className="sl-d">{tag}</td>}
       {showW && <td className="sl-d">{r.weight != null && !r.locked ? <span className="mp-wv">{pct(r.weight, 0, false)}<i><b style={{ width: `${Math.round(r.weight * 100)}%` }} /></i></span> : "—"}</td>}
       {showPru && <td className="sl-d">{r.pru != null && !r.locked ? money(r.pru, r.currency) : "—"}</td>}
       <td>{hidePerf ? <span className="mute">🔒</span> : <><span className={tone(r.perf)}>{pct(r.perf)}</span><small className="sl-per">{period}</small></>}</td>
       <td>{r.target == null ? <span className="mute">—</span>
         : r.locked ? (upside == null ? <span className="mute">🔒</span> : <span>{pct(upside, 0)}<small className="sl-per">de potentiel</small></span>)
-        : <><span>{money(r.target, r.currency)}</span>{(r.closed || upside != null) && <small className="sl-per">{r.closed ? "clôturé" : upside! <= 0 ? "atteint" : `${pct(upside, 0)} de potentiel`}</small>}</>}</td>
-      {advisor && <td><EditNumbers r={r} /></td>}
+        : <><span>{money(r.target, r.currency)}</span>{(r.closed || upside != null) && <small className="sl-per">{r.closed ? "clôturé" : upside! <= 0 ? "atteint" : <>{pct(upside, 0)}<span className="sl-d"> de potentiel</span></>}</small>}</>}</td>
+      {advisor && <td className="sl-d"><EditNumbers r={r} /></td>}
     </tr>
   );
 }
