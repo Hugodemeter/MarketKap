@@ -1493,3 +1493,13 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 .dp-move>span:last-child{display:grid;min-width:0}.dp-move b{font-weight:500}
 .dp-move small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:760px){.bal-ft .bal-cv{min-height:84px}}
+/* Tableau de bord (20/12, 2) : haut plus compact (3 plus grosses lignes) pour laisser la place aux stock picks et à notre portefeuille */
+.dc-top .bal{padding:16px 20px;border-radius:18px}
+.dc-top .bal-v{font-size:clamp(26px,2.6vw,34px);margin-top:4px}
+.dc-top .bal-ft{padding-top:10px}
+.dc-top .bal-ft .bal-cv{min-height:64px}
+.dc-top .mp-card{padding:14px 18px;border-radius:18px}
+.dc-top .mp-seg{margin:0 0 2px}
+.dc-top .mp-t td{padding:7px 0}
+.dc-top .mp-t th{padding:4px 0 6px}
+.dc-top .mp-seg button{min-height:0!important;height:auto;padding:3px 10px;font-size:12px}
