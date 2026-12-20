@@ -7,7 +7,7 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
   const perMonth = (o: Offer) => euro(+(o.yearly / 12).toFixed(2));
   const paid = (o: Offer, pop: boolean) => (
     <div className={`lh-tier ${pop ? "pop" : "vip"}`} key={o.id}>
-      <span className="lh-badge">{o.tag}</span>
+      {pop && <span className="lh-badge">{o.tag}</span>}
       <span className="lh-k">{o.name.toUpperCase()}</span>
       <h3>{o.name}</h3>
       {o.daily

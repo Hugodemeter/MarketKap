@@ -1870,3 +1870,9 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .lh-tier.pop .lh-price small,.lh-tier.vip .lh-price small{color:rgba(255,255,255,.7)}
 .lh-tier.pop{background:radial-gradient(60% 45% at 92% 8%,rgba(176,160,255,.75) 0%,transparent 70%),radial-gradient(70% 50% at 0% 100%,rgba(140,200,255,.7) 0%,transparent 70%),radial-gradient(50% 40% at 30% 45%,rgba(60,90,255,.6) 0%,transparent 70%),linear-gradient(165deg,#1235FF 0%,#0E2EFF 35%,#0A1C9E 75%,#0B1F8F 100%)!important}
 @media (max-width:760px){.lh-btn.sr{height:52px;padding:0 6px 0 16px;gap:10px;font-size:14px;justify-content:space-between}.lh-btn.sr .sr-arr{width:34px;height:34px}}
+/* Offre du milieu mise en avant (plus grande), comme Softriver */
+@media (min-width:761px){
+  .lh-tiers{align-items:stretch;padding:22px 0}
+  .lh-tier.pop{margin:-22px 0;padding:36px 32px;z-index:1;transform:scale(1.02)}
+  .lh-tier.pop .lh-price{font-size:52px}
+}
