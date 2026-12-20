@@ -486,7 +486,7 @@ export async function addLiveTrade(_: FormState, fd: FormData): Promise<FormStat
   // Alertes app fermée (push + e-mail), envoyées après la réponse pour ne pas faire attendre le conseiller.
   const base = await baseUrl();
   after(async () => { const { notifyLiveTrade } = await import("./notify"); await notifyLiveTrade(trade, base).catch(() => {}); });
-  revalidatePath("/notre-portefeuille");
+  revalidatePath("/stock-picks");
   revalidatePath("/admin/notre-portefeuille");
   revalidatePath("/tableau-de-bord");
   return { ok: true };
@@ -498,7 +498,7 @@ export async function deleteLiveTrade(id: string) {
   const db = await getDb();
   await db.delete(schema.liveTrades).where(eq(schema.liveTrades.id, id));
   revalidatePath("/admin/notre-portefeuille");
-  revalidatePath("/notre-portefeuille");
+  revalidatePath("/stock-picks");
   revalidatePath("/tableau-de-bord");
 }
 
@@ -518,7 +518,7 @@ export async function editLivePosition(symbol: string, _: FormState, fd: FormDat
   if (quantity > 0) await db.insert(schema.liveTrades).values({
     authorId: user.id, symbol, name: first.name, side: "buy", quantity, price, currency: first.currency, note: first.note, createdAt: first.createdAt,
   });
-  revalidatePath("/notre-portefeuille"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
+  revalidatePath("/stock-picks"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
   return { ok: true };
 }
 
@@ -527,7 +527,7 @@ export async function deleteLivePosition(symbol: string) {
   await requireAdvisor();
   const db = await getDb();
   await db.delete(schema.liveTrades).where(eq(schema.liveTrades.symbol, symbol));
-  revalidatePath("/notre-portefeuille"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
+  revalidatePath("/stock-picks"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
 }
 
 /** Le client choisit de recevoir (ou non) un e-mail à chaque mouvement de notre portefeuille. */

@@ -49,7 +49,7 @@ export async function notifyLiveTrade(t: LiveTrade, base: string) {
   const verb = t.side === "buy" ? "Achat" : "Vente";
   const title = `${verb} : ${t.name}`;
   const body = `Nouveau mouvement dans notre portefeuille à ${fmt(t.price, t.currency)}.${t.note ? " " + t.note.slice(0, 120) : ""}`;
-  const url = `${base}/notre-portefeuille`;
+  const url = `${base}/stock-picks?onglet=portefeuille`;
   const [push, email] = await Promise.all([sendPush(users.map((u) => u.id), { title, body, url, tag: t.id }), sendEmails(users.filter((u) => u.liveEmail), t, url)]);
   return { push, email };
 }
@@ -89,7 +89,7 @@ async function sendEmails(users: { email: string; name: string }[], t: LiveTrade
 ${t.note ? `<p style="margin:0 0 14px;font-size:15px;line-height:1.5;border-left:3px solid #ececec;padding-left:12px">${esc(t.note)}</p>` : ""}
 <a href="${url}" style="display:inline-block;background:#161616;color:#fff;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px">Voir notre portefeuille</a>
 </div>
-<p style="font-size:12px;color:#8a8a84;line-height:1.5;margin:16px 4px 0">Information sur notre propre portefeuille, pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital.<br>Vous recevez cet e-mail en tant que membre Premium. <a href="${url.replace("/notre-portefeuille", "/parametres")}" style="color:#8a8a84">Gérer mes alertes</a></p>
+<p style="font-size:12px;color:#8a8a84;line-height:1.5;margin:16px 4px 0">Information sur notre propre portefeuille, pas un conseil en investissement personnalisé. Investir comporte un risque de perte en capital.<br>Vous recevez cet e-mail en tant que membre Premium. <a href="${new URL("/parametres", url).href}" style="color:#8a8a84">Gérer mes alertes</a></p>
 </div></body></html>`;
   let sent = 0;
   // Un e-mail par destinataire (jamais d'adresses visibles entre clients), par lots de 100.

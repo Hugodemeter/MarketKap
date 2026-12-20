@@ -42,7 +42,7 @@ export async function MiniPicks({ premium, advisor = false }: { premium: boolean
         : <div className="mini mini-wrap"><Link href={analyse(day.symbol)} className="mini-cover" aria-label={day.name} /><span className="mini-k">{DAY}</span><Logo symbol={day.symbol} name={day.name} src={market.logo(day.symbol)} size={28} /><b>{day.symbol.split(".")[0]}</b>{perf(day.perf)}{obj(goal(day.entryPrice, day.targetPrice), analyse(day.symbol))}</div>}
       {!picks.length ? soon(WEEK, "Bientôt", "un pick par jour")
         : !premium ? lock(WEEK, weekGoal, "Objectif moyen")
-        : <div className="mini mini-wrap"><Link href="/stock-picks#semaine" className="mini-cover" aria-label={WEEK} /><span className="mini-k">{WEEK}</span><span className="mini-stack">{picks.slice(0, 3).map((c) => <Logo key={c.id} symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={22} />)}</span><b>{picks.length} picks</b><small>Tout voir</small>{obj(weekGoal, advisor ? "/stock-picks#semaine" : null, "Objectif moyen")}</div>}
+        : <div className="mini mini-wrap"><Link href="/stock-picks?onglet=picks" className="mini-cover" aria-label={WEEK} /><span className="mini-k">{WEEK}</span><span className="mini-stack">{picks.slice(0, 3).map((c) => <Logo key={c.id} symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} size={22} />)}</span><b>{picks.length} picks</b><small>Tout voir</small>{obj(weekGoal, advisor ? "/stock-picks?onglet=picks" : null, "Objectif moyen")}</div>}
     </div>
   );
 }

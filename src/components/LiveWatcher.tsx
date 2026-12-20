@@ -30,7 +30,7 @@ export function LiveWatcher() {
         if ("Notification" in window && Notification.permission === "granted") {
           for (const t of j.trades) {
             const n = new Notification(`${t.side === "buy" ? "Achat" : "Vente"} : ${t.name}`, { body: `Nouveau mouvement dans notre portefeuille à ${fmt(t.price, t.currency)}`, icon: "/icon-192.png", tag: t.id });
-            n.onclick = () => { window.focus(); location.href = "/notre-portefeuille"; };
+            n.onclick = () => { window.focus(); location.href = "/stock-picks?onglet=portefeuille"; };
           }
         }
       } catch { /* hors ligne : on réessaie au prochain passage */ }
@@ -46,7 +46,7 @@ export function LiveWatcher() {
       {toasts.map((t) => (
         <div key={t.id} className="lv-toast">
           <span className={`lv-side ${t.side}`}>{t.side === "buy" ? "Achat" : "Vente"}</span>
-          <Link href="/notre-portefeuille" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}><b>{t.name}</b><small>Notre portefeuille · à {fmt(t.price, t.currency)}</small></Link>
+          <Link href="/stock-picks?onglet=portefeuille" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}><b>{t.name}</b><small>Notre portefeuille · à {fmt(t.price, t.currency)}</small></Link>
           <button aria-label="Fermer" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}>×</button>
         </div>
       ))}

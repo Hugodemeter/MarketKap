@@ -27,7 +27,7 @@ export default async function GererNotrePortefeuille() {
   return (
     <div className="wrap">
       <div className="pagehd">
-        <div><h1>Notre portefeuille</h1><p className="mute"><Link href="/admin">Admin</Link> · gestion des lignes, comme un portefeuille client. <Link href="/notre-portefeuille">Voir la page clients →</Link></p></div>
+        <div><h1>Notre portefeuille</h1><p className="mute"><Link href="/admin">Admin</Link> · gestion des lignes, comme un portefeuille client. <Link href="/stock-picks?onglet=portefeuille">Voir la page clients →</Link></p></div>
         <AddLiveTradeDialog />
       </div>
 

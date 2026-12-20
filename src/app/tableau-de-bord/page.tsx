@@ -39,7 +39,7 @@ export default async function Dashboard() {
           rows={rows.slice(0, 6).map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
       </div>
 
-      <Link href="/notre-portefeuille" className="lv-bar">
+      <Link href="/stock-picks?onglet=portefeuille" className="lv-bar">
         <span className="lv-live"><i />En direct</span>
         <b>Notre portefeuille</b>
         <span className="lv-bar-t">{!premium ? "Nos achats et ventes en temps réel" : lastMove ? `${lastMove.side === "buy" ? "Achat" : "Vente"} · ${lastMove.name} · ${lastMove.createdAt.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}` : "Aucun mouvement publié pour l'instant"}</span>
@@ -49,7 +49,7 @@ export default async function Dashboard() {
 
       <div className="dc-two">
         <section className="panel">
-          <div className="phd"><h2>Nos stock picks</h2>{premium && <Link href="/stock-picks">Tout voir</Link>}</div>
+          <div className="phd"><h2>Nos stock picks</h2>{premium && <Link href="/stock-picks?onglet=picks">Tout voir</Link>}</div>
           {premium ? (
             <Suspense fallback={<p className="mute">Chargement…</p>}>
               <span className="mp-lab">Stock pick du jour</span>

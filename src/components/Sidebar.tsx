@@ -7,8 +7,7 @@ const LINKS: [string, string, string, boolean, string][] = [
   ["/tableau-de-bord", "Tableau de bord", "home", true, "Accueil"],
   ["/portefeuilles", "Portefeuilles", "wallet", true, "Portefeuille"],
   ["/explorer", "Découvrir", "compass", false, "Découvrir"],
-  ["/stock-picks", "Stock Picks", "megaphone", true, "Picks"],
-  ["/notre-portefeuille", "Notre portefeuille", "pulse", true, "Live"],
+  ["/stock-picks", "Stock Picks", "pulse", true, "Picks"],
   ["/ask-luke", "Ask Luke", "chat", true, "Luke"],
 ];
 
@@ -19,10 +18,10 @@ export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: 
       <Link className="brand" href={loggedIn ? "/tableau-de-bord" : "/"} aria-label="MarketKap, accueil">M</Link>
       <ul>
         {LINKS.filter(([, , , auth]) => loggedIn || !auth).map(([href, label, icon, , short]) => (
-          <li key={href} className={href === "/notre-portefeuille" ? "no-m" : undefined}>
+          <li key={href}>
             <Link href={href} aria-current={path.startsWith(href) ? "page" : undefined} title={label}>
               <Icon name={icon} size={22} /><span>{label}</span><small>{short}</small>
-              {href === "/notre-portefeuille" && liveNew > 0 && <em className="nbadge" aria-label={`${liveNew} nouveau${liveNew > 1 ? "x" : ""} mouvement${liveNew > 1 ? "s" : ""}`}>{liveNew > 9 ? "9+" : liveNew}</em>}
+              {href === "/stock-picks" && liveNew > 0 && <em className="nbadge" aria-label={`${liveNew} nouveau${liveNew > 1 ? "x" : ""} mouvement${liveNew > 1 ? "s" : ""}`}>{liveNew > 9 ? "9+" : liveNew}</em>}
             </Link>
           </li>
         ))}
