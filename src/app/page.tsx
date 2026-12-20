@@ -7,7 +7,7 @@ import { REVIEWS } from "@/lib/reviews";
 import { Pricing } from "@/components/landing/Pricing";
 import { TileLogo } from "@/components/landing/TileLogo";
 
-export const metadata = { title: "MarketKap · Repère. Analyse. Investis." };
+export const metadata = { title: "MarketKap · Les meilleures opportunités, avant tout le monde." };
 
 const FEATURES: [string, string, string][] = [
   ["◎", "Top Pick de la semaine", "Chaque semaine, la mid-cap que nous préférons, avec sa thèse et son objectif. Premium."],
@@ -18,8 +18,8 @@ const FEATURES: [string, string, string][] = [
 
 const FAQ: [string, string][] = [
   ["Est-ce un conseil en investissement ?", "Non. MarketKap est un outil pédagogique : il t'aide à appliquer une méthode et à comprendre ton portefeuille. Tu restes seul décideur, et investir en Bourse comporte un risque de perte en capital."],
-  ["Qu'est-ce qui est gratuit ?", "Le compte gratuit donne accès à ton portefeuille et ton P&L en temps réel, aux fiches et analyses de 20 000 actifs, aux anciens Stock Picks, à la Watchlist et aux données financières. Premium (29,90 € par mois) ajoute les alertes d'opportunités, nos achats et ventes en direct, le Stock Screener avancé et l'intelligence de portefeuille. VIP (99 € par mois) ajoute l'assistant IA personnalisé."],
-  ["Mensuel ou annuel ?", "Premium coûte 29,90 € par mois (environ 0,99 € par jour) ou 249 € par an, soit 20,75 € par mois. VIP coûte 99 € par mois ou 990 € par an, soit 82,50 € par mois. Sans engagement : tu résilies en un clic depuis tes paramètres."],
+  ["Qu'est-ce qui est gratuit ?", "Le compte gratuit donne accès à ton portefeuille et ton P&L en temps réel, aux fiches et analyses de 20 000 actifs, aux anciens Stock Picks, à la Watchlist et aux données financières. Premium (47 € par mois) ajoute les alertes d'opportunités, nos achats et ventes en direct, le Stock Screener avancé et l'intelligence de portefeuille. VIP (149,99 € par mois) ajoute l'assistant IA personnalisé."],
+  ["Mensuel ou annuel ?", "Premium coûte 47 € par mois (environ 1,57 € par jour) ou 399 € par an, soit 33,25 € par mois. VIP coûte 149,99 € par mois ou 999 € par an, soit 83,25 € par mois. Sans engagement : tu résilies en un clic depuis tes paramètres."],
   ["Quels marchés sont couverts ?", "Plus de 8 000 actions (Europe, États-Unis dont tout le Nasdaq, et l’ensemble du MSCI World et du Stoxx Europe 600) et 18 000 ETF, avec un focus sur les moyennes capitalisations en forte croissance."],
   ["Comment fonctionne l'assistant IA ?", "Il lit uniquement ton portefeuille et les règles de la méthode, et t'explique ta situation : concentration, secteurs, réserve, objectifs. Il ne dit jamais « achète » ou « vends »."],
   ["Mes données sont-elles privées ?", "Oui. Ton portefeuille n'est visible que par toi. Les données ne sont ni revendues ni partagées."],
@@ -80,8 +80,8 @@ export default async function Home() {
     <div className="lh">
       <section className="lh-w lh-hero">
         <div>
-          <h1>Repère. <em>Analyse.</em> Investis.</h1>
-          <p className="lh-sub">Les actions à fort potentiel de croissance, trouvées et analysées pour toi. Suis ton portefeuille en temps réel, comprends chaque entreprise et prends de meilleures décisions.</p>
+          <h1>Les meilleures opportunités,<br /> <em>avant tout le monde.</em></h1>
+          <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
           <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Obtenir l&apos;accès</Link></div>
           <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
         </div>
@@ -107,7 +107,7 @@ export default async function Home() {
         <p className="lh-lead">Seul, tu passes tes soirées dans les rapports annuels. En gestion privée, tu paies 1 à 2 % par an. Avec MarketKap, tu gardes la main et tu suis une méthode claire.</p>
         <div className="lh-three">
           <div className="lh-col"><h3>Seul</h3><div className="p">Gratuit, mais ton temps compte</div><ul><li>Des heures de recherche</li><li>Pas de méthode claire</li><li>Décisions sous le coup de l&apos;émotion</li><li className="ok">Tu gardes le contrôle</li></ul></div>
-          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, Premium dès 0,99 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Un stock pick par jour, avec sa thèse</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
+          <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, Premium dès 1,57 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Un stock pick par jour, avec sa thèse</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
           <div className="lh-col"><h3>Gestion privée</h3><div className="p">1 à 2 % de frais par an</div><ul><li>Frais élevés chaque année</li><li>Tu ne choisis rien</li><li>Peu de transparence</li><li className="ok">Zéro effort</li></ul></div>
         </div>
         <p className="lh-swipe">Glisse pour comparer</p>

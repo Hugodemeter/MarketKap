@@ -1,4 +1,4 @@
-/** Offres (Hugo, 17/12 15:53) : Gratuit, Premium (best seller) et VIP. Prix en euros TTC, textes repris mot pour mot. */
+/** Offres (Hugo, 17/12 15:53 ; prix alignés sur Whop le 20/12) : Gratuit, Premium (best seller) et VIP. Prix en euros TTC, textes repris mot pour mot. */
 export type Offer = { id: "premium" | "vip"; name: string; tag: string; desc: string; monthly: number; yearly: number; daily?: number; perks: string[] };
 
 export const FREE = {
@@ -14,7 +14,7 @@ export const FREE = {
 };
 
 export const PREMIUM: Offer & { daily: number } = {
-  id: "premium", name: "Premium", tag: "Best seller", monthly: 29.9, yearly: 249, daily: 0.99,
+  id: "premium", name: "Premium", tag: "Best seller", monthly: 47, yearly: 399, daily: 1.57,
   desc: "Accès aux opportunités, analyses, screener, intelligence de portefeuille et communauté.",
   perks: [
     "Tout ce qu’il y a dans « Gratuit »",
@@ -32,7 +32,7 @@ export const PREMIUM: Offer & { daily: number } = {
 };
 
 export const VIP: Offer = {
-  id: "vip", name: "VIP", tag: "Premium experience", monthly: 99, yearly: 990,
+  id: "vip", name: "VIP", tag: "Premium experience", monthly: 149.99, yearly: 999,
   desc: "Tout Premium + assistant IA personnalisé, recommandations adaptées au portefeuille, alertes individuelles et analyses approfondies.",
   perks: [
     "Tout ce qu’il y a dans « Premium »",
