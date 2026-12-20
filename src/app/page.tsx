@@ -122,8 +122,8 @@ export default async function Home() {
       <section id="offres" className="lh-w lh-sec">
         <div className="lh-pr">
           <div className="lh-k">Tarif</div>
-          <h2>Gratuit pour commencer. <em>Premium</em> ou <em>VIP</em> pour aller plus loin.</h2>
-          <p className="lh-lead c">Sans engagement, en mensuel ou en annuel. Résilie quand tu veux.</p>
+          <h2>Ne passe plus à côté des prochaines <em>pépites boursières</em>.</h2>
+          <p className="lh-lead c">Investis sur les meilleures opportunités en avance et suis les investissements de nos experts en temps réel.</p>
           <Pricing />
           <p className="lh-swipe">Glisse pour comparer les offres</p>
           <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
