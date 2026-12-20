@@ -14,6 +14,8 @@
     "@anthropic-ai/sdk": "^1.22.0",
     "@electric-sql/pglite": "^0.6.3",
     "@vercel/oidc": "^6.0.3",
+    "@whop/elements": "^1.10.0",
+    "@whop/elements-react": "^1.10.0",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
     "lightweight-charts": "^5.4.0",

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   try {
     return NextResponse.redirect(await checkoutUrl(user, offer, period), 303);
   } catch (e) {
-    console.error("Stripe checkout", e);
+    console.error("Checkout", e);
     return to("/abonnement?erreur=1");
   }
 }

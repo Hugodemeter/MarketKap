@@ -1655,3 +1655,14 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
   .lh-end{padding:44px 22px;border-radius:26px;margin-top:56px}
   .lh-faq details{padding:15px 18px;border-radius:14px}
 }
+
+/* Paiement Whop intégré (/abonnement/payer) */
+.pay{max-width:560px;margin:0 auto;padding:20px 0 40px;display:flex;flex-direction:column;gap:14px}
+.pay-back{font-size:14px;color:#5b6070;text-decoration:none;align-self:flex-start}
+.pay-sum{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #D6D9E0;border-radius:18px;padding:18px 20px}
+.pay-sum b{font-family:Satoshi,Inter,sans-serif;font-weight:700;font-size:18px;color:#080B18}
+.pay-price{font-family:Satoshi,Inter,sans-serif;font-size:26px;font-weight:700;color:#0E2EFF}
+.pay-box{background:#fff;border:1px solid #D6D9E0;border-radius:18px;padding:14px;min-height:420px}
+.pay-err{color:#c0392b;font-size:14px;margin:8px}
+.pay-foot{text-align:center}
+@media(max-width:760px){.pay{padding:8px 0 30px}.pay-box{padding:8px;border-radius:14px}}

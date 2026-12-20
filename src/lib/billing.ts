@@ -13,6 +13,8 @@ export type Period = "mensuel" | "annuel";
 const ACTIVE = new Set(["active", "trialing", "past_due"]);
 
 /** Le paiement n'est exigé que lorsque la clé Stripe est configurée (sinon l'app reste ouverte, pour les tests). */
+/** Nom du prestataire affiché aux clients. */
+export const payProvider = () => (whopEnabled() ? "Whop" : "Stripe");
 export const billingEnabled = () => !!process.env.STRIPE_SECRET_KEY || whopEnabled();
 
 let client: Stripe | null = null;

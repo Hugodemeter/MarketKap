@@ -93,15 +93,16 @@ export async function whopPlans(fresh = false): Promise<Record<string, string>> 
 }
 export const whopPlan = async (o: Offer, p: Period) => (await whopPlans())[`${o.id}_${p}`];
 
-/** Page de paiement Whop pour la formule : l'identifiant du compte voyage dans les métadonnées, recopiées sur l'abonnement. */
+/** Paiement Whop intégré à l'app : crée la configuration (l'identifiant du compte voyage dans les métadonnées, recopiées sur l'abonnement)
+ * et renvoie la page interne /abonnement/payer qui affiche le formulaire de carte Whop sans quitter le site. */
 export async function whopCheckoutUrl(u: User, o: Offer, period: Period, base: string) {
   const plan = await whopPlan(o, period);
   if (!plan) throw new Error(`Plan Whop introuvable pour ${o.id} ${period}`);
-  const c = await api<{ purchase_url: string }>("/checkout_configurations", {
+  const c = await api<{ id: string }>("/checkout_configurations", {
     method: "POST",
-    body: JSON.stringify({ mode: "payment", plan_id: plan, metadata: { userId: u.id, offer: o.id, period }, redirect_url: `${base}/abonnement/merci?whop=1` }),
+    body: JSON.stringify({ mode: "payment", variant_id: plan, metadata: { userId: u.id, offer: o.id, period }, redirect_url: `${base}/abonnement/merci?whop=1` }),
   });
-  return new URL(c.purchase_url, "https://whop.com").toString();
+  return `${base}/abonnement/payer?ch=${encodeURIComponent(c.id)}&offre=${o.id}&periode=${period}`;
 }
 
 type Membership = {

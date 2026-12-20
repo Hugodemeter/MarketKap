@@ -14,7 +14,7 @@ export default function Cgv() {
       <h2>3. Prix</h2>
       <p>Premium : {euro(PREMIUM.monthly)} par mois ou {euro(PREMIUM.yearly)} par an. VIP : {euro(VIP.monthly)} par mois ou {euro(VIP.yearly)} par an. Prix en euros toutes taxes comprises. Offre de bienvenue : les comptes créés depuis moins de {WELCOME.days} jours et jamais abonnés paient le premier mois de Premium mensuel {euro(welcomePrice(PREMIUM))}, puis {euro(PREMIUM.monthly)} par mois.</p>
       <h2>4. Paiement et renouvellement</h2>
-      <p>Le paiement se fait par carte via Stripe, au début de chaque période. L&apos;abonnement se renouvelle automatiquement pour la même durée tant qu&apos;il n&apos;est pas résilié. En cas d&apos;échec de paiement, l&apos;accès payant peut être suspendu jusqu&apos;à régularisation.</p>
+      <p>Le paiement se fait par carte via notre prestataire de paiement (Whop ou Stripe), au début de chaque période. L&apos;abonnement se renouvelle automatiquement pour la même durée tant qu&apos;il n&apos;est pas résilié. En cas d&apos;échec de paiement, l&apos;accès payant peut être suspendu jusqu&apos;à régularisation.</p>
       <h2>5. Sans engagement, résiliation</h2>
       <p>L&apos;abonnement est résiliable à tout moment depuis Paramètres, rubrique Abonnement. La résiliation prend effet à la fin de la période en cours, déjà payée ; aucun remboursement au prorata n&apos;est dû. Le compte repasse ensuite en offre Gratuite.</p>
       <h2>6. Droit de rétractation</h2>

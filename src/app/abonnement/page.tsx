@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { billingEnabled, subscribed } from "@/lib/billing";
+import { billingEnabled, payProvider, subscribed } from "@/lib/billing";
 import { OFFERS, PREMIUM, euro } from "@/lib/offers";
 import { isAdvisor } from "@/lib/roles";
 import { Pricing } from "@/components/landing/Pricing";
@@ -31,7 +31,7 @@ export default async function Abonnement({ searchParams }: P) {
       {q.indispo && !paid && <p className="sub-msg err" role="alert">Le paiement n&apos;est pas encore activé sur MarketKap : aucun montant n&apos;a été prélevé. Réessaie un peu plus tard.{isAdvisor(user) && <><br /><b>Conseiller :</b> ajoute STRIPE_SECRET_KEY dans Vercel (Settings, Environment Variables) puis redéploie.</>}</p>}
       {!q.indispo && !billingEnabled() && !paid && <p className="sub-msg">Le paiement en ligne ouvre très bientôt.</p>}
       {!paid && <div className="lh-pr sub-pr"><Pricing to="paiement" current={user.plan} /></div>}
-      <p className="sm mute sub-foot">Paiement sécurisé par Stripe. Résiliable à tout moment depuis tes paramètres.</p>
+      <p className="sm mute sub-foot">Paiement sécurisé par {payProvider()}. Résiliable à tout moment depuis tes paramètres.</p>
     </div>
   );
 }

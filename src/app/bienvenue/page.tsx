@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { isPremium, welcomeEligible } from "@/lib/billing";
+import { isPremium, payProvider, welcomeEligible } from "@/lib/billing";
 import { PREMIUM, WELCOME, euro, welcomePrice } from "@/lib/offers";
 
 export const metadata = { title: "Bienvenue" };
@@ -26,7 +26,7 @@ export default async function Bienvenue() {
         <p className="wel-bill">le 1er mois, puis {euro(PREMIUM.monthly)} facturés chaque mois. Sans engagement, résiliable en un clic.</p>
         <ul>{perks.map((p) => <li key={p}>{p}</li>)}</ul>
         <Link className="lh-btn dark wel-go" href="/abonnement/paiement?offre=premium&periode=mensuel">Profiter de -{WELCOME.percent} % · {euro(welcomePrice(PREMIUM))} le 1er mois</Link>
-        <p className="sm mute wel-foot">Offre valable {WELCOME.days} jours après l&apos;inscription, une seule fois. Paiement sécurisé par Stripe.</p>
+        <p className="sm mute wel-foot">Offre valable {WELCOME.days} jours après l&apos;inscription, une seule fois. Paiement sécurisé par {payProvider()}.</p>
       </div>
     </div>
   );
