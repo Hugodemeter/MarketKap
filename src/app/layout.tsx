@@ -44,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <nav aria-label="Sections">
                 <a href="/#actions">Actions</a><a href="/#offres">Offres</a><a href="/#comment">Comment ça marche</a><a href="/#avis">Avis</a>
               </nav>
+              <details className="pmenu"><summary>Menu</summary><div><a href="/#actions">Actions</a><a href="/#offres">Offres</a><a href="/#comment">Comment ça marche</a><a href="/#avis">Avis</a><Link href="/connexion">Connexion</Link></div></details>
               <div className="pcta"><Link className="lh-btn ghost sm" href="/connexion">Connexion</Link><Link className="lh-btn dark sm" href="/inscription">Obtenir l&apos;accès</Link></div>
             </header>
           }

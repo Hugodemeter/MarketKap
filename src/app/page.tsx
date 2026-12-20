@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StickyCta } from "@/components/landing/StickyCta";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
@@ -82,8 +83,9 @@ export default async function Home() {
         <div>
           <h1>Les meilleures opportunités,<br /> <em>avant tout le monde.</em></h1>
           <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
-          <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Obtenir l&apos;accès</Link></div>
+          <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
           <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
+          <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
         </div>
         <div className="lh-shot" aria-hidden="true">
           <div className="row">
@@ -162,7 +164,7 @@ export default async function Home() {
         )}
       </section>
 
-      <section className="lh-w lh-sec lh-faq">
+      <section id="faq" className="lh-w lh-sec lh-faq">
         <h2>Questions <em>fréquentes</em>.</h2>
         <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       </section>
@@ -170,6 +172,7 @@ export default async function Home() {
       <section className="lh-w">
         <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Crée ton compte gratuit dès aujourd&apos;hui.</p><Link className="lh-btn lime" href="/inscription">Commencer gratuitement →</Link></div>
       </section>
+      <StickyCta />
     </div>
   );
 }

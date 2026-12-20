@@ -1666,3 +1666,66 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .pay-err{color:#c0392b;font-size:14px;margin:8px}
 .pay-foot{text-align:center}
 @media(max-width:760px){.pay{padding:8px 0 30px}.pay-box{padding:8px;border-radius:14px}}
+
+/* Page d'accueil mobile, version fluide (maquette 20/12) */
+.lh-trust,.lh-sticky{display:none}
+@media(max-width:760px){
+  html{scroll-behavior:smooth}
+  .pnav{padding:10px 16px}
+  .pnav .pcta .lh-btn.dark{padding:8px 14px;font-size:13px}
+  .lh-hero{padding-top:28px;padding-bottom:28px;gap:26px}
+  .lh h1{font-size:36px;line-height:1.04;margin:0 0 14px}
+  .lh h1 em{font-size:1em;display:inline}
+  .lh h1 br{display:none}
+  .lh-sub{font-size:15.5px;line-height:1.5;margin:0 0 22px}
+  .lh-cta{display:block}
+  .lh-cta .lh-btn{display:flex;width:100%;height:52px;font-size:16px}
+  .lh-risk{text-align:center;font-size:12px;margin-top:10px}
+  .lh-trust{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:18px 0 0}
+  .lh-trust li{font-size:12.5px;color:#080B18;background:#EEF1FF;border-radius:99px;padding:6px 11px}
+  .lh-trust li::before{content:"✓ ";color:#0E2EFF;font-weight:700}
+  .lh-shot{padding:12px;border-radius:22px;box-shadow:0 24px 50px -30px rgba(14,46,255,.4)}
+  .lh-shot .row{grid-template-columns:1.25fr 1fr;gap:10px;align-items:stretch}
+  .lh-shot .sc{padding:12px;border-radius:14px}
+  .lh-shot .sc>b{font-size:19px}
+  .lh-shot .up,.lh-shot .dn{font-size:12px}
+  .lh-shot svg{height:48px}
+  .lh-shot .sc.l{display:flex;flex-direction:column;justify-content:center}
+  .lh-six{margin-top:8px;font-size:11px}
+  .lh-shot .lst{margin-top:10px;padding:4px 12px}
+  .lh-shot .lst div{padding:8px 0;font-size:13px}
+  .lh-sticky{display:block;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;transform:translateY(140%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none}
+  .lh-sticky.on{transform:none;opacity:1;pointer-events:auto}
+  .lh-sticky .lh-btn{display:flex;width:100%;height:52px;font-size:16px;box-shadow:0 12px 30px -10px rgba(14,46,255,.6)}
+  .lh{padding-bottom:80px}
+}
+/* v2 : UX inspirée de la référence de Hugo (header en pilule, hero plein écran, badges, bulle d'aide), charte MarketKap */
+.pmenu,.lh-cta .arr,.lh-help{display:none}
+@media(max-width:760px){
+  .pnav{position:sticky;top:10px;margin:10px 10px 0;padding:8px 8px 8px 14px;border:1px solid #D6D9E0;border-radius:999px;background:rgba(255,255,255,.88);box-shadow:0 10px 30px -18px rgba(8,11,24,.35);gap:8px}
+  .pnav .pbrand{font-size:16px}.pnav .pb-logo{width:26px;height:26px}
+  .pcta{margin-left:0;gap:6px}.pcta .lh-btn.ghost{display:none}
+  .pmenu{display:block;position:relative;margin-left:auto}
+  .pmenu summary{list-style:none;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#080B18;border:1px solid #D6D9E0;border-radius:999px;padding:8px 13px;background:#fff}
+  .pmenu summary::-webkit-details-marker{display:none}
+  .pmenu[open] summary{background:#080B18;color:#fff;border-color:#080B18}
+  .pmenu>div{position:absolute;right:0;top:calc(100% + 10px);min-width:220px;background:#fff;border:1px solid #D6D9E0;border-radius:18px;padding:8px;box-shadow:0 24px 50px -20px rgba(8,11,24,.35);display:flex;flex-direction:column}
+  .pmenu>div a{padding:12px 14px;border-radius:12px;color:#080B18;text-decoration:none;font-size:15px}
+  .pmenu>div a:active{background:#EEF1FF}
+  .pnav .pcta .lh-btn.dark{padding:9px 14px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+  .lh-hero{padding-top:0}
+  .lh-hero>div:first-child{min-height:calc(100svh - 74px);display:flex;flex-direction:column;justify-content:center;padding:20px 0 90px}
+  .lh h1{font-size:34px;line-height:1.08}
+  .lh h1 br{display:block}
+  .lh-cta .lh-btn{width:auto;display:inline-flex;height:56px;padding:0 8px 0 24px;gap:16px;font-size:15px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+  .lh-cta .arr{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);font-size:18px}
+  .lh-risk{text-align:left}
+  .lh-trust{gap:6px}
+  .lh-trust li{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;letter-spacing:.07em;padding:5px 9px!important;text-transform:uppercase;background:#fff;border:1px solid #D6D9E0;padding:6px 11px}
+  .lh-trust li::before{content:none}
+  .lh-help{display:flex;align-items:center;gap:12px;position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;background:#080B18;color:#fff;text-decoration:none;border-radius:18px;padding:14px 14px 14px 18px;font-size:15px;box-shadow:0 14px 30px -12px rgba(8,11,24,.5);transform:translateY(140%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none}
+  .lh-help.on{transform:none;opacity:1;pointer-events:auto}
+  .lh-help span{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1.5px solid #fff;font-weight:700;font-size:14px}
+  .lh-sticky .lh-btn{justify-content:space-between;padding:0 8px 0 22px;height:58px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:15px}
+  .lh-sticky .arr{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18);font-size:18px}
+}
