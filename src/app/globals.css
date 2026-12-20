@@ -1884,7 +1884,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .srh-rate{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid #D6D9E0;border-radius:99px;padding:8px 16px 8px 12px;font-size:13px;color:#5B6178;margin-bottom:26px;box-shadow:0 6px 20px -12px rgba(8,11,24,.25)}
 .srh-rate b{color:#080B18;font-weight:700}.srh-stars{color:#0E2EFF;letter-spacing:1px;font-size:13px}
 .sr-hero h1{font-size:clamp(44px,6.6vw,92px);line-height:1.02;margin:0;max-width:none}
-.srh-grad{font-style:normal;background:linear-gradient(95deg,#0E2EFF 0%,#3D5BFF 35%,#7D8BFF 65%,#0E2EFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.srh-grad{font-style:normal;background:linear-gradient(95deg,#080B18 0%,#0B1A8C 30%,#0E2EFF 65%,#3D5BFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .srh-row{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-top:56px}
 .srh-row .lh-sub{margin:0;max-width:520px}
 .srh-act{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
