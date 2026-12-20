@@ -1483,3 +1483,13 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 }
 @media(max-width:760px){.sl-ed-m{margin:4px 0 0 40px}.sl-ed-m .sl-ed-f{left:0;right:auto;width:min(280px,80vw)}}
 @media(max-width:760px){.sl-t{font-size:13px}.sl-t td:not(:first-child){padding-left:8px}.sl-t .sl-per{white-space:normal;max-width:84px;margin-left:auto;line-height:1.25}.sl-card{padding:12px 14px}}
+/* Tableau de bord (20/12) : plus d'espace vide entre les chiffres et la courbe ; la courbe remplit la carte */
+.bal-ft{margin-top:0!important;padding-top:14px;flex:1 1 auto;align-items:stretch;min-height:0}
+.bal-ft .bal-act{align-self:flex-end}
+.bal-ft .bal-cv{height:auto;min-height:110px}
+.dp-h{display:flex;align-items:center;gap:10px}
+.dp-move{display:flex;align-items:center;gap:12px;border:1px solid #f0f0f0;border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none;margin-bottom:14px}
+.dp-move:hover{border-color:#d4d4d4}
+.dp-move>span:last-child{display:grid;min-width:0}.dp-move b{font-weight:500}
+.dp-move small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.bal-ft .bal-cv{min-height:84px}}
