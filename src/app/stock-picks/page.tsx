@@ -13,6 +13,7 @@ import { LiveTradeForm } from "@/components/LiveTradeForm";
 import { AutoRefresh, NotifyButton } from "@/components/LiveWatcher";
 import { PremiumLock } from "@/components/PremiumLock";
 import { Logo } from "@/components/Logo";
+import { EditNumbersForm } from "@/components/EditNumbersForm";
 
 // Rédaction par l'IA d'un pick publié : laisser jusqu'à 5 minutes.
 export const maxDuration = 300;
@@ -203,21 +204,9 @@ async function lineTargets() {
 /** Admin : petit formulaire en ligne pour corriger le prix d'achat et l'objectif (pick ou ligne du portefeuille). */
 function EditNumbers({ r }: { r: Row }) {
   const pf = r.status === "Portefeuille";
-  const action = pf ? editLiveNumbers.bind(null, r.symbol) : editPickNumbers.bind(null, r.id!);
   const fmt = (v?: number | null) => (v == null ? "" : String(Math.round(v * 100) / 100));
-  return (
-    <details className="sl-ed">
-      <summary className="sm mute">Modifier</summary>
-      <form action={action} className="sl-ed-f">
-        <b>{r.name}</b>
-        <label>{pf ? "PRU" : "Prix d'achat"} ({r.currency})<input name={pf ? "pru" : "entryPrice"} inputMode="decimal" defaultValue={fmt(pf ? r.pru : r.entry)} required /></label>
-        <label>Objectif ({r.currency})<input name="targetPrice" inputMode="decimal" defaultValue={fmt(r.target)} placeholder="Vide = aucun" /></label>
-        <button className="pill-btn dark">Enregistrer</button>
-        {!pf && <Link className="sm mute" href={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`}>Titre, date, horizon, sortie →</Link>}
-        {pf && <small className="mute">Le PRU ajuste nos prix d&apos;achat de ce titre, sans alerte aux membres.</small>}
-      </form>
-    </details>
-  );
+  return <EditNumbersForm action={pf ? editLiveNumbers.bind(null, r.symbol) : editPickNumbers.bind(null, r.id!)} name={r.name} pf={pf} currency={r.currency}
+    price={fmt(pf ? r.pru : r.entry)} target={fmt(r.target)} more={pf ? undefined : `/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
 }
 
 function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Tab; showStatus: boolean; showW: boolean; showPru: boolean; advisor: boolean }) {

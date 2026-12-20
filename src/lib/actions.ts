@@ -538,20 +538,22 @@ export async function setLiveEmail(on: boolean) {
   revalidatePath("/parametres");
 }
 
+/** Lit un prix saisi librement : « 1 250,50 € », « $250 », « 250.5 »… (vide = null, illisible = NaN). */
 const posNum = (v: FormDataEntryValue | null) => {
-  const raw = String(v ?? "").replace(/\s/g, "").replace(",", ".").trim();
+  const raw = String(v ?? "").replace(/[\s\u00a0\u202f$€£¥]|US|EUR|USD/gi, "").replace(",", ".").trim();
   return raw === "" ? null : Number(raw);
 };
 
 /** Admin, page Stock Picks : corrige le prix d'achat (cours de publication) et l'objectif d'un stock pick. */
-export async function editPickNumbers(id: string, fd: FormData) {
+export async function editPickNumbers(id: string, _: FormState, fd: FormData): Promise<FormState> {
   await requireAdvisor();
   const entry = posNum(fd.get("entryPrice")), target = posNum(fd.get("targetPrice"));
-  if (entry != null && !(entry > 0)) return;
-  if (target != null && !(target > 0)) return;
+  if (entry != null && !(entry > 0)) return { error: "Prix d'achat invalide." };
+  if (target != null && !(target > 0)) return { error: "Objectif invalide." };
   const db = await getDb();
   await db.update(schema.calls).set({ ...(entry != null ? { entryPrice: entry } : {}), targetPrice: target }).where(eq(schema.calls.id, id));
   revalidatePath("/stock-picks", "layout"); revalidatePath("/tableau-de-bord"); revalidatePath("/explorer");
+  return { ok: true };
 }
 
 /**
@@ -559,11 +561,11 @@ export async function editPickNumbers(id: string, fd: FormData) {
  * Le PRU est corrigé en ajustant d'un même facteur les prix d'achat de ce titre : le journal des mouvements est gardé, sans alerte.
  * L'objectif d'une ligne est rangé dans app_settings (pftarget:SYM) ; vide = on retire l'objectif.
  */
-export async function editLiveNumbers(symbol: string, fd: FormData) {
+export async function editLiveNumbers(symbol: string, _: FormState, fd: FormData): Promise<FormState> {
   await requireAdvisor();
   const pru = posNum(fd.get("pru")), target = posNum(fd.get("targetPrice"));
-  if (pru != null && !(pru > 0)) return;
-  if (target != null && !(target > 0)) return;
+  if (pru != null && !(pru > 0)) return { error: "PRU invalide." };
+  if (target != null && !(target > 0)) return { error: "Objectif invalide." };
   const db = await getDb();
   if (pru != null) {
     const { livePortfolio } = await import("./live");
@@ -578,4 +580,5 @@ export async function editLiveNumbers(symbol: string, fd: FormData) {
   if (target == null) await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
   else await db.insert(schema.appSettings).values({ key, value: String(target) }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: String(target) } });
   revalidatePath("/stock-picks"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
+  return { ok: true };
 }
