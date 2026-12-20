@@ -82,7 +82,7 @@ export default async function Home() {
       <section className="lh-w lh-hero sr-hero">
         <div className="srh">
           {HERO_RATING && (
-            <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}</b>/5 sur {HERO_RATING.count.toLocaleString("fr-FR")} avis</span></div>
+            <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}/5</b> · {HERO_RATING.count.toLocaleString("fr-FR")} avis clients</span></div>
           )}
           <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
           <div className="srh-row">
