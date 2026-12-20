@@ -1938,3 +1938,12 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
   .srh-act .lh-trust{justify-content:center}
   .sr-hero .lh-risk{text-align:center!important}
 }
+/* Résultats visibles juste sous le hero (Hugo 2026-12-21) : les tuiles de perf passent avant le titre de section */
+.lh-rec{display:flex;flex-direction:column;padding-top:28px!important}
+.lh-rec>.lh-mq{order:-2}
+.lh-rec>.lh-mq+.lh-mq{order:-1}
+.lh-rec>.lh-mq:first-of-type{margin-top:0}
+.lh-rec>.lh-w{margin-top:44px}
+.sr-hero{padding-bottom:44px!important}
+@media (max-width:760px){.lh-rec{padding-top:18px!important}.lh-rec>.lh-w{margin-top:32px}.lh-hero.sr-hero>.srh{padding-bottom:20px!important}}
+@media (max-width:760px){.lh-hero.sr-hero{padding-bottom:16px!important}.lh-hero.sr-hero>.srh{padding:96px 0 0!important}.lh-rec{padding-top:8px!important}}
