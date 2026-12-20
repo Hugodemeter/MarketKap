@@ -1614,3 +1614,44 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .lh-shot stop:first-child{stop-color:#0E2EFF;stop-opacity:.14}.lh-shot stop:last-child{stop-color:#0E2EFF;stop-opacity:0}
 .pnav{background:rgba(255,255,255,.9)!important;border-bottom:1px solid #EEF0F4}
 .lh-pc .a3 svg g{stroke:#080B18}
+/* Accueil mobile : sections en carrousels, offres plus courtes */
+.lh-more{position:absolute;opacity:0;pointer-events:none}
+.lh-more-l,.lh-swipe{display:none}
+@media(max-width:760px){
+  .lh-sec,.lh-rec{padding-top:48px}
+  .lh h1{font-size:42px}.lh h2{font-size:30px;line-height:1.08}
+  .lh-lead{font-size:15.5px}
+  .lh-three,.lh-tiers,.lh-pcards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:24px -18px 0;padding:16px 18px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:0 18px}
+  .lh-three::-webkit-scrollbar,.lh-tiers::-webkit-scrollbar,.lh-pcards::-webkit-scrollbar{display:none}
+  .lh-three>*,.lh-tiers>*,.lh-pcards>*{flex:0 0 84%;scroll-snap-align:start}
+  .lh-tiers{align-items:flex-start}
+  .lh-col.mk,.lh-tier.pop{order:-1;transform:none}
+  .lh-swipe{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:#5B6178;margin:12px 0 0;text-align:center}
+  .lh-swipe::before,.lh-swipe::after{content:"";width:5px;height:5px;border-radius:50%;background:#0E2EFF}
+  .lh-swipe::after{background:#D6D9E0}
+  /* Offres : plus de double cadre, cartes plus compactes */
+  .lh-pr{background:none;border:0;padding:0;border-radius:0;text-align:left}
+  .lh-pr .lh-lead.c{text-align:left;margin:0}
+  .lh-tier{padding:22px 20px;border-radius:22px}
+  .lh-tier .lh-d{min-height:0;margin:6px 0 14px}
+  .lh-price{font-size:40px}
+  .lh-tier ul{font-size:14px;gap:8px}
+  .lh-tier ul li:nth-child(n+6){display:none}
+  .lh-more:checked+ul li{display:flex}
+  .lh-more-l{display:block;margin-top:12px;font-size:13.5px;font-weight:500;color:#0E2EFF;cursor:pointer}
+  .lh-tier.pop .lh-more-l{color:#9DADFF}
+  .lh-more-l .c{display:none}.lh-more:checked~.lh-more-l .o{display:none}.lh-more:checked~.lh-more-l .c{display:inline}
+  .lh-guar{gap:10px 18px;justify-content:flex-start;margin-top:18px}
+  /* Fonctionnalités : liste compacte icône + texte */
+  .lh-feat{gap:10px;margin-top:24px}
+  .lh-f{min-height:0;display:grid;grid-template-columns:40px 1fr;column-gap:14px;padding:16px;border-radius:18px}
+  .lh-f .ic{grid-row:span 2;margin:0;width:40px;height:40px}
+  .lh-f h3{font-size:16px;margin:0 0 3px;align-self:end}.lh-f p{font-size:13.5px}
+  /* Étapes : visuels plus bas */
+  .lh-pc .art{height:150px}
+  .lh-pc h3{font-size:18px;margin:16px 12px 6px}.lh-pc p{margin:0 12px;font-size:14px}
+  .lh-pcards+.lh-swipe{margin-bottom:22px}
+  .lh-col{padding:22px 20px}
+  .lh-end{padding:44px 22px;border-radius:26px;margin-top:56px}
+  .lh-faq details{padding:15px 18px;border-radius:14px}
+}

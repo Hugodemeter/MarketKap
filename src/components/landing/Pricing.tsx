@@ -18,7 +18,7 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
       </div>
       <p className="lh-d">{o.desc}</p>
       <Link className={`lh-btn ${pop ? "lime" : "dark"}`} href={to === "paiement" ? `/abonnement/choix?offre=${o.id}` : `/inscription?offre=${o.id}`}>{current === o.id ? "Ta formule actuelle" : `Choisir ${o.name} · ${euro(o.monthly)}/mois`}</Link>
-      <ul>{o.perks.map((p) => <li key={p}>{p}</li>)}</ul>
+      <Perks id={`${to}-${o.id}`} perks={o.perks} />
     </div>
   );
   return (
@@ -32,10 +32,22 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
         {to === "inscription"
           ? <Link className="lh-btn ghost" href="/inscription">Créer mon compte</Link>
           : <Link className="lh-btn ghost" href="/tableau-de-bord">{current ? "Retour à l'app" : "Ta formule actuelle"}</Link>}
-        <ul>{FREE.perks.map((p) => <li key={p}>{p}</li>)}</ul>
+        <Perks id={`${to}-free`} perks={FREE.perks} />
       </div>
       {paid(PREMIUM, true)}
       {paid(VIP, false)}
     </div>
+  );
+}
+
+/** Liste des avantages. Sur mobile, seuls les 5 premiers s'affichent, le reste s'ouvre avec « Voir tout » (sans JavaScript). */
+function Perks({ id, perks }: { id: string; perks: readonly string[] }) {
+  const more = perks.length > 5;
+  return (
+    <>
+      {more && <input type="checkbox" id={`perks-${id}`} className="lh-more" />}
+      <ul>{perks.map((p) => <li key={p}>{p}</li>)}</ul>
+      {more && <label htmlFor={`perks-${id}`} className="lh-more-l"><span className="o">Voir les {perks.length} avantages</span><span className="c">Réduire</span></label>}
+    </>
   );
 }

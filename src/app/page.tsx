@@ -110,6 +110,7 @@ export default async function Home() {
           <div className="lh-col mk"><h3>MarketKap</h3><div className="p">Gratuit, Premium dès 0,99 € par jour</div><ul><li className="ok">Une méthode éprouvée, appliquée à ton portefeuille</li><li className="ok">Un stock pick par jour, avec sa thèse</li><li className="ok">Un Top Pick chaque semaine</li><li className="ok">Tu gardes le contrôle</li></ul></div>
           <div className="lh-col"><h3>Gestion privée</h3><div className="p">1 à 2 % de frais par an</div><ul><li>Frais élevés chaque année</li><li>Tu ne choisis rien</li><li>Peu de transparence</li><li className="ok">Zéro effort</li></ul></div>
         </div>
+        <p className="lh-swipe">Glisse pour comparer</p>
       </section>
 
       <section className="lh-w lh-sec">
@@ -127,6 +128,7 @@ export default async function Home() {
           <h2>Gratuit pour commencer. <em>Premium</em> ou <em>VIP</em> pour aller plus loin.</h2>
           <p className="lh-lead c">Sans engagement, en mensuel ou en annuel. Résilie quand tu veux.</p>
           <Pricing />
+          <p className="lh-swipe">Glisse pour comparer les offres</p>
           <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
         </div>
       </section>
@@ -138,6 +140,7 @@ export default async function Home() {
           <div className="lh-pc"><div className="art a2"><ArtFunnel /></div><h3>Reçois les pépites</h3><p>On part du marché, on isole la niche qui croît de plus de 15 % par an, puis le pure player qui la domine. Tu reçois le call avec sa thèse.</p></div>
           <div className="lh-pc"><div className="art a3"><ArtTarget /></div><h3>Vise l&apos;objectif</h3><p>Chaque achat a un prix cible. Tu suis sa progression en temps réel.</p></div>
         </div>
+        <p className="lh-swipe">Glisse pour voir les 3 étapes</p>
         <Link className="lh-btn dark big" href="/inscription">Commencer maintenant <span className="arr">→</span></Link>
       </section>
 
