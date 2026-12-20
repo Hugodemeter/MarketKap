@@ -4,6 +4,6 @@ import { AuthForm } from "@/components/AuthForm";
 
 export const metadata = { title: "Connexion" };
 export default async function Page() {
-  if (await getUser()) redirect("/portefeuilles");
-  return <section className="band"><AuthForm mode="login" /></section>;
+  if (await getUser()) redirect("/tableau-de-bord");
+  return <section><AuthForm mode="login" /></section>;
 }

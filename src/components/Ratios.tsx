@@ -14,7 +14,7 @@ export function Ratios({ groups, currency }: { groups: RatioGroup[]; currency: s
           </div>
         </section>
       ))}
-      <p className="note">Calculés sur le dernier exercice publié et le cours actuel. ROIC = résultat opérationnel après impôt (25 %) / (capitaux propres + dette nette).</p>
+      <p className="note">Flux sur les 12 derniers mois, dernier bilan publié, cours actuel. Dette totale = dettes financières + dettes locatives ; dette nette = dette totale − trésorerie − placements à court terme. ROE, ROA, ROIC et ROCE sur le bilan moyen de l&apos;année. ROIC = résultat opérationnel après impôt / (capitaux propres + dette nette).</p>
     </>
   );
 }

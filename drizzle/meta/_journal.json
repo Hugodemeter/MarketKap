@@ -8,6 +8,76 @@
       "when": 1797410071177,
       "tag": "0000_legal_valeria_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797417622006,
+      "tag": "0001_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797461960203,
+      "tag": "0002_abonnements",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797463299895,
+      "tag": "0003_pick_annee",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797464947864,
+      "tag": "0004_admin_toppick",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797466615413,
+      "tag": "0005_stock_picks",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797467432227,
+      "tag": "0006_notre_analyse",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797496949228,
+      "tag": "0007_portefeuille_live",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797497754102,
+      "tag": "0008_alertes_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797512063026,
+      "tag": "0009_vip_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797515156341,
+      "tag": "0010_pick_conviction",
+      "breakpoints": true
     }
   ]
 }

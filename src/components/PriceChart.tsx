@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AreaSeries, CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IChartApi, type Time } from "lightweight-charts";
+import { AreaSeries, CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, TrackingModeExitMode, type IChartApi, type Time } from "lightweight-charts";
 import { rsi, sma } from "@/lib/analysis";
 import type { Bar } from "@/lib/market/types";
 import { useThemeColors } from "./useThemeColors";
@@ -23,11 +23,14 @@ export function PriceChart({ bars, currency }: { bars: Bar[]; currency: string }
     const fmt = new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 });
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: col["--panel"] }, textColor: col["--mute"], fontFamily: "Inter, sans-serif", panes: { separatorColor: col["--line"] } },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: col["--mute"], fontFamily: "Inter, sans-serif", panes: { separatorColor: col["--line"] } },
       grid: { vertLines: { visible: false }, horzLines: { color: col["--line"] } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false },
       localization: { locale: "fr-FR", priceFormatter: (p: number) => fmt.format(p) },
+      // Mobile : le doigt qui glisse déplace le curseur et affiche les valeurs (pas de défilement du graphique).
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: false, vertTouchDrag: false },
+      trackingMode: { exitMode: TrackingModeExitMode.OnTouchEnd },
       crosshair: { horzLine: { labelBackgroundColor: col["--ink"] }, vertLine: { labelBackgroundColor: col["--ink"] } },
     });
     chart.current = c;
@@ -36,7 +39,7 @@ export function PriceChart({ bars, currency }: { bars: Bar[]; currency: string }
       c.addSeries(CandlestickSeries, { upColor: col["--up"], downColor: col["--dn"], wickUpColor: col["--up"], wickDownColor: col["--dn"], borderVisible: false })
         .setData(bars.map((b) => ({ time: b.time as Time, open: b.open, high: b.high, low: b.low, close: b.close })));
     } else {
-      c.addSeries(AreaSeries, { lineColor: col["--acc"], topColor: col["--acc"].replace("rgb(", "rgba(").replace(")", ",.25)"), bottomColor: "rgba(0,0,0,0)", lineWidth: 2 })
+      c.addSeries(AreaSeries, { lineColor: "#0E2EFF", topColor: "rgba(14,46,255,.10)", bottomColor: "rgba(14,46,255,0)", lineWidth: 1 })
         .setData(bars.map((b) => ({ time: b.time as Time, value: b.close })));
     }
     const line = (vals: (number | null)[], color: string, pane = 0, style = 0) => {

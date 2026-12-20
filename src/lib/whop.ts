@@ -1,0 +1,216 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import type { User } from "@/lib/auth";
+import type { Offer } from "@/lib/offers";
+
+/**
+ * Paiement par Whop (prioritaire sur Stripe quand WHOP_API_KEY est configurée).
+ * Variables Vercel obligatoires : WHOP_API_KEY, WHOP_WEBHOOK_SECRET.
+ * Les 4 plans sont retrouvés tout seuls dans le compte Whop : produit dont le nom contient « VIP » → VIP, sinon Premium ;
+ * facturation tous les ~30 jours → mensuel, ~365 jours → annuel. Surcharge possible par variable :
+ * WHOP_PLAN_PREMIUM_MENSUEL, WHOP_PLAN_PREMIUM_ANNUEL, WHOP_PLAN_VIP_MENSUEL, WHOP_PLAN_VIP_ANNUEL (identifiants plan_…).
+ */
+type Period = "mensuel" | "annuel";
+const API = "https://api.whop.com/api/v1";
+const PAIRS: [Offer["id"], Period][] = [["premium", "mensuel"], ["premium", "annuel"], ["vip", "mensuel"], ["vip", "annuel"]];
+const planEnv = (o: string, p: Period) => process.env[`WHOP_PLAN_${o.toUpperCase()}_${p.toUpperCase()}`]?.trim();
+
+export const whopEnabled = () => !!process.env.WHOP_API_KEY;
+/** Cookie qui garde la référence du paiement fait avant la création du compte. */
+export const WHOP_REF_COOKIE = "mk_whop_ref";
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${process.env.WHOP_API_KEY}`, "Content-Type": "application/json", ...init?.headers },
+    cache: "no-store",
+  });
+  if (!r.ok) throw new Error(`Whop ${path} ${r.status} ${await r.text().catch(() => "")}`);
+  return r.json() as Promise<T>;
+}
+
+type Variant = { id: string; billing_type?: string | null; plan_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; product?: { title?: string | null } | null };
+type Page = { data?: Variant[]; page_info?: { has_next_page?: boolean; end_cursor?: string } };
+let plansCache: { at: number; map: Record<string, string> } | null = null;
+/** Dernier diagnostic (affiché par /api/whop/plans) : compte, plans vus, erreur éventuelle. */
+export let whopDiag: { at?: string; account?: string; source?: string; seen?: { id: string; produit: string; type: string; jours: number | null; visibilite: string }[]; erreur?: string } = {};
+
+async function listAll(path: string): Promise<Variant[]> {
+  const all: Variant[] = [];
+  let after = "";
+  for (let i = 0; i < 5; i++) {
+    const page = await api<Page>(`${path}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
+    all.push(...(page.data ?? []));
+    if (!page.page_info?.has_next_page || !page.page_info.end_cursor) break;
+    after = page.page_info.end_cursor;
+  }
+  return all;
+}
+
+/** Plans Whop par formule (« premium_mensuel » → plan_…), lus dans le compte Whop et gardés 10 minutes. */
+export async function whopPlans(fresh = false): Promise<Record<string, string>> {
+  const map: Record<string, string> = {};
+  if (!fresh && plansCache && Date.now() - plansCache.at < 600_000) Object.assign(map, plansCache.map);
+  else {
+    const diag: typeof whopDiag = { at: new Date().toISOString() };
+    const errs: string[] = [];
+    try {
+      let account = process.env.WHOP_ACCOUNT_ID?.trim() || "";
+      if (!account) {
+        try { account = (await api<{ id: string }>("/accounts/me")).id; } catch (e) { errs.push(String((e as Error).message)); }
+      }
+      if (!account) {
+        try { account = (await api<{ id: string }>("/companies/me")).id; } catch (e) { errs.push(String((e as Error).message)); }
+      }
+      diag.account = account || undefined;
+      let all: Variant[] = [];
+      if (account) {
+        const a = encodeURIComponent(account);
+        for (const [src, path] of [["variants", `/variants?account_id=${a}`], ["plans", `/plans?company_id=${a}`]] as const) {
+          try { all = await listAll(path); diag.source = src; if (all.length) break; } catch (e) { errs.push(String((e as Error).message)); }
+        }
+      }
+      diag.seen = all.map((v) => ({ id: v.id, produit: v.product?.title ?? "?", type: v.billing_type ?? v.plan_type ?? "?", jours: v.billing_period ?? null, visibilite: v.visibility ?? "?" }));
+      // Du plus ancien au plus récent : en cas de doublon, le plan le plus récent l'emporte.
+      all.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      for (const v of all) {
+        const type = v.billing_type ?? v.plan_type;
+        if (type !== "renewal" || !v.billing_period || v.visibility === "archived") continue;
+        const offer = /vip/i.test(v.product?.title ?? "") ? "vip" : "premium";
+        const period = v.billing_period >= 300 ? "annuel" : v.billing_period >= 25 && v.billing_period <= 35 ? "mensuel" : null;
+        if (period) map[`${offer}_${period}`] = v.id;
+      }
+      if (all.length) plansCache = { at: Date.now(), map: { ...map } };
+    } catch (e) {
+      errs.push(String((e as Error).message));
+    }
+    if (errs.length) diag.erreur = errs.join(" | ").slice(0, 1500);
+    whopDiag = diag;
+    console.log("Whop plans", JSON.stringify({ ...diag, map }));
+  }
+  for (const [o, p] of PAIRS) { const env = planEnv(o, p); if (env) map[`${o}_${p}`] = env; }
+  return map;
+}
+export const whopPlan = async (o: Offer, p: Period) => (await whopPlans())[`${o.id}_${p}`];
+
+/** Paiement Whop intégré à l'app : crée la configuration (l'identifiant du compte voyage dans les métadonnées, recopiées sur l'abonnement)
+ * et renvoie la page interne /abonnement/payer qui affiche le formulaire de carte Whop sans quitter le site. */
+export async function whopCheckoutUrl(u: User, o: Offer, period: Period, base: string) {
+  const plan = await whopPlan(o, period);
+  if (!plan) throw new Error(`Plan Whop introuvable pour ${o.id} ${period}`);
+  const c = await api<{ id: string }>("/checkout_configurations", {
+    method: "POST",
+    body: JSON.stringify({ mode: "payment", variant_id: plan, metadata: { userId: u.id, offer: o.id, period }, redirect_url: `${base}/abonnement/merci?whop=1` }),
+  });
+  return `${base}/abonnement/payer?ch=${encodeURIComponent(c.id)}&offre=${o.id}&periode=${period}`;
+}
+
+/** Tunnel : configuration de paiement Whop pour une formule, avec une référence qui relie ensuite le paiement au compte
+ * (créé après le paiement). Renvoie l'identifiant ch_… que le formulaire intégré utilise. */
+export async function whopCreateCheckout(o: Offer, period: Period, ref: string, base: string, userId?: string) {
+  const plan = await whopPlan(o, period);
+  if (!plan) throw new Error(`Plan Whop introuvable pour ${o.id} ${period}`);
+  const metadata: Record<string, string> = { ref, offer: o.id, period };
+  if (userId) metadata.userId = userId;
+  const c = await api<{ id: string }>("/checkout_configurations", {
+    method: "POST",
+    body: JSON.stringify({ mode: "payment", variant_id: plan, metadata, redirect_url: `${base}/abonnement/compte?ref=${encodeURIComponent(ref)}` }),
+  });
+  return c.id;
+}
+
+type Membership = {
+  id: string; status: string; metadata?: Record<string, unknown> | null; variant_id?: string | null; plan_id?: string | null;
+  plan?: { id?: string } | null; current_period_end?: string | number | null; manage_url?: string | null;
+  email?: string | null; user?: { email?: string | null } | null;
+};
+const emailOf = (m: Membership) => (m.user?.email ?? m.email ?? "").trim().toLowerCase() || null;
+
+const read = async (key: string) => (await (await getDb()).select().from(schema.appSettings).where(eq(schema.appSettings.key, key)))[0]?.value ?? null;
+async function write(key: string, value: string) {
+  const db = await getDb();
+  await db.insert(schema.appSettings).values({ key, value }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value } });
+}
+
+/** Recopie l'état d'un abonnement Whop sur le compte MarketKap (formule, statut, fin de période). */
+export async function syncWhopMembership(m: Membership) {
+  const meta = m.metadata ?? {};
+  const ref = typeof meta.ref === "string" ? meta.ref : null;
+  const userId = (typeof meta.userId === "string" && meta.userId) || (await read(`whopmem:${m.id}`)) || (ref ? await read(`whopclaim:${ref}`) : null);
+  if (!userId) {
+    // Paiement fait avant la création du compte : on garde l'abonnement de côté, retrouvé ensuite par la référence ou l'e-mail.
+    if (ref) {
+      await write(`whopref:${ref}`, JSON.stringify(m));
+      const email = emailOf(m);
+      if (email) await write(`whopemail:${email}`, ref);
+    }
+    return false;
+  }
+  const planId = m.variant_id ?? m.plan_id ?? m.plan?.id ?? null;
+  const plans = planId ? await whopPlans() : {};
+  const fromPlan = PAIRS.find(([o, p]) => planId && plans[`${o}_${p}`] === planId);
+  const end = m.current_period_end;
+  const db = await getDb();
+  await db.update(schema.users).set({
+    plan: fromPlan?.[0] ?? (typeof meta.offer === "string" ? meta.offer : null),
+    planPeriod: fromPlan?.[1] ?? (typeof meta.period === "string" ? meta.period : null),
+    subStatus: m.status,
+    currentPeriodEnd: end ? new Date(typeof end === "number" ? end * 1000 : end) : null,
+  }).where(eq(schema.users.id, userId));
+  await write(`whopmem:${m.id}`, userId);
+  await write(`whop:${userId}`, JSON.stringify({ membership: m.id, manage: m.manage_url ?? null }));
+  return true;
+}
+
+/** Infos d'un paiement fait sans compte (e-mail, formule, statut), ou null s'il n'est pas encore arrivé. */
+export async function whopRefInfo(ref: string) {
+  const raw = await read(`whopref:${ref}`);
+  if (!raw) return null;
+  const m = JSON.parse(raw) as Membership;
+  const meta = m.metadata ?? {};
+  return { email: emailOf(m), offer: typeof meta.offer === "string" ? meta.offer : null, period: typeof meta.period === "string" ? meta.period : null, status: m.status };
+}
+
+/** Relie un paiement (référence du tunnel) à un compte : tout de suite s'il est arrivé, sinon dès que Whop le confirme. */
+export async function claimWhopRef(ref: string, userId: string) {
+  await write(`whopclaim:${ref}`, userId);
+  const raw = await read(`whopref:${ref}`);
+  if (!raw) return false;
+  const m = JSON.parse(raw) as Membership;
+  return syncWhopMembership({ ...m, metadata: { ...(m.metadata ?? {}), userId } });
+}
+
+/** À la création d'un compte ou à la connexion : rattache un paiement Whop fait plus tôt avec le même e-mail. */
+export async function claimWhopByEmail(email: string, userId: string) {
+  if (!whopEnabled()) return false;
+  const ref = await read(`whopemail:${email.trim().toLowerCase()}`);
+  return ref ? claimWhopRef(ref, userId) : false;
+}
+
+/** Lien Whop pour gérer ou résilier l'abonnement. */
+export async function whopManageUrl(u: User) {
+  const raw = await read(`whop:${u.id}`);
+  if (!raw) return null;
+  const { membership, manage } = JSON.parse(raw) as { membership: string; manage: string | null };
+  if (manage) return manage;
+  const m = await api<Membership>(`/memberships/${membership}`).catch(() => null);
+  return m?.manage_url ?? "https://whop.com/@me/settings/memberships/";
+}
+export const hasWhop = async (u: User) => !!(await read(`whop:${u.id}`));
+
+/** Vérifie la signature d'un webhook Whop (norme Standard Webhooks, secret ws_… utilisé tel quel). */
+export function verifyWhop(body: string, h: Headers) {
+  const secret = process.env.WHOP_WEBHOOK_SECRET;
+  const id = h.get("webhook-id"), ts = h.get("webhook-timestamp"), sig = h.get("webhook-signature");
+  if (!secret || !id || !ts || !sig) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const expected = createHmac("sha256", Buffer.from(secret, "utf8")).update(`${id}.${ts}.${body}`).digest();
+  return sig.split(" ").some((part) => {
+    const [v, b64] = part.split(",");
+    if (v !== "v1" || !b64) return false;
+    const got = Buffer.from(b64, "base64");
+    return got.length === expected.length && timingSafeEqual(got, expected);
+  });
+}

@@ -28,14 +28,25 @@ export async function destroySession() {
   jar.delete(COOKIE);
 }
 
-export type User = { id: string; email: string; name: string };
+export type User = {
+  id: string; email: string; name: string;
+  plan: string | null; planPeriod: string | null; subStatus: string | null;
+  stripeCustomerId: string | null; currentPeriodEnd: Date | null; premiumGranted: boolean; phone: string | null; scaleMember: boolean;
+  stripeSubscriptionId: string | null; createdAt: Date;
+};
 
 export const getUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const db = await getDb();
   const [row] = await db
-    .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name })
+    .select({
+      id: schema.users.id, email: schema.users.email, name: schema.users.name,
+      plan: schema.users.plan, planPeriod: schema.users.planPeriod, subStatus: schema.users.subStatus,
+      stripeCustomerId: schema.users.stripeCustomerId, currentPeriodEnd: schema.users.currentPeriodEnd,
+      premiumGranted: schema.users.premiumGranted, phone: schema.users.phone, scaleMember: schema.users.scaleMember,
+      stripeSubscriptionId: schema.users.stripeSubscriptionId, createdAt: schema.users.createdAt,
+    })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
     .where(and(eq(schema.sessions.id, hash(token)), gt(schema.sessions.expiresAt, new Date())));
