@@ -1566,3 +1566,6 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .chips a[aria-current=page],.chips button[aria-pressed=true]{background:#0E2EFF!important;border-color:#0E2EFF!important;color:#fff!important}
 /* Hugo 2026-12-20 : sélection = texte bleu seulement, pas de fond */
 .k-per button[aria-pressed=true],.seg button[aria-pressed="true"],.fw-seg.sm button[aria-pressed="true"],.mp-seg button[aria-selected="true"]{background:none!important;color:#0E2EFF!important;box-shadow:none!important;font-weight:500}
+/* Hugo 2026-12-20 : sélection du menu de gauche en noir, pas en bleu */
+@media(min-width:761px){.side a[aria-current=page]{background:#080B18!important;color:#fff!important}.side .me[aria-current=page] .me-i{background:#080B18;color:#fff}}
+@media(max-width:760px){.side a[aria-current=page]{color:#080B18}.side a[aria-current=page] svg{background:#ECEDF1}}
