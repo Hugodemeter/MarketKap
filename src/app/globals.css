@@ -1989,3 +1989,6 @@ h3{font-weight:500;letter-spacing:-.022em}
 /* Badge d'avis (variante A choisie) : affiché seulement quand HERO_RATING a une source réelle */
 .srh-rate{border-color:#E3E6EE;font-size:14px;color:#3B4058;padding:8px 16px 8px 10px;box-shadow:0 1px 2px rgba(8,11,24,.04)}
 .srh-rate b{font-weight:560}.srh-stars{font-size:14px}
+/* Accueil : mots mis en avant des titres en dégradé noir → bleu (comme le hero), jamais en bleu uni */
+.lh h2 em{background:linear-gradient(95deg,#080B18 0%,#0B1A8C 30%,#0E2EFF 65%,#3D5BFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lh .lh-end h2 em{background:none;color:#fff}
