@@ -1512,8 +1512,8 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 /* ===== Charte MarketKap (Hugo 2026-12-20) : exemple A clair + menu à icônes seules ===== */
 @font-face{font-family:Satoshi;src:url(/fonts/Satoshi-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:Satoshi;src:url(/fonts/Satoshi-Bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
-:root,:root[data-theme=light],:root[data-theme=dark]{--bg:#F6F7F9;--side:#FFFFFF;--panel:#FFFFFF;--panel2:#F1F3F6;--ink:#080B18;--mute:#5B6178;--line:#D6D9E0;--glass-b:#D6D9E0;--acc:#0E2EFF;--accink:#FFFFFF;--accl:#0E2EFF;--blue-soft:#EEF1FF;--bar:#D6D9E0;--vio:#8A90A6;--disp:Satoshi,Inter,system-ui,sans-serif}
-.sat,h1,h2,.bal-v,.ph-v,.big,.lp-score,.k-v,.kpi b,.kpi strong,.mp-v,.tc-v{font-family:Satoshi,Inter,system-ui,sans-serif}
+:root,:root[data-theme=light],:root[data-theme=dark]{--bg:#F6F7F9;--side:#FFFFFF;--panel:#FFFFFF;--panel2:#F1F3F6;--ink:#080B18;--mute:#5B6178;--line:#D6D9E0;--glass-b:#D6D9E0;--acc:#0E2EFF;--accink:#FFFFFF;--accl:#0E2EFF;--blue-soft:#EEF1FF;--bar:#D6D9E0;--vio:#8A90A6;--disp:Inter,system-ui,sans-serif}
+.sat,h1,h2,.bal-v,.ph-v,.big,.lp-score,.k-v,.kpi b,.kpi strong,.mp-v,.tc-v{font-family:Inter,system-ui,sans-serif}
 h1{font-weight:700;letter-spacing:-.02em}h2{font-weight:700;letter-spacing:-.01em}
 .bal-v,.ph-v{font-weight:500;letter-spacing:-.025em}
 :focus-visible{outline-color:#0E2EFF}
@@ -1555,7 +1555,7 @@ h1{font-weight:700;letter-spacing:-.02em}h2{font-weight:700;letter-spacing:-.01e
   .side a[aria-current=page] svg{background:#EEF1FF}
 }
 /* Charte : titres de cartes et chiffres clés en Satoshi */
-h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+h2,.phd h2,.mp-hd h2,.dp-h{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
 .bal-v,.ph-v{font-weight:700;letter-spacing:-.035em}
 .mp-seg button[aria-selected="true"]{background:#0E2EFF;color:#fff;box-shadow:none}
 .mp-wv i{background:#EEF1FF}.mp-wv i b{background:#0E2EFF!important}
@@ -1571,10 +1571,10 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 @media(max-width:760px){.side a[aria-current=page]{color:#080B18}.side a[aria-current=page] svg{background:#ECEDF1}}
 /* ===== Page d'accueil publique : charte MarketKap (maquette) ===== */
 .lh{background:#fff;color:#080B18}
-.lh h1,.lh h2,.lh h3,.lh-price,.lh-tile b,.lh-shot .sc>b{font-family:Satoshi,Inter,system-ui,sans-serif}
+.lh h1,.lh h2,.lh h3,.lh-price,.lh-tile b,.lh-shot .sc>b{font-family:Inter,system-ui,sans-serif}
 .lh h1,.lh h2{font-weight:700;letter-spacing:-.035em}
 .lh h3{font-weight:700}
-.lh em,.lh-em{color:#0E2EFF;font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700}
+.lh em,.lh-em{color:#0E2EFF;font-family:Inter,system-ui,sans-serif;font-weight:700}
 .lh-k{color:#0E2EFF}
 .lh-sub,.lh-lead,.lh-f p,.lh-pc p,.lh-faq details p{color:#5B6178}
 .lh-btn.dark,.lh-tier .lh-btn.dark{background:#0E2EFF;color:#fff}
@@ -1660,8 +1660,8 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .pay{max-width:560px;margin:0 auto;padding:20px 0 40px;display:flex;flex-direction:column;gap:14px}
 .pay-back{font-size:14px;color:#5b6070;text-decoration:none;align-self:flex-start}
 .pay-sum{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #D6D9E0;border-radius:18px;padding:18px 20px}
-.pay-sum b{font-family:Satoshi,Inter,sans-serif;font-weight:700;font-size:18px;color:#080B18}
-.pay-price{font-family:Satoshi,Inter,sans-serif;font-size:26px;font-weight:700;color:#0E2EFF}
+.pay-sum b{font-family:Inter,sans-serif;font-weight:700;font-size:18px;color:#080B18}
+.pay-price{font-family:Inter,sans-serif;font-size:26px;font-weight:700;color:#0E2EFF}
 .pay-box{background:#fff;border:1px solid #D6D9E0;border-radius:18px;padding:14px;min-height:420px}
 .pay-err{color:#c0392b;font-size:14px;margin:8px}
 .pay-foot{text-align:center}
@@ -1747,7 +1747,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .tn-steps i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1px solid #D6D9E0;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
 .tn-steps .done i{background:#080B18;border-color:#080B18;color:#fff}.tn-steps .on{color:#080B18;font-weight:500}.tn-steps .on i{background:#0E2EFF;border-color:#0E2EFF;color:#fff}
 .tn-page{max-width:1120px;margin:0 auto;padding:28px 24px 60px}
-.tn-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px}.tn-head h1{font-family:Satoshi,Inter,sans-serif;font-weight:700;font-size:26px;letter-spacing:-.03em;margin:0}
+.tn-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px}.tn-head h1{font-family:Inter,sans-serif;font-weight:700;font-size:26px;letter-spacing:-.03em;margin:0}
 .tn-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:start}
 .tn-opts{display:flex;flex-direction:column;gap:12px}
 .tn-opt{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #D6D9E0;border-radius:18px!important;padding:16px 18px;cursor:pointer}
@@ -1756,13 +1756,13 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .tn-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #B8BDCC;flex:none}
 .tn-opt.on .tn-dot{border-color:#0E2EFF;box-shadow:inset 0 0 0 4px #fff;background:#0E2EFF}
 .tn-t{display:flex;flex-direction:column}.tn-t b{font-weight:500}.tn-t small{color:#5B6178;font-size:13px}
-.tn-p{margin-left:auto;font-family:Satoshi,Inter,sans-serif;font-weight:700;font-size:18px;white-space:nowrap}.tn-p small{font:400 12px Inter,sans-serif;color:#5B6178}
+.tn-p{margin-left:auto;font-family:Inter,sans-serif;font-weight:700;font-size:18px;white-space:nowrap}.tn-p small{font:400 12px Inter,sans-serif;color:#5B6178}
 .tn-opt.hero{background:radial-gradient(120% 90% at 0% 0%,#2a47ff 0%,#0E2EFF 35%,#080B18 100%);color:#fff;border:0;padding:22px;border-radius:22px!important;opacity:.82}
 .tn-opt.hero.on{opacity:1;box-shadow:0 30px 60px -30px rgba(14,46,255,.6)}
 .tn-opt.hero .tn-dot{border-color:#fff}.tn-opt.hero.on .tn-dot{background:#fff;box-shadow:inset 0 0 0 4px #0E2EFF}
 .tn-opt.hero .tn-t b{font-size:18px}
 .tn-badge{margin-left:auto;font:600 10.5px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;background:#fff;color:#080B18;border-radius:999px;padding:4px 9px;white-space:nowrap}
-.tn-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:12px 0 4px}.tn-price .big{font-family:Satoshi,Inter,sans-serif;font-weight:700;font-size:42px;line-height:1;letter-spacing:-.03em}.tn-price s{opacity:.6}
+.tn-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:12px 0 4px}.tn-price .big{font-family:Inter,sans-serif;font-weight:700;font-size:42px;line-height:1;letter-spacing:-.03em}.tn-price s{opacity:.6}
 .tn-save{font:600 11px ui-monospace,Menlo,monospace;background:#CFFFD8;color:#06521C;border-radius:999px;padding:4px 9px}
 .tn-eq{display:block;font-size:13px;opacity:.85}
 .tn-perks{display:flex;flex-direction:column;margin-top:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px}
@@ -1776,7 +1776,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .tn-tg{width:38px;height:22px;border-radius:99px;background:#D6D9E0;position:relative;flex:none;transition:background .2s}.tn-tg::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
 .tn-tg.on{background:#0E2EFF}.tn-tg.on::after{left:19px}
 .tn-line{display:flex;justify-content:space-between;font-size:14px;margin-top:12px}
-.tn-tot{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 12px;font-weight:600}.tn-tot .big{font-family:Satoshi,Inter,sans-serif;font-weight:700;font-size:26px}
+.tn-tot{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 12px;font-weight:600}.tn-tot .big{font-family:Inter,sans-serif;font-weight:700;font-size:26px}
 .tn-cgv{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#5B6178;background:#F6F7F9;border-radius:12px;padding:10px 12px;margin-bottom:12px;cursor:pointer}
 .tn-cgv input{margin-top:2px;width:18px;height:18px;accent-color:#0E2EFF;flex:none}.tn-cgv a{color:#0E2EFF}
 .tn-pay{border:1px solid #D6D9E0;border-radius:16px;padding:10px;background:#FBFBFD;min-height:120px}
@@ -1785,7 +1785,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .tn-know{background:#fff;border:1px solid #D6D9E0;border-radius:18px;padding:16px 18px;margin-top:16px;font-size:13.5px;}.tn-know p{margin:6px 0}.tn-know a{color:#0E2EFF}
 .tn-wrap{min-height:calc(100vh - 61px);display:flex;align-items:center;justify-content:center;padding:32px 16px}
 .tn-card{width:100%;max-width:460px;background:#fff;border:1px solid #D6D9E0;border-radius:24px;padding:30px;box-shadow:0 30px 60px -40px rgba(14,46,255,.35)}
-.tn-card h1{font-family:Satoshi,Inter,sans-serif;font-weight:700;letter-spacing:-.03em;font-size:30px;line-height:1.1;margin:16px 0 6px}
+.tn-card h1{font-family:Inter,sans-serif;font-weight:700;letter-spacing:-.03em;font-size:30px;line-height:1.1;margin:16px 0 6px}
 .tn-blue{color:#0E2EFF}
 .tn-ok{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:500;background:#E7F8EC;color:#06521C;border-radius:999px;padding:6px 12px}.tn-ok.wait{background:#FFF6E0;color:#7A5200}
 .tn-pkg{display:flex;align-items:center;justify-content:space-between;background:#F6F7F9;border-radius:14px;padding:12px 14px;margin-top:16px}
@@ -1812,7 +1812,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 
 /* Finances des fiches actions à la charte (Hugo 21/12 « applique l'ADN sur toute la partie finance ») */
 .finwhite{border-color:#D6D9E0;box-shadow:0 30px 60px -45px rgba(14,46,255,.35);color:#080B18}
-.fw-top h2,.st-card h3,.sc-hd h3,.fin .ratios-h,.finwhite h3{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#080B18}
+.fw-top h2,.st-card h3,.sc-hd h3,.fin .ratios-h,.finwhite h3{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#080B18}
 .fw-top h2{font-size:22px}
 .fw-top p,.fw-empty{color:#5B6178}
 .fw-seg{background:#fff;border-color:#D6D9E0}
@@ -1836,7 +1836,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .sc-lg button{color:#080B18}
 .sc-ax{fill:#8A90A3}.sc-x{fill:#5B6178}.sc-v{fill:#2A2F45}
 .ratios>div{border-color:#D6D9E0;background:#fff}
-.ratios b{font-family:Satoshi,Inter,system-ui,sans-serif;font-weight:700;color:#080B18}
+.ratios b{font-family:Inter,system-ui,sans-serif;font-weight:700;color:#080B18}
 
 /* Découvrir à la charte (Hugo 2026-12-21) : cartes picks verrouillées en dégradé bleu nuit, rangs/hover bleus */
 .mini3 .mini-lock{background:radial-gradient(120% 140% at 0% 0%,#2a47ff 0%,#0E2EFF 38%,#0B1A8C 70%,#080B18 100%)!important;border-color:transparent!important;color:#fff;box-shadow:0 10px 30px -14px rgba(14,46,255,.55)}
@@ -1846,7 +1846,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .mini3 .mini-lock small{font-weight:500}
 .mini3 .mini-lock .mini-dot{background:rgba(255,255,255,.75)}
 .mini3 .mini:not(.mini-lock):hover,.trend:hover,.qcard:hover{border-color:#0E2EFF}
-.trend .rank{font-family:Satoshi,Inter,sans-serif;font-weight:500;color:#C3CCFF}
+.trend .rank{font-family:Inter,sans-serif;font-weight:500;color:#C3CCFF}
 .idx em,.trend .t-p,.qcard{font-feature-settings:"tnum"}
 
 /* Tarifs façon Softriver aux couleurs MarketKap (Hugo 2026-12-21) : Premium = dégradé bleu, VIP = nuit + lueur bleue, boutons pilule blancs + flèche */
@@ -1950,3 +1950,15 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 /* En-tête fondu dans le fond tant qu'on est tout en haut de l'accueil (Hugo 2026-12-21) */
 html:not(.mk-scrolled) .public:has(.lh)>.pnav{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
 .public:has(.lh)>.pnav{transition:background .25s,border-color .25s,box-shadow .25s}
+
+/* Typo Softriver : Inter partout, titres fins et serrés, textes à -0,011em */
+body{font-family:Inter,system-ui,sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+b,strong{font-weight:560}
+h1,.lh h1,.lh-hero h1,.tn-head h1,.tn-card h1{font-weight:400!important;letter-spacing:-.05em!important;line-height:1.02;text-wrap:balance}
+.lh h1{line-height:.98}
+h2,.lh h2{font-weight:380!important;letter-spacing:-.042em!important;line-height:1.05;text-wrap:balance}
+h3{font-weight:500;letter-spacing:-.022em}
+.phd h2,.mp-hd h2,.dp-h,.fw-top h2,.st-card h3,.sc-hd h3,.fin .ratios-h,.finwhite h3,.osheet h2{font-weight:500!important;letter-spacing:-.022em!important}
+.lh em,.lh-em,.srh-grad{font-weight:inherit!important}
+.bal-v,.ph-v,.big,.k-v,.kpi b,.kpi strong,.mp-v,.tc-v,.lh-price,.lh-tile b,.pay-price,.tn-p,.ratios b,.pay-sum b{font-weight:400!important;letter-spacing:-.035em}
+.trend .rank{font-weight:300}
