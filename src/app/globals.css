@@ -1947,3 +1947,6 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
 .sr-hero{padding-bottom:44px!important}
 @media (max-width:760px){.lh-rec{padding-top:18px!important}.lh-rec>.lh-w{margin-top:32px}.lh-hero.sr-hero>.srh{padding-bottom:20px!important}}
 @media (max-width:760px){.lh-hero.sr-hero{padding-bottom:16px!important}.lh-hero.sr-hero>.srh{padding:96px 0 0!important}.lh-rec{padding-top:8px!important}}
+/* En-tête fondu dans le fond tant qu'on est tout en haut de l'accueil (Hugo 2026-12-21) */
+html:not(.mk-scrolled) .public:has(.lh)>.pnav{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.public:has(.lh)>.pnav{transition:background .25s,border-color .25s,box-shadow .25s}

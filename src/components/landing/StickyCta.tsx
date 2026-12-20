@@ -7,6 +7,14 @@ import { useEffect, useState } from "react";
 export function StickyCta() {
   const [show, setShow] = useState(false);
   useEffect(() => {
+    // En haut de page, l'en-tête se fond dans le fond (sans contour ni ombre) ; il réapparaît dès qu'on défile.
+    const root = document.documentElement;
+    const onScroll = () => root.classList.toggle("mk-scrolled", window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); root.classList.remove("mk-scrolled"); };
+  }, []);
+  useEffect(() => {
     const el = document.querySelector(".lh-hero .lh-cta");
     if (!el) return;
     const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0));
