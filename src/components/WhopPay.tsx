@@ -5,7 +5,7 @@ import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { loadWhop } from "@whop/elements";
 
 /** Formulaire de paiement Whop (carte, Apple Pay…) affiché dans la page, sans redirection vers whop.com. */
-export function WhopPay({ ch, email, returnUrl }: { ch: string; email: string; returnUrl: string }) {
+export function WhopPay({ ch, email, returnUrl }: { ch: string; email?: string; returnUrl: string }) {
   const elements = useMemo(() => loadWhop(), []);
   const [err, setErr] = useState(false);
   if (err) return <p className="pay-err">Le formulaire de paiement n&apos;a pas pu se charger. Recharge la page.</p>;
@@ -19,9 +19,9 @@ export function WhopPay({ ch, email, returnUrl }: { ch: string; email: string; r
       <Checkout
         checkoutConfiguration={ch}
         returnUrl={returnUrl}
-        onComplete={() => { window.location.href = "/abonnement/merci?whop=1"; }}
+        onComplete={() => { window.location.href = returnUrl; }}
       >
-        <CheckoutElement buyerEmail={email} />
+        <CheckoutElement buyerEmail={email ?? ""} lockBuyerEmail={!!email} />
       </Checkout>
     </WhopElements>
   );

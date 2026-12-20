@@ -17,6 +17,8 @@ import { isAdvisor } from "./roles";
 import { liveAnalysis } from "./picks";
 import { generateReport, isReportTitle, reportTitle, restoreReport, saveReport } from "./report";
 import { normalizePhone } from "./phone";
+import { cookies } from "next/headers";
+import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef } from "./whop";
 
 export type FormState = { error?: string; ok?: boolean; needPrice?: boolean } | undefined;
 
@@ -57,6 +59,29 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   redirect("/bienvenue");
 }
 
+/** Tunnel : création du compte APRÈS le paiement Whop. Le paiement (référence du tunnel) est relié au nouveau compte. */
+export async function signupAfterPayment(_: FormState, fd: FormData): Promise<FormState> {
+  const p = signupSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const ph = phoneOf(fd);
+  if ("error" in ph) return ph;
+  const jar = await cookies();
+  const ref = jar.get(WHOP_REF_COOKIE)?.value ?? String(fd.get("ref") ?? "");
+  const db = await getDb();
+  const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, p.data.email));
+  if (exists.length) return { error: "Un compte existe déjà avec cette adresse : connecte-toi, ton abonnement y sera rattaché." };
+  const [u] = await db
+    .insert(schema.users)
+    .values({ name: p.data.name, email: p.data.email, phone: ph.phone, passwordHash: await bcrypt.hash(p.data.password, 12) })
+    .returning({ id: schema.users.id });
+  await db.insert(schema.portfolios).values({ userId: u.id, name: "Mon portefeuille" });
+  if (/^[a-f0-9]{32}$/.test(ref)) await claimWhopRef(ref, u.id);
+  else await claimWhopByEmail(p.data.email, u.id);
+  jar.delete(WHOP_REF_COOKIE);
+  await createSession(u.id);
+  redirect("/tableau-de-bord?bienvenue=1");
+}
+
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
@@ -65,6 +90,10 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   // Comparaison même si l'utilisateur n'existe pas, pour ne pas révéler les comptes par le temps de réponse.
   const valid = await bcrypt.compare(password, u?.passwordHash ?? "$2b$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinva");
   if (!u || !valid) return { error: "E-mail ou mot de passe incorrect." };
+  // Paiement fait dans le tunnel avant de se connecter : on le rattache à ce compte.
+  const jar = await cookies();
+  const ref = jar.get(WHOP_REF_COOKIE)?.value;
+  if (ref && /^[a-f0-9]{32}$/.test(ref)) { await claimWhopRef(ref, u.id); jar.delete(WHOP_REF_COOKIE); }
   await createSession(u.id);
   redirect("/tableau-de-bord");
 }

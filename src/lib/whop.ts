@@ -18,6 +18,8 @@ const PAIRS: [Offer["id"], Period][] = [["premium", "mensuel"], ["premium", "ann
 const planEnv = (o: string, p: Period) => process.env[`WHOP_PLAN_${o.toUpperCase()}_${p.toUpperCase()}`]?.trim();
 
 export const whopEnabled = () => !!process.env.WHOP_API_KEY;
+/** Cookie qui garde la référence du paiement fait avant la création du compte. */
+export const WHOP_REF_COOKIE = "mk_whop_ref";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API}${path}`, {
@@ -105,10 +107,26 @@ export async function whopCheckoutUrl(u: User, o: Offer, period: Period, base: s
   return `${base}/abonnement/payer?ch=${encodeURIComponent(c.id)}&offre=${o.id}&periode=${period}`;
 }
 
+/** Tunnel : configuration de paiement Whop pour une formule, avec une référence qui relie ensuite le paiement au compte
+ * (créé après le paiement). Renvoie l'identifiant ch_… que le formulaire intégré utilise. */
+export async function whopCreateCheckout(o: Offer, period: Period, ref: string, base: string, userId?: string) {
+  const plan = await whopPlan(o, period);
+  if (!plan) throw new Error(`Plan Whop introuvable pour ${o.id} ${period}`);
+  const metadata: Record<string, string> = { ref, offer: o.id, period };
+  if (userId) metadata.userId = userId;
+  const c = await api<{ id: string }>("/checkout_configurations", {
+    method: "POST",
+    body: JSON.stringify({ mode: "payment", variant_id: plan, metadata, redirect_url: `${base}/abonnement/compte?ref=${encodeURIComponent(ref)}` }),
+  });
+  return c.id;
+}
+
 type Membership = {
   id: string; status: string; metadata?: Record<string, unknown> | null; variant_id?: string | null; plan_id?: string | null;
   plan?: { id?: string } | null; current_period_end?: string | number | null; manage_url?: string | null;
+  email?: string | null; user?: { email?: string | null } | null;
 };
+const emailOf = (m: Membership) => (m.user?.email ?? m.email ?? "").trim().toLowerCase() || null;
 
 const read = async (key: string) => (await (await getDb()).select().from(schema.appSettings).where(eq(schema.appSettings.key, key)))[0]?.value ?? null;
 async function write(key: string, value: string) {
@@ -119,8 +137,17 @@ async function write(key: string, value: string) {
 /** Recopie l'état d'un abonnement Whop sur le compte MarketKap (formule, statut, fin de période). */
 export async function syncWhopMembership(m: Membership) {
   const meta = m.metadata ?? {};
-  const userId = (typeof meta.userId === "string" && meta.userId) || (await read(`whopmem:${m.id}`));
-  if (!userId) return false;
+  const ref = typeof meta.ref === "string" ? meta.ref : null;
+  const userId = (typeof meta.userId === "string" && meta.userId) || (await read(`whopmem:${m.id}`)) || (ref ? await read(`whopclaim:${ref}`) : null);
+  if (!userId) {
+    // Paiement fait avant la création du compte : on garde l'abonnement de côté, retrouvé ensuite par la référence ou l'e-mail.
+    if (ref) {
+      await write(`whopref:${ref}`, JSON.stringify(m));
+      const email = emailOf(m);
+      if (email) await write(`whopemail:${email}`, ref);
+    }
+    return false;
+  }
   const planId = m.variant_id ?? m.plan_id ?? m.plan?.id ?? null;
   const plans = planId ? await whopPlans() : {};
   const fromPlan = PAIRS.find(([o, p]) => planId && plans[`${o}_${p}`] === planId);
@@ -135,6 +162,31 @@ export async function syncWhopMembership(m: Membership) {
   await write(`whopmem:${m.id}`, userId);
   await write(`whop:${userId}`, JSON.stringify({ membership: m.id, manage: m.manage_url ?? null }));
   return true;
+}
+
+/** Infos d'un paiement fait sans compte (e-mail, formule, statut), ou null s'il n'est pas encore arrivé. */
+export async function whopRefInfo(ref: string) {
+  const raw = await read(`whopref:${ref}`);
+  if (!raw) return null;
+  const m = JSON.parse(raw) as Membership;
+  const meta = m.metadata ?? {};
+  return { email: emailOf(m), offer: typeof meta.offer === "string" ? meta.offer : null, period: typeof meta.period === "string" ? meta.period : null, status: m.status };
+}
+
+/** Relie un paiement (référence du tunnel) à un compte : tout de suite s'il est arrivé, sinon dès que Whop le confirme. */
+export async function claimWhopRef(ref: string, userId: string) {
+  await write(`whopclaim:${ref}`, userId);
+  const raw = await read(`whopref:${ref}`);
+  if (!raw) return false;
+  const m = JSON.parse(raw) as Membership;
+  return syncWhopMembership({ ...m, metadata: { ...(m.metadata ?? {}), userId } });
+}
+
+/** À la création d'un compte ou à la connexion : rattache un paiement Whop fait plus tôt avec le même e-mail. */
+export async function claimWhopByEmail(email: string, userId: string) {
+  if (!whopEnabled()) return false;
+  const ref = await read(`whopemail:${email.trim().toLowerCase()}`);
+  return ref ? claimWhopRef(ref, userId) : false;
 }
 
 /** Lien Whop pour gérer ou résilier l'abonnement. */
