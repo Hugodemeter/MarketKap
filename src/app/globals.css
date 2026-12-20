@@ -1928,3 +1928,13 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
   .lh .lh-sec{border-top:1px solid #ECEEF3}
 }
 @media (min-width:761px){.lh .lh-sec{padding-bottom:72px}}
+/* Hero mobile centré façon Softriver (Hugo 2026-12-21) */
+@media (max-width:760px){
+  .sr-hero .srh{text-align:center;align-items:center}
+  .sr-hero .srh-rate{align-self:center}
+  .sr-hero h1{font-size:42px;line-height:1.04}
+  .sr-hero h1 br{display:none}
+  .srh-row .lh-sub{margin:0 auto;text-align:center}
+  .srh-act .lh-trust{justify-content:center}
+  .sr-hero .lh-risk{text-align:center!important}
+}
