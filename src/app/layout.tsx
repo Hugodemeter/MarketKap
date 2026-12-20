@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <nav aria-label="Sections">
                 <a href="/#actions">Actions</a><a href="/#offres">Offres</a><a href="/#comment">Comment ça marche</a><a href="/#avis">Avis</a>
               </nav>
-              <div className="pcta"><Link className="lh-btn ghost sm" href="/connexion">Connexion</Link><Link className="lh-btn dark sm" href="/inscription">Commencer</Link></div>
+              <div className="pcta"><Link className="lh-btn ghost sm" href="/connexion">Connexion</Link><Link className="lh-btn dark sm" href="/inscription">Obtenir l&apos;accès</Link></div>
             </header>
           }
           foot={<footer className="pfoot"><span className="pbrand"><img className="pb-logo" src="/brand/mk-logo.png" alt="" width={26} height={26} />Market<b>Kap</b></span><span className="pf-l">MarketKap est un outil pédagogique. Les contenus ne constituent pas un conseil en investissement personnalisé. Investir en Bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</span><span>© {new Date().getFullYear()} MarketKap · Scale Investor · <Link href="/cgv">CGV</Link> · <Link href="/mentions-legales">Mentions légales</Link> · <Link href="/confidentialite">Confidentialité</Link></span></footer>}
