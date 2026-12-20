@@ -29,36 +29,64 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-type Variant = { id: string; billing_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; product?: { title?: string | null } | null };
+type Variant = { id: string; billing_type?: string | null; plan_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; product?: { title?: string | null } | null };
+type Page = { data?: Variant[]; page_info?: { has_next_page?: boolean; end_cursor?: string } };
 let plansCache: { at: number; map: Record<string, string> } | null = null;
+/** Dernier diagnostic (affiché par /api/whop/plans) : compte, plans vus, erreur éventuelle. */
+export let whopDiag: { at?: string; account?: string; source?: string; seen?: { id: string; produit: string; type: string; jours: number | null; visibilite: string }[]; erreur?: string } = {};
+
+async function listAll(path: string): Promise<Variant[]> {
+  const all: Variant[] = [];
+  let after = "";
+  for (let i = 0; i < 5; i++) {
+    const page = await api<Page>(`${path}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
+    all.push(...(page.data ?? []));
+    if (!page.page_info?.has_next_page || !page.page_info.end_cursor) break;
+    after = page.page_info.end_cursor;
+  }
+  return all;
+}
 
 /** Plans Whop par formule (« premium_mensuel » → plan_…), lus dans le compte Whop et gardés 10 minutes. */
-export async function whopPlans(): Promise<Record<string, string>> {
+export async function whopPlans(fresh = false): Promise<Record<string, string>> {
   const map: Record<string, string> = {};
-  if (plansCache && Date.now() - plansCache.at < 600_000) Object.assign(map, plansCache.map);
+  if (!fresh && plansCache && Date.now() - plansCache.at < 600_000) Object.assign(map, plansCache.map);
   else {
+    const diag: typeof whopDiag = { at: new Date().toISOString() };
+    const errs: string[] = [];
     try {
-      const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
-      const all: Variant[] = [];
-      let after = "";
-      for (let i = 0; i < 5; i++) {
-        const page = await api<{ data: Variant[]; page_info?: { has_next_page?: boolean; end_cursor?: string } }>(`/variants?account_id=${encodeURIComponent(account)}&first=100${after ? `&after=${encodeURIComponent(after)}` : ""}`);
-        all.push(...page.data);
-        if (!page.page_info?.has_next_page || !page.page_info.end_cursor) break;
-        after = page.page_info.end_cursor;
+      let account = process.env.WHOP_ACCOUNT_ID?.trim() || "";
+      if (!account) {
+        try { account = (await api<{ id: string }>("/accounts/me")).id; } catch (e) { errs.push(String((e as Error).message)); }
       }
+      if (!account) {
+        try { account = (await api<{ id: string }>("/companies/me")).id; } catch (e) { errs.push(String((e as Error).message)); }
+      }
+      diag.account = account || undefined;
+      let all: Variant[] = [];
+      if (account) {
+        const a = encodeURIComponent(account);
+        for (const [src, path] of [["variants", `/variants?account_id=${a}`], ["plans", `/plans?company_id=${a}`]] as const) {
+          try { all = await listAll(path); diag.source = src; if (all.length) break; } catch (e) { errs.push(String((e as Error).message)); }
+        }
+      }
+      diag.seen = all.map((v) => ({ id: v.id, produit: v.product?.title ?? "?", type: v.billing_type ?? v.plan_type ?? "?", jours: v.billing_period ?? null, visibilite: v.visibility ?? "?" }));
       // Du plus ancien au plus récent : en cas de doublon, le plan le plus récent l'emporte.
       all.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       for (const v of all) {
-        if (v.billing_type !== "renewal" || !v.billing_period || v.visibility === "archived") continue;
+        const type = v.billing_type ?? v.plan_type;
+        if (type !== "renewal" || !v.billing_period || v.visibility === "archived") continue;
         const offer = /vip/i.test(v.product?.title ?? "") ? "vip" : "premium";
         const period = v.billing_period >= 300 ? "annuel" : v.billing_period >= 25 && v.billing_period <= 35 ? "mensuel" : null;
         if (period) map[`${offer}_${period}`] = v.id;
       }
-      plansCache = { at: Date.now(), map: { ...map } };
+      if (all.length) plansCache = { at: Date.now(), map: { ...map } };
     } catch (e) {
-      console.error("Whop plans", e);
+      errs.push(String((e as Error).message));
     }
+    if (errs.length) diag.erreur = errs.join(" | ").slice(0, 1500);
+    whopDiag = diag;
+    console.log("Whop plans", JSON.stringify({ ...diag, map }));
   }
   for (const [o, p] of PAIRS) { const env = planEnv(o, p); if (env) map[`${o}_${p}`] = env; }
   return map;
