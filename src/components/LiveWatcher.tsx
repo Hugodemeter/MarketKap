@@ -60,7 +60,7 @@ const b64 = (s: string) => { const p = "=".repeat((4 - (s.length % 4)) % 4); con
  * Alertes push sur cet appareil (téléphone ou ordinateur), reçues même app fermée.
  * Sur iPhone, iOS ne les autorise que pour l'app ajoutée à l'écran d'accueil.
  */
-export function NotifyButton() {
+export function NotifyButton({ card = false }: { card?: boolean }) {
   const [st, setSt] = useState<"loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy">("loading");
   useEffect(() => {
     (async () => {
@@ -90,6 +90,7 @@ export function NotifyButton() {
     if (sub) { await fetch("/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
     setSt("off");
   };
+  if (card) return <NotifyCardView st={st} enable={enable} disable={disable} />;
   if (st === "loading" || st === "unsupported") return null;
   if (st === "ios") return <span className="mute sm lv-hint">Sur iPhone : ajoutez MarketKap à l&apos;écran d&apos;accueil (Partager, puis « Sur l&apos;écran d&apos;accueil ») pour recevoir les alertes.</span>;
   if (st === "denied") return <span className="mute sm">Notifications bloquées dans les réglages du navigateur</span>;
@@ -102,4 +103,30 @@ export function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
   const router = useRouter();
   useEffect(() => { const id = setInterval(() => document.visibilityState === "visible" && router.refresh(), seconds * 1000); return () => clearInterval(id); }, [router, seconds]);
   return null;
+}
+
+type St = "loading" | "unsupported" | "ios" | "denied" | "off" | "on" | "busy";
+/** Carte « Alertes sur votre téléphone » : bouton d'activation et marche à suivre, tant qu'il n'y a pas d'app sur l'App Store. */
+function NotifyCardView({ st, enable, disable }: { st: St; enable: () => void; disable: () => void }) {
+  return (
+    <section className="nt-card" aria-label="Alertes sur votre téléphone">
+      <div className="nt-hd">
+        <div><b>Alertes sur votre téléphone</b><small>Une notification à chaque achat ou vente de notre portefeuille, même quand MarketKap est fermé. À activer sur chaque appareil.</small></div>
+        {st === "on" ? <span className="lv-ok">✓ Activées sur cet appareil <button className="lv-link" onClick={disable}>Désactiver</button></span>
+          : st === "off" || st === "busy" ? <button className="pill-btn dark" onClick={enable} disabled={st === "busy"}>{st === "busy" ? "Activation…" : "Activer les notifications"}</button>
+          : st === "denied" ? <span className="mute sm">Bloquées sur cet appareil</span>
+          : st === "loading" ? null
+          : <span className="mute sm">{st === "ios" ? "Étape 1 d'abord ↓" : "Non disponible sur ce navigateur"}</span>}
+      </div>
+      {st !== "on" && (
+        <div className="nt-steps">
+          <div><b>iPhone</b> (iOS 16.4 ou plus), en attendant l&apos;app sur l&apos;App Store :
+            <ol><li>Ouvrez MarketKap dans <b>Safari</b>.</li><li>Touchez <b>Partager</b> (le carré avec la flèche), puis <b>« Sur l&apos;écran d&apos;accueil »</b>.</li><li>Ouvrez MarketKap depuis la nouvelle icône, revenez ici et touchez <b>« Activer les notifications »</b>, puis <b>Autoriser</b>.</li></ol>
+          </div>
+          <div><b>Android</b> : touchez <b>« Activer les notifications »</b> dans Chrome, puis <b>Autoriser</b>. Vous pouvez aussi installer l&apos;app via le menu ⋮, « Ajouter à l&apos;écran d&apos;accueil ».</div>
+          {st === "denied" && <div className="nt-warn">Les notifications ont été refusées. Pour les réactiver : iPhone, Réglages › Notifications › MarketKap ; Android, Chrome › ⋮ › Paramètres › Notifications.</div>}
+        </div>
+      )}
+    </section>
+  );
 }

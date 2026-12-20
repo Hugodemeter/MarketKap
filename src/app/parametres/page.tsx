@@ -60,10 +60,7 @@ export default async function Settings() {
           <section className="panel" id="alertes">
             <h2>Alertes de notre portefeuille</h2>
             <p className="mute sm">Soyez prévenu à chaque achat ou vente que nous publions, même quand MarketKap est fermé.</p>
-            <div className="set-alert">
-              <div><b>Notifications sur cet appareil</b><span className="mute sm">Téléphone ou ordinateur. À activer sur chaque appareil.</span></div>
-              <NotifyButton />
-            </div>
+            <NotifyButton card />
             <div className="set-alert">
               <div><b>E-mail</b><span className="mute sm">{mailOn ? `Activé, à ${user.email}` : "Désactivé"}{!emailEnabled() && isAdvisor(user) ? " · envoi pas encore configuré (RESEND_API_KEY et EMAIL_FROM)" : ""}</span></div>
               <form action={setLiveEmail.bind(null, !mailOn)}><button className="pill-btn">{mailOn ? "Désactiver" : "Activer"}</button></form>

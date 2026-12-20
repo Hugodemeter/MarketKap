@@ -1466,3 +1466,7 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
   .tabs{overflow-y:hidden!important;overscroll-behavior:contain;touch-action:pan-x;align-items:center;padding-top:6px!important}
   .tabs a.oa-tab{margin:0 8px 6px 0!important;animation:none!important;transform:none!important}
 }
+.nt-card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 18px;margin:12px 0 0;display:grid;gap:10px}
+.nt-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.nt-hd b{font-weight:500;display:block}.nt-hd small{color:var(--mute);font-size:12.5px;display:block;max-width:560px}
+.nt-steps{display:grid;gap:8px;font-size:13px;color:var(--mute);border-top:1px solid #f3f3f3;padding-top:10px}.nt-steps b{color:var(--ink);font-weight:500}
+.nt-steps ol{margin:4px 0 0;padding-left:18px;display:grid;gap:2px}.nt-warn{color:var(--dn)}

@@ -92,13 +92,14 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
           <h1 className="lv-h">Stock Picks <span className="lv-live"><i />En direct</span></h1>
           <p className="mute">Nos stock picks et notre propre portefeuille, au même endroit, mis à jour en temps réel.</p>
         </div>
-        {premium && <NotifyButton />}
       </div>
 
       <section className="sl-hero" aria-label="Performances">
         <div><small>Nos stock picks, en moyenne</small><b className={tone(picksAvg)}>{pct(picksAvg)}</b><span>depuis la publication</span></div>
         <div><small>Notre portefeuille</small><b className={`sm ${tone(pfPerf)}`}>{pct(pfPerf)}</b><span>depuis l&apos;achat</span></div>
       </section>
+
+      {premium && <NotifyButton card />}
 
       <nav className="tabs co-tabs sl-tabs" aria-label="Vue">
         {TABS.map(([k, l]) => <Link key={k} className="btn" href={k === "tout" ? "/stock-picks" : `?onglet=${k}`} aria-current={k === tab ? "page" : undefined} scroll={false}>{l}</Link>)}
