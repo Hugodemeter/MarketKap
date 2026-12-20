@@ -5,7 +5,9 @@ import { market } from "@/lib/market";
 import { money, num, pct, tone } from "@/lib/format";
 import { allPicks, type PickRow } from "@/lib/picks";
 import { livePortfolio, markLiveSeen } from "@/lib/live";
-import { deleteLiveTrade } from "@/lib/actions";
+import { deleteLiveTrade, editLiveNumbers, editPickNumbers } from "@/lib/actions";
+import { getDb, schema } from "@/db";
+import { like } from "drizzle-orm";
 import { CallForm } from "@/components/CallForm";
 import { LiveTradeForm } from "@/components/LiveTradeForm";
 import { AutoRefresh, NotifyButton } from "@/components/LiveWatcher";
@@ -25,7 +27,7 @@ type Row = {
   key: string; symbol: string; name: string; status: Status; sub: string; currency: string;
   weight?: number; pru?: number; perf: number | null; now: number; target: number | null; closed?: boolean;
   /** compte gratuit : nom, logo et cours ne partent pas vers le navigateur */
-  locked?: boolean; edit?: string;
+  locked?: boolean; id?: string; entry?: number;
 };
 
 const dShort = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Asia/Dubai" });
@@ -39,11 +41,13 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   const { onglet } = await searchParams;
   const tab: Tab = TABS.some(([k]) => k === onglet) ? (onglet as Tab) : "tout";
 
-  const [picks, live] = await Promise.all([allPicks(), livePortfolio()]);
+  const [picks, live, pfTargets] = await Promise.all([allPicks(), livePortfolio(), lineTargets()]);
   const fresh = picks.filter((r) => r.fresh);
   const old = picks.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
   // Objectif d'une ligne du portefeuille : celui du stock pick en cours sur la même action, s'il y en a un.
+  // Objectif fixé par l'admin sur la ligne en priorité.
   const targetOf = new Map(picks.filter((r) => r.status === "open" && r.targetPrice).map((r) => [r.symbol, r.targetPrice as number]));
+  for (const [k, v] of pfTargets) targetOf.set(k, v);
   if (premium) await markLiveSeen(user.id);
 
   // En-tête : moyenne de tous les picks depuis leur publication ; portefeuille depuis l'achat (sur le PRU).
@@ -58,8 +62,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
     key: `pk-${c.id}`, symbol: c.symbol, name: c.name, status, currency: c.currency,
     sub: c.status === "closed" ? `clôturé · publié en ${dMonth(c.createdAt)}` : status === "Ancien pick" ? `publié en ${dMonth(c.createdAt)}` : `publié le ${dShort(c.createdAt)}`,
     perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
-    locked: !premium && status !== "Ancien pick",
-    edit: advisor ? `/actions/${encodeURIComponent(c.symbol)}?onglet=analyse#modifier` : undefined,
+    locked: !premium && status !== "Ancien pick", id: c.id, entry: c.entryPrice,
   });
   const freshRows = fresh.map((c, i) => pickRow(c, i === 0 ? "Pick du jour" : "Pick"));
   const oldRows = old.map((c) => pickRow(c, "Ancien pick"));
@@ -107,7 +110,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
           <table className="mp-t sl-t">
             <thead><tr>
               <th>Entreprise</th>{showStatus && <th className="sl-d">Statut</th>}{showW && <th className="sl-d">Poids</th>}{showPru && <th className="sl-d">PRU</th>}
-              <th>{perfHead}</th><th>Objectif</th>{advisor && tab !== "portefeuille" && <th className="sl-d" />}
+              <th>{perfHead}</th><th>Objectif</th>{advisor && <th />}
             </tr></thead>
             <tbody>{rows.map((r) => <Line key={r.key} r={r} tab={tab} showStatus={showStatus} showW={showW} showPru={showPru} advisor={advisor} />)}</tbody>
           </table>
@@ -158,6 +161,33 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   );
 }
 
+/** Objectifs posés par l'admin sur les lignes du portefeuille (app_settings pftarget:SYM). */
+async function lineTargets() {
+  const db = await getDb();
+  const rows = await db.select().from(schema.appSettings).where(like(schema.appSettings.key, "pftarget:%")).catch(() => []);
+  return rows.map((r) => [r.key.slice(9), Number(r.value)] as const).filter(([, v]) => v > 0);
+}
+
+/** Admin : petit formulaire en ligne pour corriger le prix d'achat et l'objectif (pick ou ligne du portefeuille). */
+function EditNumbers({ r }: { r: Row }) {
+  const pf = r.status === "Portefeuille";
+  const action = pf ? editLiveNumbers.bind(null, r.symbol) : editPickNumbers.bind(null, r.id!);
+  const fmt = (v?: number | null) => (v == null ? "" : String(Math.round(v * 100) / 100));
+  return (
+    <details className="sl-ed">
+      <summary className="sm mute">Modifier</summary>
+      <form action={action} className="sl-ed-f">
+        <b>{r.name}</b>
+        <label>{pf ? "PRU" : "Prix d'achat"} ({r.currency})<input name={pf ? "pru" : "entryPrice"} inputMode="decimal" defaultValue={fmt(pf ? r.pru : r.entry)} required /></label>
+        <label>Objectif ({r.currency})<input name="targetPrice" inputMode="decimal" defaultValue={fmt(r.target)} placeholder="Vide = aucun" /></label>
+        <button className="pill-btn dark">Enregistrer</button>
+        {!pf && <Link className="sm mute" href={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`}>Titre, date, horizon, sortie →</Link>}
+        {pf && <small className="mute">Le PRU ajuste nos prix d&apos;achat de ce titre, sans alerte aux membres.</small>}
+      </form>
+    </details>
+  );
+}
+
 function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Tab; showStatus: boolean; showW: boolean; showPru: boolean; advisor: boolean }) {
   const period = r.status === "Portefeuille" ? "depuis l'achat" : "depuis la publication";
   const upside = r.target && Number.isFinite(r.now) && r.now > 0 ? r.target / r.now - 1 : null;
@@ -182,7 +212,7 @@ function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Ta
       <td>{r.target == null ? <span className="mute">—</span>
         : r.locked ? (upside == null ? <span className="mute">🔒</span> : <span>{pct(upside, 0)}<small className="sl-per">de potentiel</small></span>)
         : <><span>{money(r.target, r.currency)}</span>{(r.closed || upside != null) && <small className="sl-per">{r.closed ? "clôturé" : upside! <= 0 ? "atteint" : `${pct(upside, 0)} de potentiel`}</small>}</>}</td>
-      {advisor && tab !== "portefeuille" && <td className="sl-d">{r.edit && r.status !== "Portefeuille" ? <Link className="sm mute" href={r.edit}>Modifier</Link> : null}</td>}
+      {advisor && <td><EditNumbers r={r} /></td>}
     </tr>
   );
 }

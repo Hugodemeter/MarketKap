@@ -537,3 +537,45 @@ export async function setLiveEmail(on: boolean) {
   await db.update(schema.users).set({ liveEmail: on }).where(eq(schema.users.id, user.id));
   revalidatePath("/parametres");
 }
+
+const posNum = (v: FormDataEntryValue | null) => {
+  const raw = String(v ?? "").replace(/\s/g, "").replace(",", ".").trim();
+  return raw === "" ? null : Number(raw);
+};
+
+/** Admin, page Stock Picks : corrige le prix d'achat (cours de publication) et l'objectif d'un stock pick. */
+export async function editPickNumbers(id: string, fd: FormData) {
+  await requireAdvisor();
+  const entry = posNum(fd.get("entryPrice")), target = posNum(fd.get("targetPrice"));
+  if (entry != null && !(entry > 0)) return;
+  if (target != null && !(target > 0)) return;
+  const db = await getDb();
+  await db.update(schema.calls).set({ ...(entry != null ? { entryPrice: entry } : {}), targetPrice: target }).where(eq(schema.calls.id, id));
+  revalidatePath("/stock-picks", "layout"); revalidatePath("/tableau-de-bord"); revalidatePath("/explorer");
+}
+
+/**
+ * Admin, page Stock Picks : corrige le PRU et l'objectif d'une ligne de notre portefeuille.
+ * Le PRU est corrigé en ajustant d'un même facteur les prix d'achat de ce titre : le journal des mouvements est gardé, sans alerte.
+ * L'objectif d'une ligne est rangé dans app_settings (pftarget:SYM) ; vide = on retire l'objectif.
+ */
+export async function editLiveNumbers(symbol: string, fd: FormData) {
+  await requireAdvisor();
+  const pru = posNum(fd.get("pru")), target = posNum(fd.get("targetPrice"));
+  if (pru != null && !(pru > 0)) return;
+  if (target != null && !(target > 0)) return;
+  const db = await getDb();
+  if (pru != null) {
+    const { livePortfolio } = await import("./live");
+    const cur = (await livePortfolio()).positions.find((p) => p.symbol === symbol);
+    if (cur && cur.avgCost > 0 && Math.abs(pru / cur.avgCost - 1) > 1e-9) {
+      const f = pru / cur.avgCost;
+      const buys = await db.select().from(schema.liveTrades).where(and(eq(schema.liveTrades.symbol, symbol), eq(schema.liveTrades.side, "buy")));
+      for (const b of buys) await db.update(schema.liveTrades).set({ price: b.price * f }).where(eq(schema.liveTrades.id, b.id));
+    }
+  }
+  const key = `pftarget:${symbol}`;
+  if (target == null) await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
+  else await db.insert(schema.appSettings).values({ key, value: String(target) }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: String(target) } });
+  revalidatePath("/stock-picks"); revalidatePath("/admin/notre-portefeuille"); revalidatePath("/tableau-de-bord");
+}
