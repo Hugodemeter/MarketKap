@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
 import { receipts, MIN_PERF } from "@/lib/receipts";
-import { REVIEWS } from "@/lib/reviews";
+import { REVIEWS, HERO_RATING } from "@/lib/reviews";
 import { Pricing } from "@/components/landing/Pricing";
 import { TileLogo } from "@/components/landing/TileLogo";
 
@@ -79,22 +79,23 @@ export default async function Home() {
 
   return (
     <div className="lh">
-      <section className="lh-w lh-hero">
-        <div>
-          <h1>Les meilleures opportunités,<br /> <em>avant tout le monde.</em></h1>
-          <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
-          <div className="lh-cta"><Link className="lh-btn dark" href="/inscription">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
-          <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
-          <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
-        </div>
-        <div className="lh-shot" aria-hidden="true">
-          <div className="row">
-            <div className="sc"><small>Mon portefeuille</small><b>27 296 €</b><span className="up">▲ +1,2 % aujourd&apos;hui</span>
-              <svg viewBox="0 0 200 70" preserveAspectRatio="none"><defs><linearGradient id="lhg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ececec" /><stop offset="1" stopColor="#ececec" stopOpacity="0" /></linearGradient></defs><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10 L200 70 L0 70Z" fill="url(#lhg)" /><path d="M0 58 L20 52 L40 55 L60 42 L80 46 L100 34 L120 38 L140 24 L160 28 L180 14 L200 10" fill="none" stroke="#161616" strokeWidth="2" /></svg>
+      <section className="lh-w lh-hero sr-hero">
+        <div className="srh">
+          {HERO_RATING && (
+            <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}</b>/5 sur {HERO_RATING.count.toLocaleString("fr-FR")} avis</span></div>
+          )}
+          <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
+          <div className="srh-row">
+            <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
+            <div className="srh-act">
+              <div className="lh-cta">
+                <Link className="lh-btn sr dk" href="/inscription">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></Link>
+                <Link className="lh-btn sr out" href="#offres">Voir les offres</Link>
+              </div>
+              <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
             </div>
-            <div className="sc l"><small>Performance</small><b>+18,4 %</b><small>depuis l&apos;achat</small><div className="lh-six">6 lignes sur 8-10</div></div>
           </div>
-          <div className="sc lst"><div><span>ASML Holding</span><b className="up">▲ 1,8 %</b></div><div><span>Schneider Electric</span><b className="up">▲ 0,9 %</b></div><div><span>Axon Enterprise</span><b className="dn">▼ 1,2 %</b></div></div>
+          <p className="lh-risk">Investir comporte un risque de perte en capital.</p>
         </div>
       </section>
 

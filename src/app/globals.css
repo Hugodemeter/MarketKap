@@ -1876,3 +1876,43 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Satoshi,Inter,system-ui,sans-serif;font-w
   .lh-tier.pop{margin:-22px 0;padding:36px 32px;z-index:1;transform:scale(1.02)}
   .lh-tier.pop .lh-price{font-size:52px}
 }
+
+/* Hero façon Softriver (maquette Hugo 2026-12-21) */
+.sr-hero{display:block!important;position:relative;padding-top:64px;padding-bottom:72px}
+.sr-hero::before{content:"";position:absolute;right:-6%;top:28%;width:520px;height:420px;border-radius:50%;background:radial-gradient(closest-side,rgba(14,46,255,.22),rgba(125,144,255,.12) 55%,transparent);filter:blur(30px);pointer-events:none;z-index:0}
+.srh{position:relative;z-index:1}
+.srh-rate{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid #D6D9E0;border-radius:99px;padding:8px 16px 8px 12px;font-size:13px;color:#5B6178;margin-bottom:26px;box-shadow:0 6px 20px -12px rgba(8,11,24,.25)}
+.srh-rate b{color:#080B18;font-weight:700}.srh-stars{color:#0E2EFF;letter-spacing:1px;font-size:13px}
+.sr-hero h1{font-size:clamp(44px,6.6vw,92px);line-height:1.02;margin:0;max-width:none}
+.srh-grad{font-style:normal;background:linear-gradient(95deg,#0E2EFF 0%,#3D5BFF 35%,#7D8BFF 65%,#0E2EFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.srh-row{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-top:56px}
+.srh-row .lh-sub{margin:0;max-width:520px}
+.srh-act{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+.srh-act .lh-cta{display:flex!important;gap:10px}
+.srh-act .lh-trust{display:flex!important;margin:0;padding:0;list-style:none;gap:18px;font-size:13px;color:#5B6178}
+.srh-act .lh-trust li{background:none!important;padding:0!important;font-family:inherit!important;font-size:13px!important;letter-spacing:0!important;text-transform:none!important;color:#5B6178!important;border:0!important}
+.srh-act .lh-trust li::before{content:"✓  ";color:#0E2EFF;font-weight:700}
+.lh-btn.sr.dk{background:#080B18!important;color:#fff!important}
+.lh-btn.sr.dk .sr-arr{background:rgba(255,255,255,.16)}
+.sr-hero .lh-btn.sr{text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:15px!important;width:auto!important;height:56px!important}
+.sr-hero .lh-btn.sr.out{padding:0 26px!important}
+.sr-hero .lh-risk{margin-top:28px;text-align:left}
+@media (max-width:760px){
+  .sr-hero{padding-top:8px;padding-bottom:24px}
+  .sr-hero::before{right:-40%;top:40%;width:360px;height:300px}
+  .sr-hero .srh{min-height:calc(100svh - 92px);display:flex;flex-direction:column;justify-content:center;padding:10px 0 80px}
+  .sr-hero h1{font-size:44px}
+  .srh-row{flex-direction:column;align-items:stretch;gap:24px;margin-top:22px}
+  .srh-act{align-items:stretch}
+  .srh-act .lh-cta{flex-direction:column}
+  .srh-act .lh-cta .lh-btn{display:flex!important;justify-content:space-between;width:100%!important}
+  .srh-act .lh-cta .lh-btn.out{justify-content:center}
+  .srh-act .lh-trust{flex-wrap:wrap;gap:8px 14px;font-size:12.5px}
+}
+@media (max-width:760px){
+  .sr-hero .srh{justify-content:flex-start;padding:22px 0 90px;min-height:auto}
+  .sr-hero h1{font-size:40px}
+  .srh-rate{font-size:12px;padding:6px 12px 6px 10px;margin-bottom:18px}
+}
+@media (max-width:760px){.sr-hero .srh{padding-top:44px}}
+@media (max-width:760px){.lh-hero.sr-hero>.srh{padding:110px 0 90px!important;min-height:auto!important;justify-content:flex-start!important}}
