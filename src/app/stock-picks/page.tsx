@@ -49,6 +49,9 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   // Objectif fixé par l'admin sur la ligne en priorité.
   const targetOf = new Map(picks.filter((r) => r.status === "open" && r.targetPrice).map((r) => [r.symbol, r.targetPrice as number]));
   for (const [k, v] of pfTargets) targetOf.set(k, v);
+  // Carte « sur 12 mois » (Hugo 20/12) : moyenne de la variation de cours sur 12 mois de chaque action sélectionnée (une fois par action).
+  const y1 = (await Promise.all([...new Set(picks.map((r) => r.symbol))].map((sym) => perf1y(sym)))).filter((v): v is number => v != null);
+  const yearAvg = avg(y1);
   if (premium) await markLiveSeen(user.id);
 
   
@@ -92,7 +95,7 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
         </div>
       </div>
 
-      <TopCards premium={premium} live={live} picks={picks} fresh={fresh} targetOf={targetOf} />
+      <TopCards premium={premium} live={live} fresh={fresh} targetOf={targetOf} yearAvg={yearAvg} />
 
       {premium && <NotifyButton card />}
 
@@ -157,6 +160,17 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
   );
 }
 
+/** Variation du cours sur 12 mois : dernière clôture contre la clôture d'il y a un an. */
+async function perf1y(symbol: string) {
+  const bars = await market.history(symbol, 2).catch(() => []);
+  if (bars.length < 2) return null;
+  const from = new Date(Date.now() - 365.25 * 86400_000).toISOString().slice(0, 10);
+  // clôture d'il y a un an (la dernière avant cette date ; la plus ancienne si l'action est plus jeune)
+  const b0 = [...bars].reverse().find((b) => b.time <= from) ?? bars[0];
+  const last = bars[bars.length - 1];
+  return b0.close > 0 ? last.close / b0.close - 1 : null;
+}
+
 const goal = (from?: number | null, target?: number | null) => (from && target ? target / from - 1 : null);
 
 /**
@@ -164,16 +178,13 @@ const goal = (from?: number | null, target?: number | null) => (from && target ?
  * et la performance moyenne des stock picks publiés sur les 12 derniers mois, depuis leur publication.
  * Comptes gratuits : nom et logo cachés, seul l'objectif en % reste lisible.
  */
-function TopCards({ premium, live, picks, fresh, targetOf }: { premium: boolean; live: Awaited<ReturnType<typeof livePortfolio>>; picks: PickRow[]; fresh: PickRow[]; targetOf: Map<string, number> }) {
+function TopCards({ premium, live, fresh, targetOf, yearAvg }: { premium: boolean; live: Awaited<ReturnType<typeof livePortfolio>>; fresh: PickRow[]; targetOf: Map<string, number>; yearAvg: number | null }) {
   const buy = live.moves.find((m) => m.side === "buy");
   const held = buy ? live.positions.find((p) => p.symbol === buy.symbol) : undefined;
   const buyNow = held?.now ?? null;
   const buyPerf = buy && buyNow ? buyNow / buy.price - 1 : null;
   const buyGoal = buy ? goal(buy.price, targetOf.get(buy.symbol)) : null;
   const day = fresh[0];
-  const since = Date.now() - 365.25 * 86400_000;
-  const year = picks.filter((r) => r.createdAt.getTime() >= since);
-  const yearAvg = avg(year.map((r) => r.perf));
   const obj = (v: number | null) => <span className="mini-obj">Objectif : {v != null ? <b className={tone(v)}>{pct(v)}</b> : <span className="mute">non fixé</span>}</span>;
   const lock = (k: string, v: number | null) => (
     <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b className="mini-blur" aria-hidden>XXXX</b><small>Débloquer</small>{obj(v)}</Link>
