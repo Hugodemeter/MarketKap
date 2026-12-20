@@ -99,7 +99,7 @@ export default async function Home() {
       </section>
 
       <section id="actions" className="lh-rec">
-        <div className="lh-w c"><div className="lh-k">Notre recette</div><h2>Ne nous crois pas <em>sur parole</em>.</h2></div>
+        <div className="lh-w c lh-rec-h"><div className="lh-k">Notre recette</div><h2>Nos performances <em>parlent d&apos;elles-mêmes</em>.</h2></div>
         <Suspense fallback={<p className="lh-note">Chargement des performances…</p>}><Receipts /></Suspense>
       </section>
 
