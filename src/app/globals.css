@@ -2319,9 +2319,12 @@ h3{font-weight:500;letter-spacing:-.022em}
 @media (max-width:560px){.cm-pv{grid-template-columns:1fr}.cm-pv-side{display:none}}
 .cm-btn{white-space:nowrap}
 
-/* Fin de l'accueil : un seul gros bouton (remplace le bloc bleu) */
-.lh-join{display:inline-flex;align-items:center;justify-content:space-between;gap:56px;height:96px;padding:0 14px 0 48px;border-radius:999px;background:#080B18;color:#fff;font-size:34px;font-weight:400;letter-spacing:-.035em;text-decoration:none;box-shadow:0 30px 60px -26px rgba(8,11,24,.55);transition:background .2s}
-.lh-join i{font-style:normal;width:68px;height:68px;border-radius:99px;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:28px;transition:transform .2s}
-.lh-join:hover{background:#0E2EFF}.lh-join:hover i{transform:translateX(4px)}
+/* Fin de l'accueil : phrase d'accroche et gros bouton (remplace le bloc bleu) */
+.lh .lh-fin{padding-top:112px;padding-bottom:120px}
+.lh .lh-fin h2{font-size:76px;line-height:1.06;margin:0 0 44px}.lh .lh-fin h2 em{font-size:1em;padding-bottom:.08em}
+.lh-join{display:inline-flex;align-items:center;justify-content:space-between;gap:44px;height:80px;padding:0 12px 0 38px;border-radius:999px;background:linear-gradient(95deg,#080B18 0%,#0B1A8C 45%,#0E2EFF 100%);color:#fff;font-size:26px;font-weight:400;letter-spacing:-.03em;text-decoration:none;box-shadow:0 28px 54px -24px rgba(14,46,255,.6)}
+.lh-join i{font-style:normal;width:56px;height:56px;border-radius:99px;display:grid;place-items:center;background:#fff;color:#080B18;font-size:24px;transition:transform .2s}
+.lh-join:hover i{transform:translateX(4px)}
 .lh-join:focus-visible{outline:3px solid #0E2EFF;outline-offset:4px}
-@media (max-width:760px){.lh-join{display:flex;height:80px;padding:0 12px 0 30px;font-size:28px}.lh-join i{width:56px;height:56px;font-size:24px}}
+@media (max-width:1000px){.lh .lh-fin h2{font-size:56px}}
+@media (max-width:760px){.lh .lh-fin{padding-top:72px;padding-bottom:72px}.lh .lh-fin h2{font-size:min(8.7vw,44px);white-space:nowrap;margin-bottom:28px}.lh-join{height:68px;padding:0 9px 0 28px;font-size:22px}.lh-join i{width:50px;height:50px;font-size:21px}}
