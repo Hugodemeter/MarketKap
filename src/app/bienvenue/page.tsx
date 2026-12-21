@@ -38,7 +38,7 @@ export default async function Bienvenue() {
             <div className="wb-al" aria-label="Exemple d'alerte d'achat envoyée aux membres">
               <img src="/brand/mk-logo.png" alt="" width={34} height={34} />
               <span><small>28 avril</small>Alerte d&apos;achat : <b>PANW</b></span>
-              <strong>+169 %</strong>
+              <strong>+169 %<small>Depuis l&apos;achat</small></strong>
             </div>
             <div className="wb-k"><span>Premium</span><span className="wb-pct">-{WELCOME.percent} %</span></div>
             <div className="wb-price"><b>{euro(perDay(welcomePrice(PREMIUM)))}</b><span><s>{euro(PREMIUM.daily)}</s>par jour</span></div>
