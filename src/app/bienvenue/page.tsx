@@ -32,8 +32,8 @@ export default async function Bienvenue() {
         <Link className="wb-skip" href="/tableau-de-bord">Continuer en gratuit</Link>
       </header>
       <div className="wb-in">
-        <h1>Bienvenue {first}.<br /><em>Ton premier mois à&nbsp;<span style={{ whiteSpace: "nowrap" }}>-{WELCOME.percent}&nbsp;%.</span></em></h1>
-        <p className="wb-sub">Passe Premium et suis nos investissements dès aujourd&apos;hui.</p>
+        <h1>Bienvenue {first}.<br /><em>On t&apos;offre <span style={{ whiteSpace: "nowrap" }}>-{WELCOME.percent}&nbsp;%.</span></em></h1>
+        <p className="wb-sub">Notre cadeau pour te souhaiter la bienvenue dans Premium.</p>
         <div className="wb-grid">
           <section className="wb-offer" aria-label="Offre de bienvenue Premium">
             <div className="wb-al" aria-label="Exemple d'alerte d'achat envoyée aux membres">
@@ -44,7 +44,7 @@ export default async function Bienvenue() {
             <div className="wb-k"><span>Premium</span><span className="wb-pct">-{WELCOME.percent} %</span></div>
             <div className="wb-price"><b>{euro(perDay(welcomePrice(PREMIUM)))}</b><span><s>{euro(PREMIUM.daily)}</s>par jour</span></div>
             <p className="wb-cafe">{ico(CUP)}Moins qu&apos;un café par jour</p>
-            <p className="wb-bill"><b>{euro(welcomePrice(PREMIUM))} le premier mois</b> au lieu de {euro(PREMIUM.monthly)}, puis {euro(PREMIUM.monthly)} par mois. Sans engagement.</p>
+            <p className="wb-bill"><b>{euro(welcomePrice(PREMIUM))} aujourd&apos;hui</b> au lieu de {euro(PREMIUM.monthly)}, puis {euro(PREMIUM.monthly)} par mois dès le 2e mois. Sans engagement.</p>
             <Link className="wb-go" href="/abonnement/choix?offre=premium&periode=mensuel">Profiter de l&apos;offre<i aria-hidden="true">→</i></Link>
             <p className="wb-until">Offre valable jusqu&apos;au {until}, une seule fois.</p>
           </section>

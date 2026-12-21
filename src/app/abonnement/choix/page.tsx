@@ -30,8 +30,8 @@ const monthly = (o: Offer, title: string, sub: string): TunnelOption => ({
 const welcomeMonthly = (): TunnelOption => {
   const first = euro(welcomePrice(PREMIUM));
   return {
-    ...monthly(PREMIUM, `Premium mensuel, -${WELCOME.percent} % le 1er mois`, `Puis ${euro(PREMIUM.monthly)} par mois`),
-    price: first, suffix: " le 1er mois", amount: first, old: euro(PREMIUM.monthly), promo: WELCOME.code,
+    ...monthly(PREMIUM, `Premium mensuel, -${WELCOME.percent} % offerts`, `Puis ${euro(PREMIUM.monthly)} par mois dès le 2e mois`),
+    price: first, suffix: " aujourd'hui", amount: first, old: euro(PREMIUM.monthly), promo: WELCOME.code,
     then: `Puis ${euro(PREMIUM.monthly)} par mois à partir du 2e mois, sans engagement.`,
   };
 };
