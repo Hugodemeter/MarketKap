@@ -127,7 +127,7 @@ async function OurPortfolio() {
   if (!positions.length && !m) return <p className="mute">Nos achats et ventes apparaîtront ici dès le premier mouvement publié.</p>;
   return (<>
     {m && (
-      <Link className="dp-move" href="/stock-picks?onglet=portefeuille">
+      <Link className="dp-move" href="/stock-picks?vue=alertes">
         <span className={`lv-side ${m.side}`}>{m.side === "buy" ? "Achat" : "Vente"}</span>
         <span><b>{m.name}</b><small>{m.kind} · {m.createdAt.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })} · à {money(m.price, m.currency)}</small></span>
       </Link>

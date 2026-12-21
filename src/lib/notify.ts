@@ -49,7 +49,7 @@ export async function notifyLiveTrade(t: LiveTrade, base: string) {
   const verb = t.side === "buy" ? "Achat" : "Vente";
   const title = `${verb} : ${t.name}`;
   const body = `Nouveau mouvement dans notre portefeuille à ${fmt(t.price, t.currency)}.${t.note ? " " + t.note.slice(0, 120) : ""}`;
-  const url = `${base}/stock-picks?onglet=portefeuille`;
+  const url = `${base}/stock-picks?vue=alertes`;
   const [push, email] = await Promise.all([sendPush(users.map((u) => u.id), { title, body, url, tag: t.id }), sendEmails(users.filter((u) => u.liveEmail), t, url)]);
   return { push, email };
 }

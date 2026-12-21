@@ -4,7 +4,7 @@ import { isAdvisor } from "@/lib/roles";
 import { market } from "@/lib/market";
 import { money, num, pct, tone } from "@/lib/format";
 import { allPicks, type PickRow } from "@/lib/picks";
-import { livePortfolio, markLiveSeen } from "@/lib/live";
+import { livePortfolio, markLiveSeen, type LiveMove } from "@/lib/live";
 import { deleteLiveTrade, editLiveNumbers, editPickNumbers } from "@/lib/actions";
 import { getDb, schema } from "@/db";
 import { like } from "drizzle-orm";
@@ -20,186 +20,141 @@ export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Stock Picks" };
 
-/** Onglets de la page fusionnée (maquette A, Hugo 20/12) : stock picks + notre portefeuille en direct. */
-const TABS = [["tout", "Tout"], ["portefeuille", "En portefeuille"], ["picks", "Stock picks"], ["anciens", "Anciens picks"]] as const;
+/**
+ * Page Stock Picks, version « deux colonnes » (Hugo 21/12) : à gauche les opportunités et la distance
+ * à leur objectif (jauge prix d'entrée → cours → objectif), à droite le fil des alertes d'achat et de vente.
+ * Sur mobile, un sélecteur Opportunités / Alertes affiche l'une ou l'autre colonne.
+ */
+const TABS = [["picks", "Stock picks"], ["portefeuille", "En portefeuille"], ["anciens", "Anciens picks"]] as const;
 type Tab = (typeof TABS)[number][0];
-type Status = "Portefeuille" | "Pick du jour" | "Pick" | "Ancien pick";
+type Kind = "pf" | "pick" | "old";
 type Row = {
-  key: string; symbol: string; name: string; status: Status; sub: string; currency: string;
-  weight?: number; pru?: number; perf: number | null; now: number; target: number | null; closed?: boolean;
+  key: string; symbol: string; name: string; kind: Kind; day?: boolean; sub: string; currency: string;
+  /** prix de départ de la jauge : cours de publication (pick) ou prix de revient (portefeuille) */
+  entry: number; now: number; perf: number | null; target: number | null; closed?: boolean; weight?: number;
   /** compte gratuit : nom, logo et cours ne partent pas vers le navigateur */
-  locked?: boolean; id?: string; entry?: number;
+  locked?: boolean; id?: string;
 };
 
 const dShort = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Asia/Dubai" });
 const dMonth = (d: Date) => d.toLocaleDateString("fr-FR", { month: "short", year: "numeric", timeZone: "Asia/Dubai" });
-const at = (d: Date) => d.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-const avg = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
+const at = (d: Date) => {
+  const p = (x: Date) => x.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+  const h = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", " h ");
+  if (p(d) === p(new Date())) return `Aujourd'hui · ${h}`;
+  if (p(d) === p(new Date(Date.now() - 86400_000))) return `Hier · ${h}`;
+  return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} · ${h}`;
+};
 
-export default async function StockPicksPage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+export default async function StockPicksPage({ searchParams }: { searchParams: Promise<{ onglet?: string; vue?: string }> }) {
   const user = await requireMember();
   const advisor = isAdvisor(user), premium = isPremium(user);
-  const { onglet } = await searchParams;
-  const tab: Tab = TABS.some(([k]) => k === onglet) ? (onglet as Tab) : "tout";
+  const { onglet, vue } = await searchParams;
+  const tab: Tab = TABS.some(([k]) => k === onglet) ? (onglet as Tab) : "picks";
 
   const [picks, live, pfTargets] = await Promise.all([allPicks(), livePortfolio(), lineTargets()]);
   const fresh = picks.filter((r) => r.fresh);
   const old = picks.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
-  // Objectif d'une ligne du portefeuille : celui du stock pick en cours sur la même action, s'il y en a un.
-  // Objectif fixé par l'admin sur la ligne en priorité.
+  // Objectif d'une ligne du portefeuille : celui fixé par l'admin sur la ligne, sinon celui du stock pick en cours sur la même action.
   const targetOf = new Map(picks.filter((r) => r.status === "open" && r.targetPrice).map((r) => [r.symbol, r.targetPrice as number]));
   for (const [k, v] of pfTargets) targetOf.set(k, v);
-  // Carte « sur 12 mois » (Hugo 20/12) : moyenne de la variation de cours sur 12 mois de chaque action sélectionnée (une fois par action).
-  const y1 = (await Promise.all([...new Set(picks.map((r) => r.symbol))].map((sym) => perf1y(sym)))).filter((v): v is number => v != null);
-  const yearAvg = avg(y1);
   if (premium) await markLiveSeen(user.id);
 
-  
   const pfRows: Row[] = live.positions.map((p) => ({
-    key: `pf-${p.symbol}`, symbol: p.symbol, name: p.name, status: "Portefeuille", currency: p.currency,
-    sub: `${pct(p.weight, 0, false)} du portefeuille`, weight: p.weight, pru: p.avgCost, perf: p.perf, now: p.now, target: targetOf.get(p.symbol) ?? null, locked: !premium,
+    key: `pf-${p.symbol}`, symbol: p.symbol, name: p.name, kind: "pf", currency: p.currency,
+    sub: `${pct(p.weight, 0, false)} du portefeuille`, weight: p.weight, entry: p.avgCost, perf: p.perf, now: p.now,
+    target: targetOf.get(p.symbol) ?? null, locked: !premium,
   }));
-  const pickRow = (c: PickRow, status: Status): Row => ({
-    key: `pk-${c.id}`, symbol: c.symbol, name: c.name, status, currency: c.currency,
-    sub: c.status === "closed" ? `clôturé · publié en ${dMonth(c.createdAt)}` : status === "Ancien pick" ? `publié en ${dMonth(c.createdAt)}` : `publié le ${dShort(c.createdAt)}`,
-    perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
-    locked: !premium && status !== "Ancien pick", id: c.id, entry: c.entryPrice,
+  const pickRow = (c: PickRow, kind: Kind, day = false): Row => ({
+    key: `pk-${c.id}`, symbol: c.symbol, name: c.name, kind, day, currency: c.currency,
+    sub: c.status === "closed" ? `clôturé · publié en ${dMonth(c.createdAt)}` : kind === "old" ? `publié en ${dMonth(c.createdAt)}` : `publié le ${dShort(c.createdAt)}`,
+    entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
+    locked: !premium && kind !== "old", id: c.id,
   });
-  const freshRows = fresh.map((c, i) => pickRow(c, i === 0 ? "Pick du jour" : "Pick"));
-  const oldRows = old.map((c) => pickRow(c, "Ancien pick"));
-  const rows = tab === "portefeuille" ? pfRows : tab === "picks" ? freshRows : tab === "anciens" ? oldRows : [...freshRows.slice(0, 1), ...pfRows, ...freshRows.slice(1)];
+  const rows = tab === "portefeuille" ? pfRows : tab === "anciens" ? old.map((c) => pickRow(c, "old")) : fresh.map((c, i) => pickRow(c, "pick", i === 0));
+  const held = new Set(live.positions.map((p) => p.symbol));
 
   const NOTE: Record<Tab, string> = {
-    tout: "Les lignes de notre portefeuille et nos stock picks du moment. Chaque performance précise sa période : depuis l'achat pour le portefeuille, depuis la publication pour un pick.",
-    portefeuille: "Ce que nous détenons vraiment : poids, prix de revient et performance depuis l'achat. Les quantités ne sont jamais montrées.",
-    picks: "Les 7 derniers stock picks, le pick du jour en premier, avec leur performance depuis la publication et leur objectif.",
-    anciens: "Tous nos anciens stock picks, gagnants comme perdants, du plus performant au moins performant, depuis la publication.",
+    picks: "Les 7 derniers stock picks, le pick du jour en premier. La jauge va du cours de publication à notre objectif.",
+    portefeuille: "Ce que nous détenons vraiment. La jauge va de notre prix de revient à l'objectif ; les quantités ne sont jamais montrées.",
+    anciens: "Tous nos anciens stock picks, gagnants comme perdants, du plus performant au moins performant.",
   };
   const EMPTY: Record<Tab, string> = {
-    tout: "Rien à afficher pour l'instant.",
-    portefeuille: "Aucune ligne publiée pour l'instant. Les positions apparaîtront ici dès le premier achat.",
     picks: "Le prochain stock pick sera publié demain à 9 h.",
+    portefeuille: "Aucune ligne publiée pour l'instant. Les positions apparaîtront ici dès le premier achat.",
     anciens: "Chaque nouveau pick fait sortir le plus ancien des 7 picks du moment, qui rejoint alors cette liste.",
   };
-  const perfHead = tab === "portefeuille" ? "Depuis l'achat" : tab === "tout" ? "Performance" : "Depuis la publication";
-  const showStatus = tab === "tout", showW = tab === "tout" || tab === "portefeuille", showPru = tab === "portefeuille";
-  const lockedTab = !premium && tab !== "anciens";
+  const href = (o: { onglet?: string; vue?: string }) => {
+    const q = new URLSearchParams();
+    const t = o.onglet ?? tab, v = o.vue ?? (vue === "alertes" ? "alertes" : "");
+    if (t !== "picks") q.set("onglet", t);
+    if (v) q.set("vue", v);
+    const s = q.toString();
+    return s ? `?${s}` : "/stock-picks";
+  };
+  const recent = live.moves.filter((m) => Date.now() - m.createdAt.getTime() < 48 * 3600_000).length;
+  const mobileView = vue === "alertes" ? "al" : "op";
 
   return (
-    <div className="wrap sl">
+    <div className="wrap sl sx">
       {premium && <AutoRefresh seconds={30} />}
       <div className="pagehd">
         <div>
-          <h1 className="lv-h">Stock Picks <span className="lv-live"><i />En direct</span></h1>
-          <p className="mute">Nos stock picks et notre propre portefeuille, au même endroit, mis à jour en temps réel.</p>
+          <h1 className="lv-h">Stock <em className="sx-em">Picks</em> <span className="lv-live"><i />En direct</span></h1>
+          <p className="mute">Nos opportunités et la distance qui les sépare de leur objectif, à côté du fil de nos alertes d&apos;achat et de vente.</p>
         </div>
         {premium && <NotifyBell />}
       </div>
 
-      <TopCards premium={premium} live={live} fresh={fresh} targetOf={targetOf} yearAvg={yearAvg} />
-
-      <nav className="tabs co-tabs sl-tabs" aria-label="Vue">
-        {TABS.map(([k, l]) => <Link key={k} className="btn" href={k === "tout" ? "/stock-picks" : `?onglet=${k}`} aria-current={k === tab ? "page" : undefined} scroll={false}>{l}</Link>)}
+      <nav className="sx-switch" aria-label="Afficher">
+        <Link href={href({ vue: "" })} scroll={false} aria-current={mobileView === "op" ? "page" : undefined}>Opportunités</Link>
+        <Link href={href({ vue: "alertes" })} scroll={false} aria-current={mobileView === "al" ? "page" : undefined}>Alertes{premium && recent > 0 && <i className="sx-badge">{recent}</i>}</Link>
       </nav>
-      <p className="mute sm sl-note">{NOTE[tab]}</p>
 
-      <section className="mp-card sl-card">
-        {rows.length ? (
-          <table className="mp-t sl-t">
-            <thead><tr>
-              <th>Entreprise</th>{showStatus && <th className="sl-d">Statut</th>}{showW && <th className="sl-d">Poids</th>}{showPru && <th className="sl-d">PRU</th>}
-              <th>{perfHead}</th><th>Objectif</th>{advisor && <th className="sl-d" />}
-            </tr></thead>
-            <tbody>{rows.map((r) => <Line key={r.key} r={r} tab={tab} showStatus={showStatus} showW={showW} showPru={showPru} advisor={advisor} />)}</tbody>
-          </table>
-        ) : <p className="mute">{EMPTY[tab]}</p>}
-      </section>
+      <div className="sx-grid" data-m={mobileView}>
+        <section className="sx-card sx-ops">
+          <div className="sx-hd">
+            <h2>Opportunités</h2>
+            <nav className="sx-tabs" aria-label="Liste">
+              {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}</Link>)}
+            </nav>
+          </div>
+          <p className="sx-note">{NOTE[tab]}</p>
+          {rows.length ? rows.map((r) => <Line key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />) : <p className="sx-empty mute">{EMPTY[tab]}</p>}
+          {!premium && tab !== "anciens" && rows.length > 0 && (
+            <div className="sx-lock"><PremiumLock compact title="Voyez les actions et nos objectifs" text="Le pick du jour et les 7 picks du moment, les actions de notre portefeuille avec leur poids et nos prix d'achat, et une alerte dès qu'un mouvement est publié." /></div>
+          )}
+        </section>
 
-      {lockedTab && rows.length > 0 && (
-        <div style={{ marginTop: 16 }}>
-          <PremiumLock compact title="Voyez les actions, nos picks et chaque mouvement" text="Le pick du jour et les 7 picks du moment, les actions de notre portefeuille avec leur poids et nos prix d'achat, chaque achat et vente, et une alerte dès qu'un mouvement est publié." />
+        <section className="sx-card sx-feed">
+          <div className="sx-hd">
+            <h2>Alertes</h2>
+            <small className="mute">achats et ventes de notre portefeuille</small>
+          </div>
+          {!premium ? (
+            <div className="sx-lock"><PremiumLock compact title="Nos alertes d'achat et de vente" text="Chaque achat et chaque vente de notre portefeuille, au moment où nous le faisons, avec une notification sur votre téléphone." /></div>
+          ) : live.moves.length ? (
+            <ol className="sx-alerts">
+              {live.moves.slice(0, 30).map((m) => <Alert key={m.id} m={m} advisor={advisor} />)}
+            </ol>
+          ) : <p className="sx-empty mute">Nos alertes d&apos;achat et de vente s&apos;afficheront ici, au moment où nous les passons.</p>}
+          {advisor && <div className="sx-foot"><Link href="/admin/notre-portefeuille" className="mute sm">Gérer comme un portefeuille →</Link></div>}
+        </section>
+      </div>
+
+      {advisor && (
+        <div className="sx-admin">
+          <section className="panel">
+            <div className="phd"><h2>Publier une alerte</h2><span className="mute sm">Achat ou vente sur notre portefeuille, avec notification aux membres</span></div>
+            <LiveTradeForm />
+          </section>
+          <section className="panel">
+            <h2>Publier un stock pick</h2><p className="mute sm">Le pick du jour est choisi automatiquement chaque matin à 9 h. Vous pouvez aussi publier le vôtre, avec votre thèse et votre objectif.</p><CallForm />
+          </section>
         </div>
       )}
 
-      {premium && tab === "portefeuille" && (
-        <section className="panel" style={{ marginTop: 16 }}>
-          <div className="phd"><h2>Les mouvements</h2>{advisor && <Link href="/admin/notre-portefeuille" className="mute sm">Gérer comme un portefeuille →</Link>}</div>
-          {live.moves.length ? (
-            <ol className="lv-moves">
-              {live.moves.map((m) => (
-                <li key={m.id}>
-                  <span className={`lv-side ${m.side}`}>{m.side === "buy" ? "Achat" : "Vente"}</span>
-                  <div>
-                    <b>{m.name}</b> <span className="mute sm">{m.kind}{m.weightAfter != null && m.kind !== "Vente totale" && m.kind !== "Vente" ? ` · ${pct(m.weightAfter, 0, false)} du portefeuille` : ""}</span>
-                    <small className="mute">{at(m.createdAt)} · à {money(m.price, m.currency)}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}</small>
-                    {m.note && <p>{m.note}</p>}
-                  </div>
-                  {advisor && <form action={deleteLiveTrade.bind(null, m.id)}><button className="lv-del" aria-label="Supprimer ce mouvement" title="Supprimer">×</button></form>}
-                </li>
-              ))}
-            </ol>
-          ) : <p className="mute">Le journal des achats et ventes s&apos;affichera ici.</p>}
-        </section>
-      )}
-
-      {advisor && (tab === "portefeuille" || tab === "tout") && (
-        <section className="panel" style={{ marginTop: 16 }}>
-          <div className="phd"><h2>Publier un mouvement</h2><span className="mute sm">Achat ou vente sur notre portefeuille, avec alerte aux membres</span></div>
-          <LiveTradeForm />
-        </section>
-      )}
-      {advisor && (tab === "picks" || tab === "tout") && (
-        <section className="panel" style={{ marginTop: 16 }}>
-          <h2>Publier un stock pick</h2><p className="mute sm">Le pick du jour est choisi automatiquement chaque matin à 9 h. Vous pouvez aussi publier le vôtre, avec votre thèse et votre objectif.</p><CallForm />
-        </section>
-      )}
-
       <p className="note">Performance des stock picks depuis le cours du jour de publication ; performance du portefeuille depuis l&apos;achat, sur notre prix de revient. Les objectifs sont nos propres estimations, pas une garantie. Hors frais et dividendes. Tous nos anciens stock picks sont listés, gagnants comme perdants. Ces informations portent sur nos propres choix et ne constituent pas un conseil en investissement personnalisé. Les performances passées ne préjugent pas des performances futures ; investir en Bourse comporte un risque de perte en capital.</p>
-    </div>
-  );
-}
-
-/** Variation du cours sur 12 mois : dernière clôture contre la clôture d'il y a un an. */
-async function perf1y(symbol: string) {
-  const bars = await market.history(symbol, 2).catch(() => []);
-  if (bars.length < 2) return null;
-  const from = new Date(Date.now() - 365.25 * 86400_000).toISOString().slice(0, 10);
-  // clôture d'il y a un an (la dernière avant cette date ; la plus ancienne si l'action est plus jeune)
-  const b0 = [...bars].reverse().find((b) => b.time <= from) ?? bars[0];
-  const last = bars[bars.length - 1];
-  return b0.close > 0 ? last.close / b0.close - 1 : null;
-}
-
-const goal = (from?: number | null, target?: number | null) => (from && target ? target / from - 1 : null);
-
-/**
- * 3 cartes du haut (Hugo 20/12, style des MiniPicks) : notre dernier achat, notre dernier stock pick (perf + objectif),
- * et la performance moyenne des stock picks publiés sur les 12 derniers mois, depuis leur publication.
- * Comptes gratuits : nom et logo cachés, seul l'objectif en % reste lisible.
- */
-function TopCards({ premium, live, fresh, targetOf, yearAvg }: { premium: boolean; live: Awaited<ReturnType<typeof livePortfolio>>; fresh: PickRow[]; targetOf: Map<string, number>; yearAvg: number | null }) {
-  const buy = live.moves.find((m) => m.side === "buy");
-  const held = buy ? live.positions.find((p) => p.symbol === buy.symbol) : undefined;
-  const buyNow = held?.now ?? null;
-  const buyPerf = buy && buyNow ? buyNow / buy.price - 1 : null;
-  const buyGoal = buy ? goal(buy.price, targetOf.get(buy.symbol)) : null;
-  const day = fresh[0];
-  const obj = (v: number | null) => <span className="mini-obj">Objectif : {v != null ? <b className={tone(v)}>{pct(v)}</b> : <span className="mute">non fixé</span>}</span>;
-  const lock = (k: string, v: number | null) => (
-    <Link href="/abonnement" className="mini mini-lock"><span className="mini-k">{k}</span><i className="mini-dot" /><b className="mini-blur" aria-hidden>XXXX</b><small>Débloquer</small>{obj(v)}</Link>
-  );
-  const card = (k: string, sym: string, name: string, href: string, perf: number | null, g: number | null, when: string) => (
-    <div className="mini mini-wrap"><Link href={href} className="mini-cover" aria-label={name} /><span className="mini-k">{k}</span><Logo symbol={sym} name={name} src={market.logo(sym)} size={28} /><b>{sym.split(".")[0]}</b><small className={tone(perf)}>{pct(perf)}<span className="mini-when"> {when}</span></small>{obj(g)}</div>
-  );
-  return (
-    <div className="mini3 sl-top">
-      {!buy ? <div className="mini"><span className="mini-k">Notre dernier achat</span><i className="mini-dot" /><b>Bientôt</b><small>dès le premier achat</small></div>
-        : !premium ? lock("Notre dernier achat", buyGoal)
-        : card("Notre dernier achat", buy.symbol, buy.name, `/actions/${encodeURIComponent(buy.symbol)}`, buyPerf, buyGoal, "depuis l'achat")}
-      {!day ? <div className="mini"><span className="mini-k">Notre dernier stock pick</span><i className="mini-dot" /><b>À 9 h</b><small>chaque jour</small></div>
-        : !premium ? lock("Notre dernier stock pick", goal(day.entryPrice, day.targetPrice))
-        : card("Notre dernier stock pick", day.symbol, day.name, `/actions/${encodeURIComponent(day.symbol)}?onglet=analyse`, day.perf, goal(day.entryPrice, day.targetPrice), "depuis la publication")}
-      <div className="mini sl-yr"><span className="mini-k">Nos stock picks sur 12 mois</span><b className={`sl-yr-v ${tone(yearAvg)}`}>{pct(yearAvg)}</b><small>en moyenne, depuis leur publication</small></div>
     </div>
   );
 }
@@ -213,37 +168,83 @@ async function lineTargets() {
 
 /** Admin : petit formulaire en ligne pour corriger le prix d'achat et l'objectif (pick ou ligne du portefeuille). */
 function EditNumbers({ r }: { r: Row }) {
-  const pf = r.status === "Portefeuille";
+  const pf = r.kind === "pf";
   const fmt = (v?: number | null) => (v == null ? "" : String(Math.round(v * 100) / 100));
   return <EditNumbersForm action={pf ? editLiveNumbers.bind(null, r.symbol) : editPickNumbers.bind(null, r.id!)} name={r.name} pf={pf} currency={r.currency}
-    price={fmt(pf ? r.pru : r.entry)} target={fmt(r.target)} more={pf ? undefined : `/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
+    price={fmt(r.entry)} target={fmt(r.target)} more={pf ? undefined : `/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
 }
 
-function Line({ r, tab, showStatus, showW, showPru, advisor }: { r: Row; tab: Tab; showStatus: boolean; showW: boolean; showPru: boolean; advisor: boolean }) {
-  const period = r.status === "Portefeuille" ? "depuis l'achat" : "depuis la publication";
-  const upside = r.target && Number.isFinite(r.now) && r.now > 0 ? r.target / r.now - 1 : null;
-  // Compte gratuit : un pick du moment ne montre rien ; une ligne du portefeuille garde sa performance (preuve), sans nom.
-  const hidePerf = r.locked && r.status !== "Portefeuille";
-  const tag = <span className={`sl-tag${r.status === "Pick du jour" ? " k" : ""}`}>{r.status}</span>;
-  const who = r.locked ? (
-    <span className="mp-as"><i className="lv-ghost-logo" style={{ width: 30, height: 30 }} /><span><b className="lv-blur" aria-hidden>Réservé</b><small className="lv-blur" aria-hidden>Action Premium</small><small className="sl-m">{r.status}</small></span></span>
-  ) : (
-    <Link href={`/actions/${encodeURIComponent(r.symbol)}${r.status === "Portefeuille" ? "" : "?onglet=analyse"}`} className="mp-as">
-      <Logo symbol={r.symbol} name={r.name} src={market.logo(r.symbol)} size={30} />
-      <span><b>{r.name}</b><small className={tab === "tout" ? "sl-d" : undefined}>{r.sub}</small>{tab === "tout" && <small className="sl-m">{r.status}</small>}</span>
-    </Link>
-  );
+/** Jauge prix d'entrée → cours → objectif. Sous le prix d'entrée, le curseur reste au départ. */
+function Gauge({ r }: { r: Row }) {
+  const cur = (v: number) => money(v, r.currency);
+  if (r.target == null || !(r.target > r.entry)) {
+    return <div className="sx-gl"><span>{r.kind === "pf" ? "PRU" : "Entrée"} <b>{cur(r.entry)}</b></span><span>Cours <b>{Number.isFinite(r.now) ? cur(r.now) : "—"}</b></span><span>Objectif <b>{r.target != null ? cur(r.target) : "à venir"}</b></span></div>;
+  }
+  const g = Math.max(0, Math.min(1, (r.now - r.entry) / (r.target - r.entry)));
+  const below = r.now < r.entry;
+  const pos = `${(g * 100).toFixed(1)}%`;
+  const shift = below || g < 0.2 ? "-7px" : g > 0.8 ? "calc(-100% + 7px)" : "-50%";
   return (
-    <tr>
-      <td>{who}{advisor && <span className="sl-m sl-ed-m"><EditNumbers r={r} /></span>}</td>
-      {showStatus && <td className="sl-d">{tag}</td>}
-      {showW && <td className="sl-d">{r.weight != null && !r.locked ? <span className="mp-wv">{pct(r.weight, 0, false)}<i><b style={{ width: `${Math.round(r.weight * 100)}%` }} /></i></span> : "—"}</td>}
-      {showPru && <td className="sl-d">{r.pru != null && !r.locked ? money(r.pru, r.currency) : "—"}</td>}
-      <td>{hidePerf ? <span className="mute">🔒</span> : <><span className={tone(r.perf)}>{pct(r.perf)}</span><small className="sl-per">{period}</small></>}</td>
-      <td>{r.target == null ? <span className="mute">—</span>
-        : r.locked ? (upside == null ? <span className="mute">🔒</span> : <span>{pct(upside, 0)}<small className="sl-per">de potentiel</small></span>)
-        : <><span>{money(r.target, r.currency)}</span>{(r.closed || upside != null) && <small className="sl-per">{r.closed ? "clôturé" : upside! <= 0 ? "atteint" : <>{pct(upside, 0)}<span className="sl-d"> de potentiel</span></>}</small>}</>}</td>
-      {advisor && <td className="sl-d"><EditNumbers r={r} /></td>}
-    </tr>
+    <>
+      <div className="sx-gauge" role="img" aria-label={below ? "Cours sous le prix d'entrée" : `${Math.round(g * 100)} % du chemin vers l'objectif`}>
+        <b className={below ? "neg" : undefined} style={{ width: below ? "3%" : pos }} />
+        <i style={{ left: pos }} />
+        <u style={{ left: pos, transform: `translateX(${shift})` }}>{below ? (r.kind === "pf" ? "sous notre prix de revient" : "sous le prix d'entrée") : g >= 1 ? "objectif atteint" : `${Math.round(g * 100)} % du chemin`}</u>
+      </div>
+      <div className="sx-gl"><span>{r.kind === "pf" ? "PRU" : "Entrée"} <b>{cur(r.entry)}</b></span><span>Cours <b>{cur(r.now)}</b></span><span>Objectif <b>{cur(r.target)}</b></span></div>
+    </>
+  );
+}
+
+function Line({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean }) {
+  const upside = r.target && Number.isFinite(r.now) && r.now > 0 ? r.target / r.now - 1 : null;
+  const goal = r.target && r.entry ? r.target / r.entry - 1 : null;
+  const period = r.kind === "pf" ? "depuis l'achat" : "depuis le pick";
+  if (r.locked) {
+    // Compte gratuit : ni nom ni cours ; seul l'objectif en % reste lisible (Hugo 17/12), et la perf des lignes du portefeuille (preuve).
+    return (
+      <div className="sx-row">
+        <span className="mp-as"><i className="lv-ghost-logo" style={{ width: 34, height: 34 }} /><span><b className="lv-blur" aria-hidden>Réservé</b><small className="lv-blur" aria-hidden>Action Premium</small></span></span>
+        <div className="sx-gw"><div className="sx-gl"><span>Objectif <b>{goal != null ? pct(goal, 0) : "à venir"}</b></span></div></div>
+        <div className="sx-perf">{r.kind === "pf" && r.perf != null ? <><b className={tone(r.perf)}>{pct(r.perf)}</b><small>{period}</small></> : <span className="mute">🔒</span>}</div>
+      </div>
+    );
+  }
+  const link = `/actions/${encodeURIComponent(r.symbol)}${r.kind === "pf" ? "" : "?onglet=analyse"}`;
+  return (
+    <div className="sx-row">
+      <div className="sx-who">
+        <Link href={link} className="mp-as">
+          <Logo symbol={r.symbol} name={r.name} src={market.logo(r.symbol)} size={34} />
+          <span>
+            <b>{r.name}</b>
+            <small>{r.day && <em className="sx-day">Pick du jour</em>}{r.kind !== "pf" && held && !r.closed && <em className="sx-held">En portefeuille</em>}{r.sub}</small>
+          </span>
+        </Link>
+        {advisor && <EditNumbers r={r} />}
+      </div>
+      <div className="sx-gw"><Gauge r={r} /></div>
+      <div className="sx-perf">
+        <b className={tone(r.perf)}>{pct(r.perf)}</b>
+        <small>{r.closed ? "clôturé" : upside == null ? period : upside <= 0 ? "objectif atteint" : `${pct(upside, 0)} restant`}</small>
+      </div>
+    </div>
+  );
+}
+
+function Alert({ m, advisor }: { m: LiveMove; advisor: boolean }) {
+  const buy = m.side === "buy";
+  const fresh = Date.now() - m.createdAt.getTime() < 48 * 3600_000;
+  const detail = `${m.kind}${m.weightAfter != null && m.kind !== "Vente totale" && m.kind !== "Vente" ? ` · ${pct(m.weightAfter, 0, false)} du portefeuille` : ""}`;
+  return (
+    <li className={fresh ? "new" : undefined}>
+      <Link href={`/actions/${encodeURIComponent(m.symbol)}`} aria-label={m.name}><Logo symbol={m.symbol} name={m.name} src={market.logo(m.symbol)} size={34} /></Link>
+      <div>
+        <div className="sx-at"><span className={`sx-tag ${buy ? "buy" : "sell"}`}>{buy ? "Achat" : "Vente"}</span><time dateTime={m.createdAt.toISOString()}>{at(m.createdAt)}</time></div>
+        <b>{m.name}</b> <span className="mute">à {money(m.price, m.currency)}</span>
+        <p>{detail}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}{m.note ? ` · ${m.note}` : ""}</p>
+      </div>
+      {advisor && <form action={deleteLiveTrade.bind(null, m.id)}><button className="lv-del" aria-label="Supprimer ce mouvement" title="Supprimer">×</button></form>}
+    </li>
   );
 }
