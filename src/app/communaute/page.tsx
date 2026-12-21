@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMember, isPremium, isVip } from "@/lib/billing";
 import { Icon } from "@/components/Icon";
+import { PREMIUM, euro } from "@/lib/offers";
 
 export const metadata = { title: "Communauté" };
 export const dynamic = "force-dynamic";
@@ -25,16 +26,14 @@ function TelegramLogo({ size = 16 }: { size?: number }) {
   );
 }
 
-const SALONS: [string, string, "all" | "premium" | "vip"][] = [
-  ["megaphone", "Annonces", "all"],
-  ["pulse", "Stock pick du jour", "premium"],
-  ["chat", "Questions à l'équipe", "premium"],
-  ["hash", "Discussions libres", "premium"],
-  ["hash", "Salon VIP", "vip"],
-  ["hash", "Lives mensuels", "vip"],
+const PERKS: [string, string][] = [
+  ["help", "Recevoir de l'aide"],
+  ["chat", "Poser tes questions à l'équipe"],
+  ["users", "Discuter avec les autres membres"],
 ];
 
-/** Communauté privée sur Discord (Premium et VIP). L'accès est géré par Whop : rôle donné au paiement, retiré à la résiliation. */
+/** Communauté privée sur Discord (Premium et VIP). L'accès est géré par Whop : rôle donné au paiement, retiré à la résiliation.
+ *  Compte gratuit : le bouton mène au paiement Premium mensuel (Hugo, 21/12). */
 export default async function Communaute() {
   const user = await requireMember();
   const member = isPremium(user);
@@ -47,7 +46,7 @@ export default async function Communaute() {
         <p>Échange avec les autres membres, suis chaque stock pick en direct et pose tes questions à l&apos;équipe. L&apos;accès est géré par ton abonnement : rien à configurer.</p>
         <div className="cm-cta">
           {!member ? (
-            <Link className="cm-btn" href="/abonnement"><Icon name="spark" size={17} />Débloquer la communauté</Link>
+            <Link className="cm-btn" href="/abonnement/choix?offre=premium&periode=mensuel"><DiscordLogo />Rejoindre la communauté · {euro(PREMIUM.monthly)} / mois</Link>
           ) : DISCORD_URL ? (
             <>
               <a className="cm-btn" href={DISCORD_URL} target="_blank" rel="noopener noreferrer"><DiscordLogo />Rejoindre sur Discord</a>
@@ -65,17 +64,14 @@ export default async function Communaute() {
           <ol>
             <li><i>1</i><div><b>Clique sur « Rejoindre sur Discord »</b><span>Tu passes par ton espace Whop, déjà relié à ton abonnement MarketKap.</span></div></li>
             <li><i>2</i><div><b>Connecte ton compte Discord</b><span>Une seule fois. Whop te donne automatiquement le rôle Premium ou VIP.</span></div></li>
-            <li><i>3</i><div><b>Les salons s&apos;ouvrent</b><span>Si tu résilies, l&apos;accès se ferme tout seul. Si tu reprends, il revient.</span></div></li>
+            <li><i>3</i><div><b>Rejoins la communauté</b><span>Si tu résilies, l&apos;accès se ferme tout seul. Si tu reprends, il revient.</span></div></li>
           </ol>
         </section>
         <section className="panel cm-salons">
           <h2>Ce qui t&apos;attend</h2>
           <ul>
-            {SALONS.map(([icon, name, tier]) => (
-              <li key={name}>
-                <span className="cm-ic">{icon === "hash" ? "#" : <Icon name={icon} size={15} />}</span>{name}
-                <em className={`cm-tier ${tier}`}>{tier === "all" ? "Tous" : tier === "vip" ? "VIP" : "Premium"}</em>
-              </li>
+            {PERKS.map(([icon, name]) => (
+              <li key={name}><span className="cm-ic"><Icon name={icon} size={16} /></span>{name}</li>
             ))}
           </ul>
         </section>
