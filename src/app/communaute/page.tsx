@@ -77,7 +77,6 @@ export default async function Communaute() {
           </ul>
         </section>
       </div>
-      <p className="mute sm cm-note">Les échanges de la communauté ne constituent pas un conseil en investissement.</p>
     </div>
   );
 }
