@@ -2125,3 +2125,6 @@ h3{font-weight:500;letter-spacing:-.022em}
 .lh-tsub{margin:6px 0 4px;font-size:15px;font-style:italic;color:#5B6178;line-height:1.4}
 .lh-tier.pop .lh-tsub,.lh-tier.vip .lh-tsub{color:rgba(255,255,255,.78)}
 @media (max-width:760px){.lh-tier h3.lh-th{font-size:26px}.lh-tsub{font-size:14px}}
+/* Étiquette « Best seller » à l'intérieur de la carte (Hugo 2026-12-21) */
+.lh-tier .lh-badge{top:26px;right:24px}
+@media (max-width:760px){.lh-tier .lh-badge{top:22px;right:20px}}
