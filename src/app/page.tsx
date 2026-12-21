@@ -44,7 +44,7 @@ function ArtTarget() {
 
 async function Receipts() {
   const r = await receipts();
-  if (r.items.length < 3) return <p className="lh-note">Les premiers résultats s&apos;afficheront ici.</p>;
+  if (r.items.length < 3) return null;
   const half = Math.ceil(r.items.length / 2);
   const rows = r.items.length >= 8 ? [r.items.slice(0, half), r.items.slice(half)] : [r.items];
   // Chaque moitié de la bande doit dépasser la largeur de l'écran pour que le défilement boucle sans trou.
@@ -116,7 +116,7 @@ export default async function Home() {
 
       <section id="actions" className="lh-rec">
         <div className="lh-w c lh-rec-h"><h2>Nos performances <em>parlent d&apos;elles-mêmes</em>.</h2></div>
-        <Suspense fallback={<p className="lh-note">Chargement des performances…</p>}><Receipts /></Suspense>
+        <Suspense fallback={null}><Receipts /></Suspense>
       </section>
 
       <section className="lh-w lh-sec">
