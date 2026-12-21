@@ -178,7 +178,7 @@ export default async function Home() {
                 <div className="lh-rv" key={j} aria-hidden={j >= REVIEWS.length}>
                   <div className="st">{"★".repeat(r.stars)}</div>
                   <p>« {r.text} »</p>
-                  <div className="who"><i aria-hidden="true">★</i><span><b>{r.name}</b>{r.plan && <>{r.plan}</>}</span></div>
+                  <div className="who"><i aria-hidden="true">{r.name[0]}</i><span><b>{r.name}</b>{r.plan}</span></div>
                 </div>
               ))}
             </div>
