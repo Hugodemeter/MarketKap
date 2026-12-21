@@ -108,7 +108,7 @@ export default async function Home() {
               <div className="lh-cta">
                 <Link className="lh-btn sr dk" href="#offres">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></Link>
               </div>
-              <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
+              <ul className="lh-trust"><li>Des alertes chaque jour</li><li>Sans engagement</li></ul>
             </div>
           </div>
         </div>
