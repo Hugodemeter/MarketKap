@@ -2092,3 +2092,18 @@ h3{font-weight:500;letter-spacing:-.022em}
 .lh-vip{display:inline-block;margin-top:12px;font-size:11.5px;font-weight:600;letter-spacing:.06em;color:#0E2EFF;background:#EEF1FF;border-radius:99px;padding:4px 10px}
 @media (max-width:760px){.lh-vip{grid-column:2;justify-self:start;margin-top:8px}}
 .lh-f h3,.lh-f p{font-feature-settings:"cv11","ss01"!important}
+
+/* Avis clients dans la charte (cartes blanches, étoiles bleues, pastille dégradé) */
+.lh-revs{gap:16px;margin-top:40px}
+.lh-revs .lh-rv{display:flex;flex-direction:column;border:1px solid #D6D9E0;border-radius:24px;padding:26px;box-shadow:0 14px 34px -26px rgba(8,11,24,.35)}
+.lh-revs .lh-rv .st{color:#0E2EFF;letter-spacing:3px;font-size:14px;margin-bottom:14px}
+.lh-revs .lh-rv p{flex:1;color:#080B18;font-size:15.5px;line-height:1.6}
+.lh-revs .lh-rv .who{margin-top:22px;padding-top:18px;border-top:1px solid #ECEEF3;gap:12px}
+.lh-revs .lh-rv .who i{width:40px;height:40px;background:linear-gradient(135deg,#080B18,#0E2EFF);color:#fff;font-size:15px}
+.lh-revs .lh-rv .who span{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:#5B6178}
+.lh-revs .lh-rv .who b{font-size:14px;font-weight:600;color:#080B18}
+@media (max-width:760px){
+  .lh-revs{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:24px -20px 0;padding:0 20px 8px;scrollbar-width:none}
+  .lh-revs::-webkit-scrollbar{display:none}
+  .lh-revs .lh-rv{scroll-snap-align:start;padding:22px}
+}

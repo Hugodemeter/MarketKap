@@ -130,7 +130,6 @@ export default async function Home() {
       </section>
 
       <section className="lh-w lh-sec">
-        <div className="lh-k">Pourquoi MarketKap</div>
         <h2>Repère les prochaines actions qui <em>feront parler d&apos;elles</em>.</h2>
         <p className="lh-lead">Ne passe plus des heures à chercher. Notre méthode identifie les entreprises à fort potentiel en avance, pour te les partager en temps réel.</p>
         <div className="lh-three">
@@ -151,7 +150,6 @@ export default async function Home() {
 
       <section id="offres" className="lh-w lh-sec">
         <div className="lh-pr">
-          <div className="lh-k">Tarif</div>
           <h2>Ne passe plus à côté des prochaines <em>pépites boursières</em>.</h2>
           <p className="lh-lead c">Investis sur les meilleures opportunités en avance et suis les investissements de nos experts en temps réel.</p>
           <Pricing />
@@ -172,7 +170,6 @@ export default async function Home() {
       </section>
 
       <section id="avis" className="lh-w lh-sec">
-        <div className="lh-k">Avis</div>
         <h2>Ce qu&apos;en disent <em>nos membres</em>.</h2>
         {REVIEWS.length ? (
           <div className="lh-revs">
@@ -180,7 +177,7 @@ export default async function Home() {
               <div className="lh-rv" key={r.name + r.text}>
                 <div className="st">{"★".repeat(r.stars)}</div>
                 <p>« {r.text} »</p>
-                <div className="who"><i>{r.name[0]}</i><span><b>{r.name}</b><br />{r.plan}</span></div>
+                <div className="who"><i>{r.name[0]}</i><span><b>{r.name}</b>{r.plan}</span></div>
               </div>
             ))}
           </div>
