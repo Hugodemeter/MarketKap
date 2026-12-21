@@ -10,8 +10,9 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
   const paid = (o: Offer, pop: boolean) => (
     <div className={`lh-tier ${pop ? "pop" : "vip"}`} key={o.id}>
       {pop && <span className="lh-badge">{o.tag}</span>}
-      <span className="lh-k">{o.name.toUpperCase()}</span>
-      <h3>{txt(o).title}</h3>
+      {home
+        ? <><h3 className="lh-th">{o.name}</h3><p className="lh-tsub">{txt(o).title}</p></>
+        : <><span className="lh-k">{o.name.toUpperCase()}</span><h3>{o.name}</h3></>}
       {o.daily
         ? <><div className="lh-price">{euro(o.daily)}<small> / jour</small></div><div className="lh-bill">soit {euro(o.monthly)} facturés chaque mois</div></>
         : <div className="lh-price">{euro(o.monthly)}<small> / mois</small></div>}
@@ -26,8 +27,9 @@ export function Pricing({ to = "inscription", current }: { to?: "inscription" | 
   return (
     <div className="lh-tiers">
       <div className="lh-tier">
-        <span className="lh-k">FREE</span>
-        <h3>{home ? HOME_OFFERS.free.title : FREE.name}</h3>
+        {home
+          ? <><h3 className="lh-th">Free</h3><p className="lh-tsub">{HOME_OFFERS.free.title}</p></>
+          : <><span className="lh-k">FREE</span><h3>{FREE.name}</h3></>}
         <div className="lh-price">0 €</div>
         <div className="lh-yr">Sans carte bancaire</div>
         <p className="lh-d">{home ? HOME_OFFERS.free.desc : FREE.desc}</p>
