@@ -87,7 +87,7 @@ export default async function Home() {
             <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}/5</b> · {HERO_RATING.count.toLocaleString("fr-FR")} avis clients</span></div>
           )}
           <div className="srh-top">
-            <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
+            <h1><span className="srh-l1">Les meilleures opportunités,</span><br /> <em className="srh-grad">avant tout le monde.</em></h1>
             <div className="srh-alerts" aria-label="Exemples d'alertes d'achat envoyées aux membres">
               <div className="srh-live"><i aria-hidden="true" />Alertes en temps réel</div>
               {HERO_ALERTS.map((a) => (

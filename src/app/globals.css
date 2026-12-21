@@ -2045,3 +2045,15 @@ h3{font-weight:500;letter-spacing:-.022em}
 @media (max-width:760px){.srh-live{margin-bottom:10px}}
 @media (max-width:760px){.srh-top{gap:14px}.srh-live{margin-bottom:14px}}
 @media (max-width:760px){.srh-rate{font-size:11px!important;padding:4px 10px 4px 8px!important;gap:6px!important;margin-bottom:14px!important}.srh-stars{font-size:10.5px!important;letter-spacing:0!important}}
+@media (min-width:1101px){
+  .srh-top{gap:40px}
+  .srh-top h1{font-size:clamp(40px,4.3vw,64px)!important}
+  .srh-l1{white-space:nowrap}
+  .srh-alerts{flex-basis:380px}
+  .srh-al{padding:14px 16px;gap:14px;border-radius:20px}
+  .srh-al-ic{width:42px;height:42px;flex-basis:42px;border-radius:10px}
+  .srh-al-h{font-size:12px}
+  .srh-al-t{font-size:16px}
+  .srh-al-g{font-size:16.5px;padding:6px 12px}
+}
+@media (min-width:1101px){.srh-al:nth-of-type(2){margin-right:28px}.srh-al:nth-of-type(3){margin-left:28px;margin-right:0}}
