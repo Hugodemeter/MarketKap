@@ -132,7 +132,10 @@ export default async function StockPicksPage({ searchParams }: { searchParams: P
             <small className="mute">achats et ventes de notre portefeuille</small>
           </div>
           {!premium ? (
-            <div className="sx-lock"><PremiumLock compact title="Nos alertes d'achat et de vente" text="Chaque achat et chaque vente de notre portefeuille, au moment où nous le faisons, avec une notification sur votre téléphone." /></div>
+            <>
+              {live.moves.length > 0 && <ol className="sx-alerts">{live.moves.slice(0, 5).map((m) => <Alert key={m.id} m={m} advisor={false} locked />)}</ol>}
+              <div className="sx-lock"><PremiumLock compact title="Nos alertes d'achat et de vente" text="Chaque achat et chaque vente de notre portefeuille, au moment où nous le faisons, avec une notification sur votre téléphone." /></div>
+            </>
           ) : live.moves.length ? (
             <ol className="sx-alerts">
               {live.moves.slice(0, 30).map((m) => <Alert key={m.id} m={m} advisor={advisor} />)}
@@ -201,12 +204,12 @@ function Line({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean })
   const goal = r.target && r.entry ? r.target / r.entry - 1 : null;
   const period = r.kind === "pf" ? "depuis l'achat" : "depuis le pick";
   if (r.locked) {
-    // Compte gratuit : ni nom ni cours ; seul l'objectif en % reste lisible (Hugo 17/12), et la perf des lignes du portefeuille (preuve).
+    // Compte gratuit : ni nom ni cours ; l'objectif en % et la performance restent lisibles pour donner envie (Hugo 21/12).
     return (
       <div className="sx-row">
         <span className="mp-as"><i className="lv-ghost-logo" style={{ width: 34, height: 34 }} /><span><b className="lv-blur" aria-hidden>Réservé</b><small className="lv-blur" aria-hidden>Action Premium</small></span></span>
         <div className="sx-gw"><div className="sx-gl"><span>Objectif <b>{goal != null ? pct(goal, 0) : "à venir"}</b></span></div></div>
-        <div className="sx-perf">{r.kind === "pf" && r.perf != null ? <><b className={tone(r.perf)}>{pct(r.perf)}</b><small>{period}</small></> : <span className="mute">🔒</span>}</div>
+        <div className="sx-perf">{r.perf != null ? <><b className={tone(r.perf)}>{pct(r.perf)}</b><small>{period}</small></> : <span className="mute">🔒</span>}</div>
       </div>
     );
   }
@@ -232,19 +235,36 @@ function Line({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean })
   );
 }
 
-function Alert({ m, advisor }: { m: LiveMove; advisor: boolean }) {
+function Alert({ m, advisor, locked }: { m: LiveMove; advisor: boolean; locked?: boolean }) {
   const buy = m.side === "buy";
   const fresh = Date.now() - m.createdAt.getTime() < 48 * 3600_000;
   const detail = `${m.kind}${m.weightAfter != null && m.kind !== "Vente totale" && m.kind !== "Vente" ? ` · ${pct(m.weightAfter, 0, false)} du portefeuille` : ""}`;
+  const pnl = m.pnl != null && (
+    <div className="sx-pnl"><b className={tone(m.pnl)}>{pct(m.pnl)}</b><small>{m.realized ? "réalisé" : "depuis l'achat"}</small></div>
+  );
+  const head = <div className="sx-at"><span className={`sx-tag ${buy ? "buy" : "sell"}`}>{buy ? "Achat" : "Vente"}</span><time dateTime={m.createdAt.toISOString()}>{at(m.createdAt)}</time></div>;
+  if (locked) {
+    // Compte gratuit : nom, logo, prix et commentaire ne partent pas ; seuls le type, la date et le P&L restent lisibles.
+    return (
+      <li className={fresh ? "new" : undefined}>
+        <i className="lv-ghost-logo" style={{ width: 34, height: 34 }} />
+        <div>{head}<b className="lv-blur" aria-hidden>Action Premium</b><p>{m.kind}</p></div>
+        {pnl || <span />}
+      </li>
+    );
+  }
   return (
     <li className={fresh ? "new" : undefined}>
       <Link href={`/actions/${encodeURIComponent(m.symbol)}`} aria-label={m.name}><Logo symbol={m.symbol} name={m.name} src={market.logo(m.symbol)} size={34} /></Link>
       <div>
-        <div className="sx-at"><span className={`sx-tag ${buy ? "buy" : "sell"}`}>{buy ? "Achat" : "Vente"}</span><time dateTime={m.createdAt.toISOString()}>{at(m.createdAt)}</time></div>
+        {head}
         <b>{m.name}</b> <span className="mute">à {money(m.price, m.currency)}</span>
         <p>{detail}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}{m.note ? ` · ${m.note}` : ""}</p>
       </div>
-      {advisor && <form action={deleteLiveTrade.bind(null, m.id)}><button className="lv-del" aria-label="Supprimer ce mouvement" title="Supprimer">×</button></form>}
+      <div className="sx-side">
+        {pnl}
+        {advisor && <form action={deleteLiveTrade.bind(null, m.id)}><button className="lv-del" aria-label="Supprimer ce mouvement" title="Supprimer">×</button></form>}
+      </div>
     </li>
   );
 }
