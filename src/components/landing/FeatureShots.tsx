@@ -12,21 +12,21 @@ const ico = (d: string, s = 20) => (
 );
 const Lg = ({ s }: { s: string }) => <span className="fs-lg"><img src={`/img/logos/${s}.png`} alt="" width={36} height={36} loading="lazy" /></span>;
 
-/* 1. Alertes : les deux alertes réelles du hero, et un stock pick d'exemple. */
+/* 1. Alertes : un nouvel achat d'exemple, puis nos alertes (performance affichée seulement si Hugo l'a fournie). */
 function Alerts() {
   return (
     <div className="fs-win dark">
       <div className="fs-hd"><b>Alertes</b><span className="fs-live"><i />En direct</span></div>
       <div className="fs-al new">
         <Lg s="CRWD" />
-        <div><span className="fs-tag">Stock pick du jour</span><strong>CrowdStrike</strong><small>CRWD · Nasdaq</small></div>
+        <div><span className="fs-tag">Nouvel achat</span><strong>CrowdStrike</strong><small>CRWD · Nasdaq</small></div>
         <em className="fs-now">Il y a 2 minutes</em>
       </div>
-      {[["PANW", "Palo Alto Networks", "28 avril", "+169 %"], ["FTNT", "Fortinet", "22 novembre", "+59 %"]].map(([c, n, d, g]) => (
+      {[["PANW", "Palo Alto Networks", "28 avril", "+169 %"], ["ANET", "Arista Networks", "ANET · NYSE", ""]].map(([c, n, d, g]) => (
         <div className="fs-al" key={c}>
           <Lg s={c} />
           <div><span className="fs-tag buy">Achat</span><strong>{n}</strong><small>{d}</small></div>
-          <em className="fs-up">{g}<small>depuis l&apos;alerte</small></em>
+          {g && <em className="fs-up">{g}<small>depuis l&apos;alerte</small></em>}
         </div>
       ))}
     </div>
@@ -149,7 +149,7 @@ export function FeatureShots({ items }: { items: Feature[] }) {
         })}
       </div>
       <p className="lh-swipe">Glisse pour voir les 5 fonctionnalités</p>
-      <p className="lh-note">Portefeuille et stock pick du jour d&apos;exemple, chiffres donnés à titre d&apos;illustration. Les performances passées ne préjugent pas des performances futures.</p>
+      <p className="lh-note">Portefeuille et nouvel achat d&apos;exemple, chiffres donnés à titre d&apos;illustration. Les performances passées ne préjugent pas des performances futures.</p>
     </>
   );
 }
