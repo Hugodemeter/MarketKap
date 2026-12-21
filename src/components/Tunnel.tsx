@@ -9,6 +9,8 @@ export type TunnelOption = {
   price: string; suffix: string; amount: string; old?: string; save?: string; badge?: string; perks?: string[];
   /** Formule atteignable seulement par l'interrupteur « Ajouter VIP ». */
   hidden?: boolean;
+  /** Code promo Whop appliqué d'office, et phrase qui rappelle le prix ensuite. */
+  promo?: string; then?: string;
 };
 
 /** Tunnel de paiement, étape « Options et paiement » : upsell présélectionné à gauche, récapitulatif + formulaire Whop intégré à droite. */
@@ -78,11 +80,12 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
             <span className={`tn-tg${vipOn ? " on" : ""}`} aria-hidden="true" />
           </button>
         )}
-        <div className="tn-line"><span>{cur.name}</span><span>{cur.amount}</span></div>
+        <div className="tn-line"><span>{cur.name}</span><span>{cur.old && cur.promo ? <><s>{cur.old}</s> </> : null}{cur.amount}</span></div>
         <div className="tn-tot"><span>À payer aujourd&apos;hui</span><span className="big">{cur.amount}</span></div>
+        {cur.then && <p className="tn-then">{cur.then}</p>}
         <div className="tn-pay">
           {err ? <p className="pay-err">{err}</p>
-            : ch ? <WhopPay key={ch} ch={ch} email={email} returnUrl={returnUrl} />
+            : ch ? <WhopPay key={ch} ch={ch} email={email} returnUrl={returnUrl} promo={cur.promo} />
             : <p className="tn-wait">Préparation du paiement sécurisé…</p>}
         </div>
         <p className="tn-sec">🔒 Paiement sécurisé par Whop · Carte, Apple Pay</p>

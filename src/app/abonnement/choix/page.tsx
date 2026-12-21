@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
-import { PREMIUM, VIP, euro, type Offer } from "@/lib/offers";
+import { PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
 import { whopEnabled } from "@/lib/whop";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
@@ -26,6 +26,16 @@ const monthly = (o: Offer, title: string, sub: string): TunnelOption => ({
   key: `${o.id}_mensuel`, offer: o.id, period: "mensuel", name: `${o.name} Mensuel`, title, sub, price: euro(o.monthly), suffix: " /mois", amount: euro(o.monthly),
 });
 
+/** Offre de bienvenue : premier mois remisé par le code promo Whop, puis plein tarif. */
+const welcomeMonthly = (): TunnelOption => {
+  const first = euro(welcomePrice(PREMIUM));
+  return {
+    ...monthly(PREMIUM, `Premium mensuel, -${WELCOME.percent} % le 1er mois`, `Puis ${euro(PREMIUM.monthly)} par mois`),
+    price: first, suffix: " le 1er mois", amount: first, old: euro(PREMIUM.monthly), promo: WELCOME.code,
+    then: `Puis ${euro(PREMIUM.monthly)} par mois à partir du 2e mois, sans engagement.`,
+  };
+};
+
 /** Étape « Options et paiement » du tunnel : l'annuel est présélectionné, le compte se crée après le paiement. */
 export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string }> }) {
   const q = await searchParams;
@@ -47,9 +57,10 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
     );
   }
 
+  const welcome = o.id === "premium" && !!user && welcomeEligible(user);
   const options: TunnelOption[] = o.id === "vip"
     ? [annual(VIP, "Meilleure offre"), monthly(VIP, "VIP mensuel", "Ta formule de départ")]
-    : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ")];
+    : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), welcome ? welcomeMonthly() : monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ")];
   const summary = { premium: perks(PREMIUM).slice(0, 4), vip: perks(VIP).slice(0, 4) };
   const vipOf = { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
   // Un VIP annuel doit exister dans la liste pour l'interrupteur « Ajouter VIP » depuis l'annuel.

@@ -79,7 +79,7 @@ async function priceId(o: Offer, period: Period) {
 }
 
 /** Nouveau compte (moins de WELCOME.days jours) jamais abonné : a droit à -50 % sur son premier mois de Premium mensuel. */
-export const welcomeEligible = (u: User) => !u.stripeSubscriptionId && Date.now() - new Date(u.createdAt).getTime() < WELCOME.days * 86400_000;
+export const welcomeEligible = (u: User) => !u.stripeSubscriptionId && !u.subStatus && Date.now() - new Date(u.createdAt).getTime() < WELCOME.days * 86400_000;
 
 /** Coupon Stripe « -50 % une fois », retrouvé par son identifiant ou créé au premier usage. */
 async function welcomeCoupon() {
