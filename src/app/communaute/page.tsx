@@ -48,8 +48,8 @@ function DiscordPreview() {
       </div>
       <div className="cm-pv-msgs">
         <div>{team}<p><b>Équipe MarketKap<em>ÉQUIPE</em></b>Le pick du jour est en ligne : thèse, chiffres et risques dans l&apos;app.</p></div>
-        <div><i>JM</i><p><b>Julien M.</b>Vous regardez quoi pour juger la valorisation ?</p></div>
-        <div>{team}<p><b>Équipe MarketKap<em>ÉQUIPE</em></b>Surtout la croissance du chiffre d&apos;affaires récurrent et la marge de free cash flow.</p></div>
+        <div><i>JM</i><p><b>Julien M.</b>C&apos;est quoi votre objectif sur l&apos;action ?</p></div>
+        <div>{team}<p><b>Équipe MarketKap<em>ÉQUIPE</em></b>On vise une croissance de +130 % (200 $) d&apos;ici les 12 prochains mois.</p></div>
         <div><i>SK</i><p><b>Sarah K.</b>Merci, très clair 👍</p></div>
       </div>
       <small className="cm-pv-cap">Exemple d&apos;échanges sur le serveur</small>
