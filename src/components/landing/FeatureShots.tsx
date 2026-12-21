@@ -12,15 +12,15 @@ const ico = (d: string, s = 20) => (
 );
 const Lg = ({ s }: { s: string }) => <span className="fs-lg"><img src={`/img/logos/${s}.png`} alt="" width={36} height={36} loading="lazy" /></span>;
 
-/* 1. Alertes : les deux alertes réelles du hero, et le pick du jour masqué. */
+/* 1. Alertes : les deux alertes réelles du hero, et un stock pick d'exemple. */
 function Alerts() {
   return (
     <div className="fs-win dark">
       <div className="fs-hd"><b>Alertes</b><span className="fs-live"><i />En direct</span></div>
       <div className="fs-al new">
-        <span className="fs-lg lock">{ico('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 17)}</span>
-        <div><span className="fs-tag">Stock pick du jour</span><strong className="fs-blur">Nom masqué</strong><small>Réservé aux membres</small></div>
-        <em className="fs-now">Aujourd&apos;hui</em>
+        <Lg s="CRWD" />
+        <div><span className="fs-tag">Stock pick du jour</span><strong>CrowdStrike</strong><small>CRWD · Nasdaq</small></div>
+        <em className="fs-now">Il y a 2 minutes</em>
       </div>
       {[["PANW", "Palo Alto Networks", "28 avril", "+169 %"], ["FTNT", "Fortinet", "22 novembre", "+59 %"]].map(([c, n, d, g]) => (
         <div className="fs-al" key={c}>
@@ -149,7 +149,7 @@ export function FeatureShots({ items }: { items: Feature[] }) {
         })}
       </div>
       <p className="lh-swipe">Glisse pour voir les 5 fonctionnalités</p>
-      <p className="lh-note">Portefeuille d&apos;exemple, chiffres donnés à titre d&apos;illustration. Les performances passées ne préjugent pas des performances futures.</p>
+      <p className="lh-note">Portefeuille et stock pick du jour d&apos;exemple, chiffres donnés à titre d&apos;illustration. Les performances passées ne préjugent pas des performances futures.</p>
     </>
   );
 }

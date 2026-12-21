@@ -2224,7 +2224,7 @@ h3{font-weight:500;letter-spacing:-.022em}
 .fs-lg{width:36px;height:36px;border-radius:10px;flex:none;overflow:hidden;display:grid;place-items:center;background:#fff;border:1px solid #E1E4EC}
 .fs-lg img{width:100%;height:100%;object-fit:contain;padding:4px;display:block}
 .fs-lg img[src*=".PA"]{padding:0}
-.dark .fs-lg{border:0}.fs-lg.lock{background:#0E2EFF;color:#fff}
+.dark .fs-lg{border:0}
 .fs-hd{display:flex;align-items:center;justify-content:space-between;font-size:18px;letter-spacing:-.02em;margin-bottom:16px}
 .fs-live{display:inline-flex;align-items:center;gap:7px;font-size:13px;letter-spacing:0;color:#C9CEDC}.fs-live i{width:7px;height:7px;border-radius:9px;background:#4ADE97}
 .fs-al{display:grid;grid-template-columns:36px 1fr auto;gap:14px;align-items:center;padding:15px 16px;border-radius:14px;background:#191D2C;margin-top:8px}
@@ -2232,7 +2232,6 @@ h3{font-weight:500;letter-spacing:-.022em}
 .fs-al>div{display:grid;grid-template-columns:auto 1fr;column-gap:9px;row-gap:3px;align-items:center;justify-items:start}
 .fs-al strong{font-size:15px;order:-1}.fs-al small{grid-column:1/-1}
 .fs-tag{font-size:12px;border-radius:99px;padding:2px 9px;background:#0E2EFF;color:#fff;white-space:nowrap}.fs-tag.buy{background:#173B32;color:#6BE7AC}
-.fs-blur{filter:blur(6px);user-select:none}
 .fs-al em{text-align:right;font-size:20px;letter-spacing:-.02em}.fs-al em small{display:block;font-size:12px;letter-spacing:0}.fs-al .fs-now{font-size:13px;letter-spacing:0;color:#C9CEDC}
 .fs-val{display:flex;justify-content:space-between;align-items:flex-start}
 .fs-big{font-size:38px;font-weight:300;letter-spacing:-.045em;line-height:1.2}
