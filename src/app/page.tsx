@@ -181,7 +181,7 @@ export default async function Home() {
 
 
       <section className="lh-w">
-        <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Crée ton compte gratuit dès aujourd&apos;hui.</p><Link className="lh-btn lime" href="/inscription">Commencer gratuitement →</Link></div>
+        <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Crée ton compte gratuit dès aujourd&apos;hui.</p><Link className="lh-btn lime" href="/abonnement/choix?offre=premium">Obtenir l&apos;accès →</Link></div>
       </section>
       <StickyCta />
     </div>
