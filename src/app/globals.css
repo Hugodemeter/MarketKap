@@ -2196,3 +2196,31 @@ h3{font-weight:500;letter-spacing:-.022em}
 .sx-pnl b{font-weight:400;font-size:17px;font-feature-settings:"tnum"}
 .sx-pnl small{color:var(--mute);font-size:12px}
 .sx-pnl .up{color:var(--sx-up)}.sx-pnl .dn{color:var(--sx-dn)}
+/* Communauté (Discord via Whop) */
+.cm-wrap{display:grid;gap:16px}
+.cm-hero{position:relative;overflow:hidden;background:#080B18;color:#fff;border-radius:var(--r);padding:clamp(24px,3vw,34px)}
+.cm-hero::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#0E2EFF 0%,#0E2EFF00 70%);pointer-events:none}
+.cm-hero>*{position:relative;z-index:1}
+.cm-tag{display:inline-flex;font-size:12px;font-weight:500;padding:5px 12px;border-radius:99px;background:#ffffff1a;border:1px solid #ffffff33}
+.cm-hero h1{font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:400;letter-spacing:-.03em;margin:14px 0 0;color:#fff}
+.cm-hero h1 em{font-style:normal;background:linear-gradient(90deg,#fff,#7d8cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cm-hero p{color:#c3c7d4;max-width:600px;margin:10px 0 0}
+.cm-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.cm-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:99px;background:#fff;color:#080B18;font-weight:500;font-size:14px;text-decoration:none}
+.cm-btn.ghost{background:#ffffff1a;color:#fff}
+.cm-btn:hover{opacity:.92}
+.cm-soon{font-size:14px;color:#c3c7d4}
+.cm-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.cm-grid h2{font-size:19px;font-weight:400;letter-spacing:-.02em;margin:0 0 10px}
+.cm-steps ol,.cm-salons ul{list-style:none;margin:0;padding:0}
+.cm-steps li{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.cm-steps li:first-child,.cm-salons li:first-child{border-top:0}
+.cm-steps i{font-style:normal;flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:500}
+.cm-steps b{display:block;font-weight:500}.cm-steps span{color:var(--mute);font-size:14px}
+.cm-salons li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.cm-ic{width:26px;height:26px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;color:var(--mute);font-size:13px}
+.cm-tier{margin-left:auto;font-style:normal;font-size:11px;font-weight:500;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.cm-tier.premium{background:#0E2EFF;border-color:#0E2EFF;color:#fff}
+.cm-tier.vip{background:#080B18;border-color:#080B18;color:#fff}
+.cm-note{margin:0}
+@media (max-width:860px){.cm-grid{grid-template-columns:1fr}}
