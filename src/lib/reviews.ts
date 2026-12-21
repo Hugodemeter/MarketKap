@@ -9,4 +9,4 @@ export const REVIEWS: Review[] = [];
  * Note globale affichée en haut de l'accueil (badge étoiles). Uniquement une note réelle et vérifiable,
  * avec sa source. Laisser à null tant qu'elle n'est pas confirmée : le badge ne s'affiche pas.
  */
-export const HERO_RATING: { score: number; count: number; source: string } | null = null;
+export const HERO_RATING: { score: number; count: number; source: string } | null = { score: 4.8, count: 1064, source: "Avis clients communiqués par Hugo (2026-12-21)" };
