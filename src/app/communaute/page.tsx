@@ -65,7 +65,7 @@ export default async function Communaute() {
           <ol>
             <li><i>1</i><div><b>Clique sur « Rejoindre sur Discord »</b></div></li>
             <li><i>2</i><div><b>Connecte ton compte Discord</b></div></li>
-            <li><i>3</i><div><b>Rejoins la communauté</b><span>Fais-toi aider par une communauté d&apos;investisseurs, et avance plus vite avec eux.</span></div></li>
+            <li><i>3</i><div><b>Rejoins la communauté</b></div></li>
           </ol>
         </section>
         <section className="panel cm-salons">
