@@ -50,7 +50,7 @@ export const VIP: Offer = {
 
 export const OFFERS: Offer[] = [PREMIUM, VIP];
 
-export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}\u00a0€`;
 
 /** Année de « Notre #1 stock pick » affichée dans Découvrir. */
 export const PICK_YEAR = 2027;
