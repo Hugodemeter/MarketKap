@@ -30,19 +30,22 @@ const FEATURES: Feature[] = [
   { icon: IC.user, title: "Fais-toi aider par nos analystes", text: "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs." },
 ];
 
-function ArtAdd() {
+// Étape 1 : une notification d'achat arrive sur le téléphone.
+function ArtAlert() {
   return (
-    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270M150 20V160" strokeDasharray="3 6" opacity=".6" /><g transform="rotate(-6 150 93)"><rect x="100" y="38" width="100" height="110" rx="12" /><path d="M118 70h50M118 88h62M118 106h40" /></g><circle cx="198" cy="128" r="16" fill="#ececec" stroke="#161616" /><path d="M191 128h14M198 121v14" stroke="#161616" /></g></svg>
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><rect x="110" y="14" width="80" height="152" rx="18" fill="#0b1550" /><path d="M142 26h16" /><rect x="72" y="62" width="156" height="54" rx="14" fill="#fff" stroke="none" /><circle cx="98" cy="89" r="15" fill="#080B18" stroke="none" /><path d="M91 93c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7zM96 96.5a2 2 0 0 0 4 0" strokeWidth="1.6" /><text x="122" y="86" fill="#080B18" stroke="none" fontSize="12" fontWeight="600">Nouvel achat</text><path d="M123 98h62" stroke="#b9bfd0" strokeWidth="3" /><path d="M197 98h14" stroke="#0E2EFF" strokeWidth="3" /><path d="M132 134h36M132 146h24" opacity=".6" /></g></svg>
   );
 }
-function ArtFunnel() {
+// Étape 2 : l'analyse, avec l'objectif de cours et son horizon.
+function ArtThesis() {
   return (
-    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><circle cx="150" cy="90" r="70" strokeDasharray="2 6" /><circle cx="150" cy="90" r="48" /><circle cx="150" cy="90" r="26" /><circle cx="150" cy="90" r="8" fill="#ececec" stroke="none" /><text x="150" y="30" fill="#fff" stroke="none" fontSize="10" textAnchor="middle">MARCHÉ</text><text x="150" y="52" fill="#fff" stroke="none" fontSize="9" textAnchor="middle">NICHE</text></g></svg>
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><rect x="86" y="20" width="116" height="140" rx="14" fill="#1230d8" /><text x="102" y="43" fill="#fff" stroke="none" fontSize="11">THÈSE</text><path d="M102 56h84M102 68h66" /><path d="M102 142v-16M116 142v-24M130 142v-34M144 142v-46" strokeWidth="6" /><rect x="160" y="84" width="92" height="46" rx="12" fill="#fff" stroke="none" /><circle cx="180" cy="107" r="10" stroke="#080B18" /><circle cx="180" cy="107" r="4" fill="#0E2EFF" stroke="none" /><text x="197" y="104" fill="#080B18" stroke="none" fontSize="10" fontWeight="600">Objectif</text><text x="197" y="117" fill="#5b6275" stroke="none" fontSize="9">+ horizon</text></g></svg>
   );
 }
-function ArtTarget() {
+// Étape 3 : la position suivie dans le temps, de l'achat à la vente.
+function ArtFollow() {
   return (
-    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#161616" strokeWidth="2"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><path d="M60 140 L100 118 L130 126 L170 92 L200 100 L240 52" /><path d="M60 52H250" strokeDasharray="6 6" /><text x="62" y="46" fill="#161616" stroke="none" fontSize="10">OBJECTIF</text><circle cx="240" cy="52" r="14" fill="#fff" stroke="none" /><path d="M233 52l5 5 9-10" /></g></svg>
+    <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#161616" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M30 90H270" strokeDasharray="3 6" opacity=".6" /><path d="M52 136L86 116L108 124L146 90L172 100L240 48" /><circle cx="52" cy="136" r="6" fill="#fff" /><circle cx="146" cy="90" r="6" fill="#fff" /><circle cx="240" cy="48" r="14" fill="#fff" stroke="none" /><path d="M233 48l5 5 9-10" /><text x="52" y="159" fill="#161616" stroke="none" fontSize="11" textAnchor="middle">Achat</text><text x="146" y="74" fill="#161616" stroke="none" fontSize="11" textAnchor="middle">Renfort</text><text x="240" y="27" fill="#161616" stroke="none" fontSize="11" textAnchor="middle">Vente</text></g></svg>
   );
 }
 
@@ -151,9 +154,9 @@ export default async function Home() {
       <section id="comment" className="lh-w lh-sec c">
         <h2>Un process <em>ultra simple</em>.</h2>
         <div className="lh-pcards">
-          <div className="lh-pc"><div className="art a1"><ArtAdd /></div><h3>Ajoute ton portefeuille</h3><p>Saisis tes actions en quelques secondes. Le P&amp;L, la répartition et ta réserve se calculent tout seuls.</p></div>
-          <div className="lh-pc"><div className="art a2"><ArtFunnel /></div><h3>Reçois les pépites</h3><p>On part du marché, on isole la niche qui croît de plus de 15 % par an, puis le pure player qui la domine. Tu reçois le call avec sa thèse.</p></div>
-          <div className="lh-pc"><div className="art a3"><ArtTarget /></div><h3>Vise l&apos;objectif</h3><p>Chaque achat a un prix cible. Tu suis sa progression en temps réel.</p></div>
+          <div className="lh-pc"><div className="art a1"><ArtAlert /></div><h3>Reçois l&apos;alerte</h3><p>Dès qu&apos;on achète une action, tu reçois une notification avec le nom, le prix d&apos;achat et notre thèse.</p></div>
+          <div className="lh-pc"><div className="art a2"><ArtThesis /></div><h3>Comprends pourquoi</h3><p>Ouvre l&apos;analyse : notre thèse, les chiffres clés, les risques, et l&apos;objectif de cours qu&apos;on vise avec son horizon. Tout est expliqué simplement, en 2&nbsp;minutes.</p></div>
+          <div className="lh-pc"><div className="art a3"><ArtFollow /></div><h3>Suis-la avec nous</h3><p>On te prévient à chaque renfort ou vente. Tu suis nos positions et leurs performances en temps réel, en quelques minutes.</p></div>
         </div>
         <p className="lh-swipe">Glisse pour voir les 3 étapes</p>
         <Link className="lh-btn dark big" href="/inscription">Commencer maintenant <span className="arr">→</span></Link>
