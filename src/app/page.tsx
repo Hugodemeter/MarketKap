@@ -70,6 +70,12 @@ async function Receipts() {
   );
 }
 
+// Alertes d'achat réelles envoyées aux membres (valeurs fournies par Hugo).
+const HERO_ALERTS = [
+  { code: "PANW", date: "28 avril", gain: "+169 %" },
+  { code: "FTNT", date: "22 novembre", gain: "+59 %" },
+];
+
 export default async function Home() {
   if (await getUser()) redirect("/tableau-de-bord");
 
@@ -80,7 +86,22 @@ export default async function Home() {
           {HERO_RATING && (
             <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}/5</b> · {HERO_RATING.count.toLocaleString("fr-FR")} avis clients</span></div>
           )}
-          <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
+          <div className="srh-top">
+            <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
+            <div className="srh-alerts" aria-label="Exemples d'alertes d'achat envoyées aux membres">
+              <div className="srh-live"><i aria-hidden="true" />Alertes en temps réel</div>
+              {HERO_ALERTS.map((a) => (
+                <div className="srh-al" key={a.code}>
+                  <img className="srh-al-ic" src="/brand/mk-logo.png" alt="" width={36} height={36} />
+                  <div className="srh-al-b">
+                    <div className="srh-al-h"><span>MarketKap</span><span>{a.date}</span></div>
+                    <div className="srh-al-t">Alerte d&apos;achat : <b>{a.code}</b></div>
+                  </div>
+                  <div className="srh-al-g">{a.gain}</div>
+                </div>
+              ))}
+            </div>
+          </div>
           <div className="srh-row">
             <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
             <div className="srh-act">
