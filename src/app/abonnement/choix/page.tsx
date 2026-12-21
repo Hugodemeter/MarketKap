@@ -60,7 +60,7 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
       <TunnelTop step={2} />
       <div className="tn-page">
         <div className="tn-head"><h1>Tes options</h1><span className="mute sm">Sans engagement · résiliable en un clic</span></div>
-        <Tunnel options={options} initial={`${o.id}_annuel`} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
+        <Tunnel options={options} initial={q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
         <div className="tn-know">
           <b>Bon à savoir</b>
           <p>✓ Accès immédiat : {user ? "ton abonnement s'active sur ton compte dès le paiement." : "tu crées ton mot de passe juste après le paiement."}</p>

@@ -7,7 +7,8 @@ const LINKS: [string, string, string, boolean, string][] = [
   ["/tableau-de-bord", "Tableau de bord", "home", true, "Accueil"],
   ["/portefeuilles", "Portefeuilles", "wallet", true, "Portefeuille"],
   ["/explorer", "Découvrir", "compass", false, "Découvrir"],
-  ["/stock-picks", "Stock Picks", "pulse", true, "Picks"],
+  ["/stock-picks", "Stock Picks", "trend", true, "Picks"],
+  ["/communaute", "Communauté", "bubbles", true, "Discord"],
   ["/ask-luke", "Ask Luke", "chat", true, "Luke"],
 ];
 
