@@ -2103,7 +2103,11 @@ h3{font-weight:500;letter-spacing:-.022em}
 .lh-revs .lh-rv .who span{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:#5B6178}
 .lh-revs .lh-rv .who b{font-size:14px;font-weight:600;color:#080B18}
 @media (max-width:760px){
-  .lh-revs{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:24px -20px 0;padding:0 20px 8px;scrollbar-width:none}
+  .lh-revs{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:24px 0 0;padding:0 0 8px;scrollbar-width:none}
   .lh-revs::-webkit-scrollbar{display:none}
   .lh-revs .lh-rv{scroll-snap-align:start;padding:22px}
+}
+@media (min-width:761px){
+  .lh-revs{display:block;column-count:3;column-gap:16px}
+  .lh-revs .lh-rv{break-inside:avoid;margin-bottom:16px}
 }
