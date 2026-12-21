@@ -9,7 +9,11 @@ export type LivePosition = {
   symbol: string; name: string; currency: string;
   quantity: number; avgCost: number; now: number; perf: number; weight: number; valueEur: number; since: Date;
 };
-export type LiveMove = LiveTrade & { kind: "Nouvelle ligne" | "Renforcement" | "Allègement" | "Vente totale" | "Vente"; weightAfter: number | null };
+export type LiveMove = LiveTrade & {
+  kind: "Nouvelle ligne" | "Renforcement" | "Allègement" | "Vente totale" | "Vente"; weightAfter: number | null;
+  /** P&L depuis l'achat : achat = cours actuel / prix d'achat (ligne encore détenue) ; vente = prix de vente / PRU au moment de la vente (réalisé). */
+  pnl: number | null; realized: boolean;
+};
 
 /** Tous les mouvements, du plus ancien au plus récent. */
 export async function liveTrades() {
@@ -33,6 +37,7 @@ export async function livePortfolio() {
   const book = new Map<string, { name: string; currency: string; q: number; cost: number; since: Date; last: number }>();
   const kinds = new Map<string, LiveMove["kind"]>();
   const after = new Map<string, number>();
+  const sellPnl = new Map<string, number>();
   for (const t of trades) {
     const p = book.get(t.symbol) ?? { name: t.name, currency: t.currency, q: 0, cost: 0, since: t.createdAt, last: t.price };
     if (t.side === "buy") {
@@ -43,6 +48,7 @@ export async function livePortfolio() {
       const had = p.q > 1e-9;
       const q = Math.min(t.quantity, p.q);
       const avg = p.q ? p.cost / p.q : 0;
+      if (had && avg > 0) sellPnl.set(t.id, t.price / avg - 1);
       p.q -= q; p.cost -= avg * q;
       // Vente d'un titre absent du portefeuille suivi : simple mouvement publié, sans effet sur les positions.
       kinds.set(t.id, !had ? "Vente" : p.q <= 1e-9 ? "Vente totale" : "Allègement");
@@ -69,7 +75,13 @@ export async function livePortfolio() {
   positions.forEach((p) => (p.weight = total ? p.valueEur / total : 0));
   positions.sort((a, b) => b.weight - a.weight);
   const costEur = positions.reduce((s, p) => s + (p.valueEur / p.now) * p.avgCost, 0);
-  const moves: LiveMove[] = trades.map((t) => ({ ...t, kind: kinds.get(t.id)!, weightAfter: after.get(t.id) ?? null })).reverse();
+  const nowOf = new Map(positions.map((p) => [p.symbol, p.now]));
+  const moves: LiveMove[] = trades.map((t) => {
+    const sold = t.side === "sell";
+    const now = nowOf.get(t.symbol);
+    const pnl = sold ? sellPnl.get(t.id) ?? null : now != null && t.price > 0 ? now / t.price - 1 : null;
+    return { ...t, kind: kinds.get(t.id)!, weightAfter: after.get(t.id) ?? null, pnl, realized: sold };
+  }).reverse();
   return { positions, moves, perf: costEur ? total / costEur - 1 : null };
 }
 
