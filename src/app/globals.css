@@ -2328,3 +2328,23 @@ h3{font-weight:500;letter-spacing:-.022em}
 .lh-join:focus-visible{outline:3px solid #0E2EFF;outline-offset:4px}
 @media (max-width:1000px){.lh .lh-fin h2{font-size:56px}}
 @media (max-width:760px){.lh .lh-fin{padding-top:72px;padding-bottom:72px}.lh .lh-fin h2{font-size:min(8.7vw,44px);white-space:nowrap;margin-bottom:28px}.lh-join{height:68px;padding:0 9px 0 28px;font-size:22px}.lh-join i{width:50px;height:50px;font-size:21px}}
+
+/* Connexion et inscription : carte au milieu de l'écran, halos bleus derrière */
+.public:has(.au-pg){background:
+  radial-gradient(620px 520px at 4% 6%,rgba(159,210,255,.38),transparent 70%),
+  radial-gradient(640px 540px at 97% 10%,rgba(125,144,255,.28),transparent 70%),
+  radial-gradient(560px 480px at 98% 92%,rgba(159,210,255,.30),transparent 70%),
+  radial-gradient(560px 500px at 2% 94%,rgba(125,144,255,.24),transparent 70%),
+  #F6F7F9;background-attachment:fixed}
+.public:has(.au-pg){overflow-x:clip}
+.public:has(.au-pg) .pfoot{position:relative;background:none;margin-top:0}
+.au-pg{--au-nav:66px;position:relative;box-sizing:border-box;min-height:calc(100svh - var(--au-nav));padding:24px 16px calc(24px + var(--au-nav));display:grid;place-items:center}
+.au-pg::before,.au-pg::after{content:"";position:absolute;left:50%;top:calc(50% - var(--au-nav)/2);border-radius:50%;filter:blur(34px);pointer-events:none}
+.au-pg::before{width:620px;height:520px;transform:translate(-78%,-66%);background:radial-gradient(closest-side,rgba(14,46,255,.42),rgba(125,144,255,.18) 58%,transparent)}
+.au-pg::after{width:620px;height:520px;transform:translate(-20%,-36%);background:radial-gradient(closest-side,rgba(79,140,255,.42),rgba(159,210,255,.22) 58%,transparent)}
+.au-pg .auth{position:relative;z-index:1;width:100%;margin:0;padding:28px;box-shadow:0 30px 70px -34px rgba(11,26,140,.4)}
+@media (max-width:760px){
+  .au-pg{--au-nav:92px;padding:0 0 var(--au-nav)}
+  .au-pg::before{width:380px;height:380px;transform:translate(-80%,-84%)}
+  .au-pg::after{width:380px;height:380px;transform:translate(-22%,-14%)}
+}
