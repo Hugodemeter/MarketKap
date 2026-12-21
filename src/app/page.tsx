@@ -44,7 +44,7 @@ function ArtTarget() {
 
 async function Receipts() {
   const r = await receipts();
-  if (r.items.length < 3) return <p className="lh-note">Les premiers résultats s&apos;afficheront ici.</p>;
+  if (r.items.length < 3) return null;
   const half = Math.ceil(r.items.length / 2);
   const rows = r.items.length >= 8 ? [r.items.slice(0, half), r.items.slice(half)] : [r.items];
   // Chaque moitié de la bande doit dépasser la largeur de l'écran pour que le défilement boucle sans trou.
@@ -70,6 +70,12 @@ async function Receipts() {
   );
 }
 
+// Alertes d'achat réelles envoyées aux membres (valeurs fournies par Hugo).
+const HERO_ALERTS = [
+  { code: "PANW", date: "28 avril", gain: "+169 %" },
+  { code: "FTNT", date: "22 novembre", gain: "+59 %" },
+];
+
 export default async function Home() {
   if (await getUser()) redirect("/tableau-de-bord");
 
@@ -80,14 +86,29 @@ export default async function Home() {
           {HERO_RATING && (
             <div className="srh-rate"><span className="srh-stars" aria-hidden="true">★★★★★</span><span><b>{HERO_RATING.score.toLocaleString("fr-FR")}/5</b> · {HERO_RATING.count.toLocaleString("fr-FR")} avis clients</span></div>
           )}
-          <h1>Les meilleures opportunités,<br /> <em className="srh-grad">avant tout le monde.</em></h1>
+          <div className="srh-top">
+            <h1><span className="srh-l1">Les meilleures opportunités,</span><br /> <em className="srh-grad">avant tout le monde.</em></h1>
+            <div className="srh-alerts" aria-label="Exemples d'alertes d'achat envoyées aux membres">
+              <div className="srh-live"><i aria-hidden="true" />Alertes en temps réel</div>
+              {HERO_ALERTS.map((a) => (
+                <div className="srh-al" key={a.code}>
+                  <img className="srh-al-ic" src="/brand/mk-logo.png" alt="" width={36} height={36} />
+                  <div className="srh-al-b">
+                    <div className="srh-al-h"><span>MarketKap</span><span>{a.date}</span></div>
+                    <div className="srh-al-t">Alerte d&apos;achat : <b>{a.code}</b></div>
+                  </div>
+                  <div className="srh-al-g">{a.gain}</div>
+                </div>
+              ))}
+            </div>
+          </div>
           <div className="srh-row">
             <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
             <div className="srh-act">
               <div className="lh-cta">
                 <Link className="lh-btn sr dk" href="#offres">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></Link>
               </div>
-              <ul className="lh-trust"><li>Un stock pick par jour</li><li>Achats et ventes en direct</li><li>Sans engagement</li></ul>
+              <ul className="lh-trust"><li>Des alertes chaque jour</li><li>Sans engagement</li></ul>
             </div>
           </div>
         </div>
@@ -95,13 +116,13 @@ export default async function Home() {
 
       <section id="actions" className="lh-rec">
         <div className="lh-w c lh-rec-h"><h2>Nos performances <em>parlent d&apos;elles-mêmes</em>.</h2></div>
-        <Suspense fallback={<p className="lh-note">Chargement des performances…</p>}><Receipts /></Suspense>
+        <Suspense fallback={null}><Receipts /></Suspense>
       </section>
 
       <section className="lh-w lh-sec">
         <div className="lh-k">Pourquoi MarketKap</div>
         <h2>Repère les prochaines actions qui <em>feront parler d&apos;elles</em>.</h2>
-        <p className="lh-lead">Ne passe plus des heures à chercher. Notre méthode identifie les entreprises à fort potentiel pour te donner accès aux opportunités avant qu&apos;elles attirent tous les regards.</p>
+        <p className="lh-lead">Ne passe plus des heures à chercher. Notre méthode identifie les entreprises à fort potentiel en avance, pour te les partager en temps réel.</p>
         <div className="lh-three">
           <div className="lh-col"><h3>INVESTIR SEUL</h3><div className="p">Tu cherches seul.</div><ul><li>Des heures de recherche.</li><li>Des opportunités difficiles à repérer.</li><li>Aucune sélection structurée.</li><li>Tu risques de passer à côté des pépites.</li></ul></div>
           <div className="lh-col mk"><h3>MARKETKAP</h3><div className="p">Tu as une longueur d&apos;avance.</div><ul><li className="ok">Les actions à fort potentiel sélectionnées pour toi.</li><li className="ok">Un Stock Pick chaque jour.</li><li className="ok">Un Top Pick chaque semaine.</li><li className="ok">Des analyses pour comprendre chaque opportunité.</li><li className="ok">Le suivi de ton portefeuille en temps réel.</li></ul></div>
