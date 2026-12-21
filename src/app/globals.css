@@ -2061,3 +2061,26 @@ h3{font-weight:500;letter-spacing:-.022em}
 @media (min-width:1101px){.srh-alerts{flex-basis:400px}.srh-top h1{font-size:clamp(40px,4.1vw,62px)!important}.srh-al:nth-of-type(2){margin-right:20px}.srh-al:nth-of-type(3){margin-left:20px}}
 @media (min-width:1101px){.srh-top h1{font-size:clamp(44px,5.6vw,80px)!important}.srh-l1{white-space:normal}}
 @media (min-width:1101px){.srh-top h1{font-size:clamp(44px,5vw,72px)!important}}
+
+/* Bande « Nos performances » : pilules (exemple B validé par Hugo) */
+.lh-rec .lh-trk{gap:14px}
+.lh-rec .lh-mq+.lh-mq{margin-top:16px}
+.lh-tile.lh-pill{width:auto;height:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:14px;background:#fff!important;color:#080B18;border:1px solid #E4E6EC;border-radius:99px;padding:9px 22px 9px 9px;box-shadow:0 12px 28px -20px rgba(8,11,24,.35)}
+.lh-pill .lh-tlogo{width:52px;height:52px;border-radius:50%;padding:9px;border:1px solid #ECEEF3;flex:none}
+.lh-pill .lh-tlogo.dk{background:#080B18;border-color:#080B18}
+.lh-pill .lh-tlogo.ini{font-size:16px;color:#080B18}
+.lh-pill>div{display:flex;flex-direction:column;gap:3px}
+.lh-pill span{font-size:15px;font-weight:600;letter-spacing:.01em;color:#080B18}
+.lh-pill b{font-size:13.5px!important;font-weight:500;color:#0E2EFF!important;background:rgba(14,46,255,.08);border-radius:99px;padding:3px 9px;align-self:flex-start}
+.lh-pill b.dn{color:#e5484d!important;background:rgba(229,72,77,.08)}
+@media (max-width:760px){
+  .lh-rec .lh-trk{gap:12px}
+  .lh-tile.lh-pill{width:auto;height:auto;padding:7px 16px 7px 7px;gap:10px;border-radius:99px}
+  .lh-pill .lh-tlogo{width:42px;height:42px;padding:7px;border-radius:50%}
+  .lh-pill span{font-size:13.5px}.lh-pill b{font-size:12px!important}
+}
+/* Bouton du hero aussi large que la ligne de puces en dessous */
+@media (min-width:761px){
+  .srh-act{align-items:stretch}
+  .srh-act .lh-cta .lh-btn.sr{flex:1;display:flex!important;justify-content:space-between;padding-left:28px!important}
+}
