@@ -2198,7 +2198,7 @@ h3{font-weight:500;letter-spacing:-.022em}
 .sx-pnl .up{color:var(--sx-up)}.sx-pnl .dn{color:var(--sx-dn)}
 
 /* Section « Tout ce qu'il faut » : fonctionnalités illustrées par des aperçus de l'app */
-.fs{display:grid;grid-template-columns:minmax(0,1fr) 600px;grid-template-rows:repeat(5,auto) 1fr;column-gap:72px;margin:44px 0 48px}
+.fs{display:grid;grid-template-columns:minmax(0,1fr) 600px;grid-template-rows:repeat(5,auto) 1fr;column-gap:72px;margin-top:44px}
 .fs-item{display:contents}
 .fs-txt{grid-column:1;border-top:1px solid #E1E4EC}.fs-item:first-child .fs-txt{border-top:0}
 .lh .fs-txt h3{margin:0;font-size:21px;font-weight:400;letter-spacing:-.025em;line-height:1.25}

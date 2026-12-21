@@ -149,7 +149,6 @@ export function FeatureShots({ items }: { items: Feature[] }) {
         })}
       </div>
       <p className="lh-swipe">Glisse pour voir les 5 fonctionnalités</p>
-      <p className="lh-note">Portefeuille et nouvel achat d&apos;exemple, chiffres donnés à titre d&apos;illustration. Les performances passées ne préjugent pas des performances futures.</p>
     </>
   );
 }
