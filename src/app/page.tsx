@@ -28,15 +28,6 @@ const FEATURES: [string, string, string, boolean?][] = [
   [IC.user, "Ton conseiller personnel", "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs.", true],
 ];
 
-const FAQ: [string, string][] = [
-  ["Est-ce un conseil en investissement ?", "Non. MarketKap est un outil pédagogique : il t'aide à appliquer une méthode et à comprendre ton portefeuille. Tu restes seul décideur, et investir en Bourse comporte un risque de perte en capital."],
-  ["Qu'est-ce qui est gratuit ?", "Le compte gratuit donne accès à ton portefeuille et ton P&L en temps réel, aux fiches et analyses de 20 000 actifs, aux anciens Stock Picks, à la Watchlist et aux données financières. Premium (47 € par mois) ajoute les alertes d'opportunités, nos achats et ventes en direct, le Stock Screener avancé et l'intelligence de portefeuille. VIP (149,99 € par mois) ajoute l'assistant IA personnalisé."],
-  ["Mensuel ou annuel ?", "Premium coûte 47 € par mois (environ 1,57 € par jour) ou 399 € par an, soit 33,25 € par mois. VIP coûte 149,99 € par mois ou 999 € par an, soit 83,25 € par mois. Sans engagement : tu résilies en un clic depuis tes paramètres."],
-  ["Quels marchés sont couverts ?", "Plus de 8 000 actions (Europe, États-Unis dont tout le Nasdaq, et l’ensemble du MSCI World et du Stoxx Europe 600) et 18 000 ETF, avec un focus sur les moyennes capitalisations en forte croissance."],
-  ["Comment fonctionne l'assistant IA ?", "Il lit uniquement ton portefeuille et les règles de la méthode, et t'explique ta situation : concentration, secteurs, réserve, objectifs. Il ne dit jamais « achète » ou « vends »."],
-  ["Mes données sont-elles privées ?", "Oui. Ton portefeuille n'est visible que par toi. Les données ne sont ni revendues ni partagées."],
-];
-
 function ArtAdd() {
   return (
     <svg viewBox="0 0 300 180" aria-hidden="true"><g fill="none" stroke="#fff" strokeWidth="2"><path d="M30 90H270M150 20V160" strokeDasharray="3 6" opacity=".6" /><g transform="rotate(-6 150 93)"><rect x="100" y="38" width="100" height="110" rx="12" /><path d="M118 70h50M118 88h62M118 106h40" /></g><circle cx="198" cy="128" r="16" fill="#ececec" stroke="#161616" /><path d="M191 128h14M198 121v14" stroke="#161616" /></g></svg>
@@ -188,10 +179,6 @@ export default async function Home() {
         )}
       </section>
 
-      <section id="faq" className="lh-w lh-sec lh-faq">
-        <h2>Questions <em>fréquentes</em>.</h2>
-        <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
-      </section>
 
       <section className="lh-w">
         <div className="lh-end"><h2>Investis avec une <em>méthode</em>.</h2><p>Crée ton compte gratuit dès aujourd&apos;hui.</p><Link className="lh-btn lime" href="/inscription">Commencer gratuitement →</Link></div>
