@@ -8,8 +8,8 @@ import { portfolioStats } from "@/lib/stats";
 import type { User } from "@/lib/auth";
 
 /** Questions par membre et par mois (plafond de coût : environ 0,02 $ la question). */
-/** Ask Luke est réservé aux VIP (Hugo 21/12) : 200 questions par mois. */
-export const LUKE_QUOTA = { vip: 200 };
+/** Ask Luke est réservé aux VIP (Hugo 21/12) : 100 questions par mois. */
+export const LUKE_QUOTA = { vip: 100 };
 export const lukeEnabled = aiEnabled;
 
 const METHOD = `MÉTHODE SCALE INVESTOR (la stratégie que tu enseignes)
