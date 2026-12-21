@@ -22,7 +22,7 @@ function Alerts() {
         <div><span className="fs-tag">Nouvel achat</span><strong>CrowdStrike</strong><small>CRWD · Nasdaq</small></div>
         <em className="fs-now">Il y a 2 minutes</em>
       </div>
-      {[["PANW", "Palo Alto Networks", "28 avril", "+169 %"], ["ANET", "Arista Networks", "ANET · NYSE", ""]].map(([c, n, d, g]) => (
+      {[["PANW", "Palo Alto Networks", "28 avril", "+169 %"], ["ANET", "Arista Networks", "26 mars", "+98 %"]].map(([c, n, d, g]) => (
         <div className="fs-al" key={c}>
           <Lg s={c} />
           <div><span className="fs-tag buy">Achat</span><strong>{n}</strong><small>{d}</small></div>
