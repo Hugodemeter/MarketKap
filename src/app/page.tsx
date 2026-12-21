@@ -56,10 +56,9 @@ async function Receipts() {
         <div className={`lh-mq${i ? " rev" : ""}`} key={i}>
           <div className="lh-trk">
             {[...row, ...row].map((t, j) => (
-              <div className="lh-tile" key={j} aria-hidden={j >= row.length}>
-                <span>{t.code}</span>
+              <div className="lh-tile lh-pill" key={j} aria-hidden={j >= row.length}>
                 <TileLogo src={t.logo} label={t.code} />
-                <b className={t.perf < 0 ? "dn" : ""}>{pct(t.perf)}</b>
+                <div><span>{t.code}</span><b className={t.perf < 0 ? "dn" : ""}>{pct(t.perf)}</b></div>
               </div>
             ))}
           </div>
