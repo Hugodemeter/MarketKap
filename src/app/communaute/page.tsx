@@ -63,7 +63,7 @@ export default async function Communaute() {
         <section className="panel cm-steps">
           <h2>Comment ça marche</h2>
           <ol>
-            <li><i>1</i><div><b>Clique sur « Rejoindre sur Discord »</b><span>Tu passes par ton espace Whop, déjà relié à ton abonnement MarketKap.</span></div></li>
+            <li><i>1</i><div><b>Clique sur « Rejoindre sur Discord »</b></div></li>
             <li><i>2</i><div><b>Connecte ton compte Discord</b><span>Une seule fois. Whop te donne automatiquement le rôle Premium ou VIP.</span></div></li>
             <li><i>3</i><div><b>Rejoins la communauté</b><span>Fais-toi aider par une communauté d&apos;investisseurs, et avance plus vite avec eux.</span></div></li>
           </ol>
