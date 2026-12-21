@@ -172,14 +172,16 @@ export default async function Home() {
       <section id="avis" className="lh-w lh-sec">
         <h2>Ce qu&apos;en disent <em>nos membres</em>.</h2>
         {REVIEWS.length ? (
-          <div className="lh-revs">
-            {REVIEWS.map((r) => (
-              <div className="lh-rv" key={r.name + r.text}>
-                <div className="st">{"★".repeat(r.stars)}</div>
-                <p>« {r.text} »</p>
-                <div className="who"><i>{r.name[0]}</i><span><b>{r.name}</b>{r.plan}</span></div>
-              </div>
-            ))}
+          <div className="lh-revs lh-rvmq">
+            <div className="lh-rvtrk">
+              {[...REVIEWS, ...REVIEWS].map((r, j) => (
+                <div className="lh-rv" key={j} aria-hidden={j >= REVIEWS.length}>
+                  <div className="st" aria-label={`${r.stars} sur 5`}>{"★".repeat(r.stars)}<span className="off">{"★".repeat(5 - r.stars)}</span></div>
+                  <p>« {r.text} »</p>
+                  <div className="who"><span><b>{r.name}</b>{r.plan}</span></div>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="lh-rv empty"><div className="st">★★★★★</div><p>Les premiers membres rejoignent MarketKap. Leurs avis s&apos;afficheront ici, publiés avec leur accord.</p><Link className="lh-btn ghost" href="/inscription">Créer mon compte</Link></div>
