@@ -29,7 +29,7 @@ export default async function Bienvenue() {
     <div className="wb">
       <header className="wb-top">
         <span className="pbrand"><img className="pb-logo" src="/brand/mk-logo.png" alt="" width={30} height={30} />Market<b>Kap</b></span>
-        <Link className="wb-skip" href="/tableau-de-bord">Continuer en gratuit</Link>
+        <Link className="wb-skip" href="/tableau-de-bord">Continuer sans offre</Link>
       </header>
       <div className="wb-in">
         <h1>Bienvenue {first}.<br /><em>On t&apos;offre <span style={{ whiteSpace: "nowrap" }}>-{WELCOME.percent}&nbsp;%.</span></em></h1>
