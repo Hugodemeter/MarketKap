@@ -58,3 +58,36 @@ export const PICK_YEAR = 2027;
 /** Offre de bienvenue : -50 % sur le premier mois de Premium mensuel, pour les comptes créés depuis moins de 7 jours et jamais abonnés. */
 export const WELCOME = { percent: 50, days: 7 };
 export const welcomePrice = (o: Offer) => Math.round(o.monthly * (100 - WELCOME.percent)) / 100;
+
+/** Textes des cartes d'offres de la page d'accueil (Hugo, 21/12, repris mot pour mot). */
+export const HOME_OFFERS = {
+  free: {
+    title: "Découvrir",
+    desc: "Les essentiels pour explorer les marchés et suivre tes investissements.",
+    perks: [
+      "Suivi de ton portefeuille et de tes performances en temps réel.",
+      "Fiches entreprises et analyses financières détaillées.",
+      "Accès à l'historique de nos anciennes alertes d'achat.",
+    ],
+  },
+  premium: {
+    title: "Investir avec une longueur d'avance",
+    desc: "Accède aux opportunités que nous identifions et suis nos investissements en direct.",
+    perks: [
+      "Tout ce qui est inclus dans Gratuit.",
+      "Nouvelles opportunités d'achat chaque jour.",
+      "Alertes instantanées sur nos achats et ventes.",
+      "Accès à notre communauté privée et échanges avec notre équipe.",
+    ],
+  },
+  vip: {
+    title: "Un accompagnement privilégié",
+    desc: "Profite d'un accompagnement personnalisé pour prendre tes décisions d'investissement.",
+    perks: [
+      "Tout ce qui est inclus dans Premium.",
+      "Accès à ton conseiller personnel 24h/24 et 7j/7.",
+      "Recommandations adaptées à ton portefeuille et tes objectifs.",
+      "2 appels privés par mois avec nos experts.",
+    ],
+  },
+} as const;
