@@ -23,7 +23,7 @@ const IC = {
 };
 
 const FEATURES: Feature[] = [
-  { icon: IC.bell, title: <>Nos alertes d&apos;achat, en <span style={{ whiteSpace: "nowrap" }}>avant-première</span></>, text: "Accède chaque jour aux actions que nous identifions grâce à notre méthode. Découvre nos opportunités en avant-première et suis nos investissements en temps réel." },
+  { icon: IC.bell, title: <>Nos alertes d&apos;achat, en <span style={{ whiteSpace: "nowrap" }}>temps réel</span></>, text: "Accède chaque jour aux actions que nous identifions grâce à notre méthode. Découvre nos opportunités en avant-première et suis nos investissements en temps réel." },
   { icon: IC.wallet, title: "Suis ton portefeuille", text: "Visualise tes positions, tes performances en temps réel, tes transactions et la répartition de tes investissements." },
   { icon: IC.chart, title: "Analyse les entreprises", text: "Accède aux données financières, ratios, résultats trimestriels et analyses détaillées de plus de 8 000 entreprises." },
   { icon: IC.sliders, title: "Optimise tes investissements", text: "Identifie les opportunités, surveille tes positions et prends de meilleures décisions pour faire évoluer ton portefeuille." },
