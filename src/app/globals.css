@@ -2084,3 +2084,11 @@ h3{font-weight:500;letter-spacing:-.022em}
   .srh-act{align-items:stretch}
   .srh-act .lh-cta .lh-btn.sr{flex:1;display:flex!important;justify-content:space-between;padding-left:28px!important}
 }
+
+/* Section « Tout ce qu'il faut » : nouveaux textes (Hugo 2026-12-21) */
+.lh-f.big p{letter-spacing:normal!important;word-spacing:normal!important;font-size:15px!important;line-height:1.55!important;max-width:640px;color:rgba(255,255,255,.72)!important}
+.lh-f p{line-height:1.55}
+.lh-f .ic svg{display:block}
+.lh-vip{display:inline-block;margin-top:12px;font-size:11.5px;font-weight:600;letter-spacing:.06em;color:#0E2EFF;background:#EEF1FF;border-radius:99px;padding:4px 10px}
+@media (max-width:760px){.lh-vip{grid-column:2;justify-self:start;margin-top:8px}}
+.lh-f h3,.lh-f p{font-feature-settings:"cv11","ss01"!important}

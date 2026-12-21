@@ -10,11 +10,22 @@ import { TileLogo } from "@/components/landing/TileLogo";
 
 export const metadata = { title: "MarketKap · Les meilleures opportunités, avant tout le monde." };
 
-const FEATURES: [string, string, string][] = [
-  ["◎", "Top Pick de la semaine", "Chaque semaine, la mid-cap que nous préférons, avec sa thèse et son objectif. Premium."],
-  ["▤", "Fiches entreprises", "Chiffres clés, comptes annuels et trimestriels, graphiques et actualités de plus de 8 000 sociétés et 18 000 ETF."],
-  ["◔", "Ton portefeuille", "P&L du jour et total, répartition par secteur, réserve de 10 % : tout en un coup d'œil."],
-  ["✧", "Conseiller IA", "Branché à ton portefeuille, il t'explique ta situation au regard de la méthode. Premium."],
+const ico = (d: string) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />
+);
+const IC = {
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 16v-3M11 16v-6M15 16v-4M19 16V8"/><path d="m7 9 4-3 4 3 5-5"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  user: '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 11-5.7"/><path d="m16 19 2 2 4-4"/>',
+};
+
+const FEATURES: [string, string, string, boolean?][] = [
+  [IC.wallet, "Suis ton portefeuille", "Visualise tes positions, tes performances en temps réel, tes transactions et la répartition de tes investissements."],
+  [IC.chart, "Analyse les entreprises", "Accède aux données financières, ratios, résultats trimestriels et analyses détaillées de plus de 8 000 entreprises."],
+  [IC.sliders, "Optimise tes investissements", "Identifie les opportunités, surveille tes positions et prends de meilleures décisions pour faire évoluer ton portefeuille."],
+  [IC.user, "Ton conseiller personnel", "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs.", true],
 ];
 
 const FAQ: [string, string][] = [
@@ -134,8 +145,8 @@ export default async function Home() {
         <div className="lh-k">L&apos;app</div>
         <h2>Tout ce qu&apos;il faut, <em>rien de plus</em>.</h2>
         <div className="lh-feat">
-          <div className="lh-f big"><div className="ic">✦</div><h3>Un stock pick chaque jour</h3><p>Chaque matin, une action passée au filtre de la méthode, avec sa thèse, son analyse financière et ses objectifs. Chaque semaine, un récap. Tu suis la progression vers l&apos;objectif en temps réel.</p></div>
-          {FEATURES.map(([ic, t, d]) => <div className="lh-f" key={t}><div className="ic">{ic}</div><h3>{t}</h3><p>{d}</p></div>)}
+          <div className="lh-f big"><div className="ic">{ico(IC.bell)}</div><h3>Nos alertes d&apos;achat, en <span style={{ whiteSpace: "nowrap" }}>avant-première</span></h3><p>Accède chaque jour aux actions que nous identifions grâce à notre méthode. Découvre nos opportunités en avant-première et suis nos investissements en temps réel.</p></div>
+          {FEATURES.map(([ic, t, d, vip]) => <div className="lh-f" key={t}><div className="ic">{ico(ic)}</div><h3>{t}</h3><p>{d}</p>{vip && <span className="lh-vip">VIP</span>}</div>)}
         </div>
       </section>
 
