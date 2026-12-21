@@ -763,14 +763,13 @@ main{padding-top:24px}
 .lh-faq details{background:#fff;border:1px solid #ecece8;border-radius:18px;padding:18px 22px;margin-bottom:10px}
 .lh-faq summary{font-weight:500;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}.lh-faq summary::-webkit-details-marker{display:none}
 .lh-faq summary::after{content:"+";color:#999}.lh-faq details[open] summary::after{content:"−"}.lh-faq details p{color:#666;margin:10px 0 0}
-.lh-end{background:#161616;color:#fff;border-radius:34px;padding:64px 40px;text-align:center;margin-top:80px}.lh-end h2{margin-top:0}.lh-end p{color:#aaa;margin:0 0 22px}
 @media(max-width:760px){
   .lh-w{padding:0 18px}.lh-hero{grid-template-columns:1fr;padding-top:24px;padding-bottom:30px;gap:34px}.lh h1{font-size:40px}.lh-sub{font-size:16px}
   .lh h2{font-size:32px}.lh-sec{padding-top:56px}.lh-rec{padding-top:56px}
   .lh-three,.lh-feat,.lh-tiers,.lh-pcards,.lh-revs{grid-template-columns:1fr}.lh-f.big{grid-column:auto}.lh-col.mk{transform:none}
   .lh-pr{padding:36px 18px;border-radius:26px}.lh-shot{transform:none}.lh-tier.pop{margin-top:10px}
   .lh-tile{width:112px;height:112px;border-radius:30px;padding:12px 0}.lh-tlogo{width:46px;height:46px;border-radius:12px;padding:5px}.lh-trk{gap:14px}
-  .lh-pc .art{height:190px}.lh-end{padding:44px 22px;border-radius:26px;margin-top:56px}
+  .lh-pc .art{height:190px}
   .pcta .ghost{display:none}
 }
 
@@ -1602,9 +1601,6 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Inter,system-ui,sans-serif;font-weight:70
 .lh-pc .a1{background:radial-gradient(120% 120% at 80% 0%,#0E2EFF 0%,#0B1A8C 45%,#080B18 100%)}
 .lh-pc .a2{background:radial-gradient(120% 120% at 20% 0%,#4F66FF 0%,#0E2EFF 40%,#080B18 110%)}
 .lh-pc .a3{background:linear-gradient(135deg,#EEF1FF 0%,#C9D1FF 60%,#8E9DFF 120%)}
-.lh-end{background:radial-gradient(90% 140% at 50% 0%,#1A3BFF 0%,#0B1A8C 45%,#080B18 100%)}
-.lh-end p{color:#C9D1FF}.lh-end em{color:#fff}
-.lh-end .lh-btn,.lh-end .lh-btn.lime{background:#fff;color:#080B18}
 .lh-faq summary::after{color:#0E2EFF}
 .lh-rv.empty .st{color:#D6D9E0}
 .pfoot{background:#F6F7F9}
@@ -1652,7 +1648,6 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Inter,system-ui,sans-serif;font-weight:70
   .lh-pc h3{font-size:18px;margin:16px 12px 6px}.lh-pc p{margin:0 12px;font-size:14px}
   .lh-pcards+.lh-swipe{margin-bottom:22px}
   .lh-col{padding:22px 20px}
-  .lh-end{padding:44px 22px;border-radius:26px;margin-top:56px}
   .lh-faq details{padding:15px 18px;border-radius:14px}
 }
 
@@ -1991,7 +1986,6 @@ h3{font-weight:500;letter-spacing:-.022em}
 .srh-rate b{font-weight:560}.srh-stars{font-size:14px}
 /* Accueil : mots mis en avant des titres en dégradé noir → bleu (comme le hero), jamais en bleu uni */
 .lh h2 em{background:linear-gradient(95deg,#080B18 0%,#0B1A8C 30%,#0E2EFF 65%,#3D5BFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lh .lh-end h2 em{background:none;color:#fff}
 
 /* ── Squelettes de chargement (affichés instantanément au clic) ── */
 .sk{display:block;background:linear-gradient(90deg,#f1f2f4 0%,#f7f8f9 40%,#f1f2f4 80%);background-size:200% 100%;animation:skw 1.2s ease-in-out infinite;flex:none;max-width:100%}
@@ -2324,3 +2318,10 @@ h3{font-weight:500;letter-spacing:-.022em}
 @media (max-width:1100px){.cm-hero{grid-template-columns:1fr}.cm-pv{margin-bottom:18px}}
 @media (max-width:560px){.cm-pv{grid-template-columns:1fr}.cm-pv-side{display:none}}
 .cm-btn{white-space:nowrap}
+
+/* Fin de l'accueil : un seul gros bouton (remplace le bloc bleu) */
+.lh-join{display:inline-flex;align-items:center;justify-content:space-between;gap:56px;height:96px;padding:0 14px 0 48px;border-radius:999px;background:#080B18;color:#fff;font-size:34px;font-weight:400;letter-spacing:-.035em;text-decoration:none;box-shadow:0 30px 60px -26px rgba(8,11,24,.55);transition:background .2s}
+.lh-join i{font-style:normal;width:68px;height:68px;border-radius:99px;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:28px;transition:transform .2s}
+.lh-join:hover{background:#0E2EFF}.lh-join:hover i{transform:translateX(4px)}
+.lh-join:focus-visible{outline:3px solid #0E2EFF;outline-offset:4px}
+@media (max-width:760px){.lh-join{display:flex;height:80px;padding:0 12px 0 30px;font-size:28px}.lh-join i{width:56px;height:56px;font-size:24px}}
