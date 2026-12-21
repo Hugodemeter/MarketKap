@@ -34,6 +34,8 @@ export const subscribed = (u: User | null) => !!u?.subStatus && ACTIVE.has(u.sub
 
 /** Fonctionnalités Premium : conseiller (ADVISOR_EMAILS), Premium offert par l'admin, ou abonnement actif. */
 export const isPremium = (u: User | null) => !!u && (isAdvisor(u) || u.premiumGranted || subscribed(u));
+/** Fonctionnalités VIP (Ask Luke…) : conseiller, ou abonnement VIP actif (Hugo 21/12). Le Premium offert ne suffit pas. */
+export const isVip = (u: User | null) => !!u && (isAdvisor(u) || (u.plan === "vip" && subscribed(u)));
 /** @deprecated ancien nom */
 export const hasAccess = isPremium;
 
