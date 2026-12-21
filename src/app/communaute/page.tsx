@@ -33,6 +33,30 @@ const PERKS: [string, string][] = [
   ["trend", "Analyse poussée des actions"],
 ];
 
+/** Aperçu illustratif du serveur Discord, pour que le client voie à quoi s'attendre. */
+function DiscordPreview() {
+  const team = <i className="t"><img src="/brand/mk-logo.png" alt="" /></i>;
+  return (
+    <div className="cm-pv" aria-label="Aperçu du serveur Discord MarketKap">
+      <div className="cm-pv-side">
+        <b>MarketKap</b>
+        <span># annonces</span><span className="on"># stock-pick-du-jour</span><span># questions-équipe</span><span># discussions</span>
+        <b>Actions</b>
+        <span># palantir</span><span># nvidia</span>
+        <b>VIP</b>
+        <span># salon-vip</span><span># lives</span>
+      </div>
+      <div className="cm-pv-msgs">
+        <div>{team}<p><b>Équipe MarketKap<em>ÉQUIPE</em></b>Le pick du jour est en ligne : thèse, chiffres et risques dans l&apos;app.</p></div>
+        <div><i>JM</i><p><b>Julien M.</b>Vous regardez quoi pour juger la valorisation ?</p></div>
+        <div>{team}<p><b>Équipe MarketKap<em>ÉQUIPE</em></b>Surtout la croissance du chiffre d&apos;affaires récurrent et la marge de free cash flow.</p></div>
+        <div><i>SK</i><p><b>Sarah K.</b>Merci, très clair 👍</p></div>
+      </div>
+      <small className="cm-pv-cap">Exemple d&apos;échanges sur le serveur</small>
+    </div>
+  );
+}
+
 /** Communauté privée sur Discord (Premium et VIP). L'accès est géré par Whop : rôle donné au paiement, retiré à la résiliation.
  *  Compte gratuit : le bouton mène au paiement Premium mensuel (Hugo, 21/12). */
 export default async function Communaute() {
@@ -42,6 +66,7 @@ export default async function Communaute() {
   return (
     <div className="wrap cm-wrap">
       <section className="cm-hero">
+        <div className="cm-hero-txt">
         <span className="cm-tag">{member ? (vip ? "Inclus avec ton offre VIP" : "Inclus avec ton offre Premium") : "Réservé aux membres Premium et VIP"}</span>
         <h1>Ta communauté privée est sur <em>Discord</em></h1>
         <p>Échange avec les autres membres, suis chaque stock pick en direct et pose tes questions à l&apos;équipe. L&apos;accès est géré par ton abonnement : rien à configurer.</p>
@@ -57,6 +82,8 @@ export default async function Communaute() {
             <span className="cm-soon">Le lien d&apos;accès arrive très bientôt.</span>
           )}
         </div>
+        </div>
+        <DiscordPreview />
       </section>
 
       <div className="cm-grid">
