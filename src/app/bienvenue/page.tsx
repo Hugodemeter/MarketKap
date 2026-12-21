@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { isPremium, payProvider, welcomeEligible } from "@/lib/billing";
-import { PREMIUM, WELCOME, euro, welcomePrice } from "@/lib/offers";
+import { PREMIUM, WELCOME, euro, perDay, welcomePrice } from "@/lib/offers";
 
 export const metadata = { title: "Bienvenue" };
 
 const ico = (d: string) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />
 );
+const CUP = '<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2.5v3M12 2.5v3"/>';
 /** Avantages mis en avant : seulement ce qui est déjà disponible dans Premium. */
 const PERKS = [
   { icon: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/><path d="M15 6h5v5"/>', title: "Une nouvelle opportunité chaque jour", text: "Les actions à fort potentiel, repérées pour toi." },
@@ -41,8 +42,9 @@ export default async function Bienvenue() {
               <strong>+169 %</strong>
             </div>
             <div className="wb-k"><span>Premium</span><span className="wb-pct">-{WELCOME.percent} %</span></div>
-            <div className="wb-price"><b>{euro(welcomePrice(PREMIUM))}</b><s>{euro(PREMIUM.monthly)}</s></div>
-            <p className="wb-bill">le premier mois, puis {euro(PREMIUM.monthly)} par mois. Sans engagement, résiliable en un clic.</p>
+            <div className="wb-price"><b>{euro(perDay(welcomePrice(PREMIUM)))}</b><span><s>{euro(PREMIUM.daily)}</s>par jour</span></div>
+            <p className="wb-cafe">{ico(CUP)}Moins qu&apos;un café par jour</p>
+            <p className="wb-bill"><b>{euro(welcomePrice(PREMIUM))} le premier mois</b> au lieu de {euro(PREMIUM.monthly)}, puis {euro(PREMIUM.monthly)} par mois. Sans engagement.</p>
             <Link className="wb-go" href="/abonnement/choix?offre=premium&periode=mensuel">Profiter de l&apos;offre<i aria-hidden="true">→</i></Link>
             <p className="wb-until">Offre valable jusqu&apos;au {until}, une seule fois.</p>
           </section>
