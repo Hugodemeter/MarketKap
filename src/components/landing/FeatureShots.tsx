@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+"use client";
+import { useEffect, useState, type ReactNode } from "react";
 
 /**
- * Section « Tout ce qu'il faut, rien de plus. » : chaque fonctionnalité à côté d'un aperçu de l'app.
+ * Section « Tout ce qu'il faut, rien de plus. » sur un seul écran.
+ * Ordinateur : liste à gauche, aperçu de la fonctionnalité choisie à droite (défile seul jusqu'au premier clic).
+ * Mobile : les mêmes éléments se glissent de gauche à droite.
  * Les fenêtres sont décoratives (aria-hidden) : le texte de gauche porte l'information.
  */
 const ico = (d: string, s = 20) => (
@@ -117,20 +120,36 @@ function Luke() {
 
 export type Feature = { icon: string; title: ReactNode; text: string; vip?: boolean };
 
+const SHOTS = [Alerts, Portfolio, Company, Optimise, Luke];
+
 export function FeatureShots({ items }: { items: Feature[] }) {
-  const shots = [Alerts, Portfolio, Company, Optimise, Luke];
+  const [on, setOn] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [hover, setHover] = useState(false);
+  useEffect(() => {
+    if (!auto || hover || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setOn((i) => (i + 1) % items.length), 5000);
+    return () => clearInterval(t);
+  }, [auto, hover, items.length]);
+
   return (
-    <div className="fs">
-      {items.map((f, i) => {
-        const Shot = shots[i];
-        return (
-          <div className="fs-row" key={i}>
-            <div className="fs-txt"><div className="fs-ic">{ico(f.icon)}</div><h3>{f.title}{f.vip && <span className="lh-vip">VIP</span>}</h3><p>{f.text}</p></div>
-            <div className="fs-stage" aria-hidden="true"><Shot /></div>
-          </div>
-        );
-      })}
+    <>
+      <div className="fs" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+        {items.map((f, i) => {
+          const Shot = SHOTS[i];
+          return (
+            <div className={`fs-item${i === on ? " on" : ""}`} key={i}>
+              <div className="fs-txt">
+                <h3><button type="button" aria-expanded={i === on} onClick={() => { setOn(i); setAuto(false); }}><span className="fs-ic">{ico(f.icon)}</span><span>{f.title}</span>{f.vip && <span className="lh-vip">VIP</span>}</button></h3>
+                <div className="fs-more"><p>{f.text}</p></div>
+              </div>
+              <div className="fs-stage" aria-hidden="true"><Shot /></div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="lh-swipe">Glisse pour voir les 5 fonctionnalités</p>
       <p className="lh-note">Portefeuille d&apos;exemple, chiffres donnés à titre d&apos;illustration. Les performances passées ne préjugent pas des performances futures.</p>
-    </div>
+    </>
   );
 }
