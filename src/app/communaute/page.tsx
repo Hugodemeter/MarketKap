@@ -30,6 +30,7 @@ const PERKS: [string, string][] = [
   ["help", "Recevoir de l'aide"],
   ["chat", "Poser tes questions à l'équipe"],
   ["users", "Discuter avec les autres membres"],
+  ["trend", "Analyse poussée des actions"],
 ];
 
 /** Communauté privée sur Discord (Premium et VIP). L'accès est géré par Whop : rôle donné au paiement, retiré à la résiliation.
