@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-/** Mobile : bouton « Obtenir l'accès » collé en bas, qui n'apparaît qu'une fois le bouton du haut sorti de l'écran ; avant, une bulle « Une question ? » mène à la FAQ. */
+/** Mobile : bouton « Obtenir l'accès » collé en bas, qui n'apparaît qu'une fois le bouton du haut sorti de l'écran . */
 export function StickyCta() {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -23,7 +23,6 @@ export function StickyCta() {
   }, []);
   return (
     <>
-      <a className={`lh-help${show ? "" : " on"}`} href="#faq">Une question avant de t&apos;abonner ?<span aria-hidden="true">?</span></a>
       <div className={`lh-sticky${show ? " on" : ""}`}><Link className="lh-btn dark" href="#offres">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
     </>
   );
