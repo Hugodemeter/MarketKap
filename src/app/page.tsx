@@ -176,7 +176,7 @@ export default async function Home() {
             <div className="lh-rvtrk">
               {[...REVIEWS, ...REVIEWS].map((r, j) => (
                 <div className="lh-rv" key={j} aria-hidden={j >= REVIEWS.length}>
-                  <div className="st">{"★".repeat(r.stars)}</div>
+                  <div className="st" aria-label={`${r.stars} sur 5`}>{"★".repeat(r.stars)}<span className="off">{"★".repeat(5 - r.stars)}</span></div>
                   <p>« {r.text} »</p>
                   <div className="who"><i aria-hidden="true">{r.name[0]}</i><span><b>{r.name}</b>{r.plan}</span></div>
                 </div>

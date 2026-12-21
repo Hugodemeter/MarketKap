@@ -2119,3 +2119,4 @@ h3{font-weight:500;letter-spacing:-.022em}
 @keyframes lhrv{from{transform:translateX(calc(-50% - 8px))}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.lh-rvtrk{animation:none}.lh-revs.lh-rvmq{overflow-x:auto!important}}
 @media (max-width:760px){.lh-revs.lh-rvmq{margin-top:24px!important}.lh-rvtrk{gap:12px;animation-duration:55s}.lh-rvtrk .lh-rv{width:300px}@keyframes lhrv{from{transform:translateX(calc(-50% - 6px))}to{transform:translateX(0)}}}
+.lh-rv .st .off{color:#D6D9E0}
