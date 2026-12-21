@@ -2222,7 +2222,7 @@ h3{font-weight:500;letter-spacing:-.022em}
 .lh .fs-up{color:#128A55!important}.lh .fs-dn{color:#D23B3B!important}.lh .dark .fs-up{color:#4ADE97!important}
 .fs-lg{width:36px;height:36px;border-radius:10px;flex:none;overflow:hidden;display:grid;place-items:center;background:#fff;border:1px solid #E1E4EC}
 .fs-lg img{width:100%;height:100%;object-fit:contain;padding:4px;display:block}
-.fs-lg img[src*=".PA"]{padding:0}
+.fs-lg img[src*=".PA"],.fs-lg img[src*="ANET"]{padding:0}
 .dark .fs-lg{border:0}
 .fs-hd{display:flex;align-items:center;justify-content:space-between;font-size:18px;letter-spacing:-.02em;margin-bottom:16px}
 .fs-live{display:inline-flex;align-items:center;gap:7px;font-size:13px;letter-spacing:0;color:#C9CEDC}.fs-live i{width:7px;height:7px;border-radius:9px;background:#4ADE97}
