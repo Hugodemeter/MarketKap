@@ -122,7 +122,7 @@ export default async function Home() {
       <section className="lh-w lh-sec">
         <div className="lh-k">Pourquoi MarketKap</div>
         <h2>Repère les prochaines actions qui <em>feront parler d&apos;elles</em>.</h2>
-        <p className="lh-lead">Ne passe plus des heures à chercher. Notre méthode identifie les entreprises à fort potentiel pour te donner accès aux opportunités avant qu&apos;elles attirent tous les regards.</p>
+        <p className="lh-lead">Ne passe plus des heures à chercher. Notre méthode identifie les entreprises à fort potentiel en avance, pour te les partager en temps réel.</p>
         <div className="lh-three">
           <div className="lh-col"><h3>INVESTIR SEUL</h3><div className="p">Tu cherches seul.</div><ul><li>Des heures de recherche.</li><li>Des opportunités difficiles à repérer.</li><li>Aucune sélection structurée.</li><li>Tu risques de passer à côté des pépites.</li></ul></div>
           <div className="lh-col mk"><h3>MARKETKAP</h3><div className="p">Tu as une longueur d&apos;avance.</div><ul><li className="ok">Les actions à fort potentiel sélectionnées pour toi.</li><li className="ok">Un Stock Pick chaque jour.</li><li className="ok">Un Top Pick chaque semaine.</li><li className="ok">Des analyses pour comprendre chaque opportunité.</li><li className="ok">Le suivi de ton portefeuille en temps réel.</li></ul></div>
