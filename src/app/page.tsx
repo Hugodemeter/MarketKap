@@ -142,7 +142,6 @@ export default async function Home() {
       </section>
 
       <section className="lh-w lh-sec">
-        <div className="lh-k">L&apos;app</div>
         <h2>Tout ce qu&apos;il faut, <em>rien de plus</em>.</h2>
         <div className="lh-feat">
           <div className="lh-f big"><div className="ic">{ico(IC.bell)}</div><h3>Nos alertes d&apos;achat, en <span style={{ whiteSpace: "nowrap" }}>avant-première</span></h3><p>Accède chaque jour aux actions que nous identifions grâce à notre méthode. Découvre nos opportunités en avant-première et suis nos investissements en temps réel.</p></div>
