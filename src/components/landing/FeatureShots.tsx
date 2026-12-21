@@ -118,7 +118,7 @@ function Luke() {
   );
 }
 
-export type Feature = { icon: string; title: ReactNode; text: string; vip?: boolean };
+export type Feature = { icon: string; title: ReactNode; text: string };
 
 const SHOTS = [Alerts, Portfolio, Company, Optimise, Luke];
 
@@ -140,7 +140,7 @@ export function FeatureShots({ items }: { items: Feature[] }) {
           return (
             <div className={`fs-item${i === on ? " on" : ""}`} key={i}>
               <div className="fs-txt">
-                <h3><button type="button" aria-expanded={i === on} onClick={() => { setOn(i); setAuto(false); }}><span className="fs-ic">{ico(f.icon)}</span><span>{f.title}</span>{f.vip && <span className="lh-vip">VIP</span>}</button></h3>
+                <h3><button type="button" aria-expanded={i === on} onClick={() => { setOn(i); setAuto(false); }}><span className="fs-ic">{ico(f.icon)}</span><span>{f.title}</span></button></h3>
                 <div className="fs-more"><p>{f.text}</p></div>
               </div>
               <div className="fs-stage" aria-hidden="true"><Shot /></div>

@@ -27,7 +27,7 @@ const FEATURES: Feature[] = [
   { icon: IC.wallet, title: "Suis nos actions", text: "Visualise tes positions, tes performances en temps réel, tes transactions et la répartition de tes investissements." },
   { icon: IC.chart, title: "Analyse les entreprises", text: "Accède aux données financières, ratios, résultats trimestriels et analyses détaillées de plus de 8 000 entreprises." },
   { icon: IC.sliders, title: "Optimise tes investissements", text: "Identifie les opportunités, surveille tes positions et prends de meilleures décisions pour faire évoluer ton portefeuille." },
-  { icon: IC.user, title: "Fais-toi aider par nos analystes", text: "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs.", vip: true },
+  { icon: IC.user, title: "Fais-toi aider par nos analystes", text: "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs." },
 ];
 
 function ArtAdd() {
