@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
 import { receipts } from "@/lib/receipts";
 import { REVIEWS, HERO_RATING } from "@/lib/reviews";
+import { FeatureShots, type Feature } from "@/components/landing/FeatureShots";
 import { Pricing } from "@/components/landing/Pricing";
 import { TileLogo } from "@/components/landing/TileLogo";
 
@@ -21,11 +22,12 @@ const IC = {
   user: '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 11-5.7"/><path d="m16 19 2 2 4-4"/>',
 };
 
-const FEATURES: [string, string, string, boolean?][] = [
-  [IC.wallet, "Suis ton portefeuille", "Visualise tes positions, tes performances en temps réel, tes transactions et la répartition de tes investissements."],
-  [IC.chart, "Analyse les entreprises", "Accède aux données financières, ratios, résultats trimestriels et analyses détaillées de plus de 8 000 entreprises."],
-  [IC.sliders, "Optimise tes investissements", "Identifie les opportunités, surveille tes positions et prends de meilleures décisions pour faire évoluer ton portefeuille."],
-  [IC.user, "Ton conseiller personnel", "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs.", true],
+const FEATURES: Feature[] = [
+  { icon: IC.bell, title: <>Nos alertes d&apos;achat, en <span style={{ whiteSpace: "nowrap" }}>avant-première</span></>, text: "Accède chaque jour aux actions que nous identifions grâce à notre méthode. Découvre nos opportunités en avant-première et suis nos investissements en temps réel." },
+  { icon: IC.wallet, title: "Suis ton portefeuille", text: "Visualise tes positions, tes performances en temps réel, tes transactions et la répartition de tes investissements." },
+  { icon: IC.chart, title: "Analyse les entreprises", text: "Accède aux données financières, ratios, résultats trimestriels et analyses détaillées de plus de 8 000 entreprises." },
+  { icon: IC.sliders, title: "Optimise tes investissements", text: "Identifie les opportunités, surveille tes positions et prends de meilleures décisions pour faire évoluer ton portefeuille." },
+  { icon: IC.user, title: "Ton conseiller personnel", text: "Un conseiller disponible 24h/24, connecté à ton portefeuille, pour analyser tes investissements, répondre à tes questions et te proposer des recommandations personnalisées selon ta situation et tes objectifs.", vip: true },
 ];
 
 function ArtAdd() {
@@ -133,10 +135,7 @@ export default async function Home() {
 
       <section className="lh-w lh-sec">
         <h2>Tout ce qu&apos;il faut, <em>rien de plus</em>.</h2>
-        <div className="lh-feat">
-          <div className="lh-f big"><div className="ic">{ico(IC.bell)}</div><h3>Nos alertes d&apos;achat, en <span style={{ whiteSpace: "nowrap" }}>avant-première</span></h3><p>Accède chaque jour aux actions que nous identifions grâce à notre méthode. Découvre nos opportunités en avant-première et suis nos investissements en temps réel.</p></div>
-          {FEATURES.map(([ic, t, d, vip]) => <div className="lh-f" key={t}><div className="ic">{ico(ic)}</div><h3>{t}</h3><p>{d}</p>{vip && <span className="lh-vip">VIP</span>}</div>)}
-        </div>
+        <FeatureShots items={FEATURES} />
       </section>
 
       <section id="offres" className="lh-w lh-sec">
