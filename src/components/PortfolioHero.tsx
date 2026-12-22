@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { money, pct } from "@/lib/format";
 
 type Pt = { time: string; value: number };
@@ -87,6 +87,7 @@ export function BalanceCard({ curves, perfs, total, currency, dayEur, actions }:
   curves: Record<string, Pt[]>; perfs: Record<string, number | null>; total: number; currency: string; dayEur?: number; actions?: React.ReactNode;
 }) {
   const dayPct = perfs["1d"] ?? null;
+  const grad = useId(); // la carte est rendue deux fois (ordinateur et téléphone)
   const [per, setPer] = useState("1y");
   const [unit, setUnit] = useState<"pct" | "eur">("pct");
   const [hov, setHov] = useState<number | null>(null);
@@ -132,8 +133,8 @@ export function BalanceCard({ curves, perfs, total, currency, dayEur, actions }:
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur du portefeuille"
               onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}
               onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHov(Math.max(0, Math.min(data.length - 1, Math.round(((e.clientX - r.left) / r.width) * (data.length - 1))))); }}>
-              <defs><linearGradient id="balg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0E2EFF" stopOpacity=".12" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
-              <path d={`${path}L${W},${H}L0,${H}Z`} fill="url(#balg)" />
+              <defs><linearGradient id={grad} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0E2EFF" stopOpacity=".12" /><stop offset="1" stopColor={col} stopOpacity="0" /></linearGradient></defs>
+              <path d={`${path}L${W},${H}L0,${H}Z`} fill={`url(#${grad})`} />
               <path d={path} fill="none" stroke="#0E2EFF" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
               {hov != null && <line x1={xy[hov][0]} x2={xy[hov][0]} y1={0} y2={H} stroke="#d9d9d9" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
             </svg>

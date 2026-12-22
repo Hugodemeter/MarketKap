@@ -38,12 +38,15 @@ export function PageSkeleton({ kind = "list", title }: { kind?: SkeletonKind; ti
     <div className="wrap sk-page" aria-busy="true" aria-label="Chargement">
       {kind === "dashboard" && (
         <>
+          <div className="mh only-m"><div className="mh-top"><Bar w={150} h={18} /><Bar w={40} h={40} r={99} /></div><Bar h={46} r={99} /><div className="sk-mh"><Bar w={190} h={42} r={8} /><Bar w={140} h={12} /><div className="sk-chart" /></div><Rows n={5} /></div>
+          <div className="only-d">
           <div className="dc-top">
             <section className="panel sk-panel"><Bar w={120} h={11} /><Bar w={220} h={40} r={8} /><Bar w={140} h={12} /><div className="sk-chart" /></section>
             <Panel rows={5} />
           </div>
           <Bar h={44} r={12} />
           <div className="dc-two"><Panel rows={6} /><Panel rows={6} logo={false} /></div>
+          </div>
         </>
       )}
       {kind === "list" && (<><Head title={title} sub /><div className="sk-cards">{[0, 1, 2].map((i) => <section key={i} className="panel sk-panel"><Bar w={90} h={10} /><Bar w={140} h={22} r={7} /><Bar w="60%" h={10} /></section>)}</div><Panel rows={8} /></>)}

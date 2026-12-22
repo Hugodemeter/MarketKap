@@ -11,6 +11,7 @@ import { PerfKpi } from "@/components/PerfKpi";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { EditPositionDialog } from "@/components/EditPositionDialog";
+import { MobileToHome } from "@/components/MobileTabs";
 import { NewPortfolioButton, PortfolioMenu } from "@/components/PortfolioControls";
 import { Donut, Kpi, PALETTE } from "@/components/Viz";
 
@@ -27,8 +28,9 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
 
-  return (
-    <div className="wrap">
+  return (<>
+    <MobileToHome id={P.id} />
+    <div className="wrap only-d">
       <div className="pagehd">
         <div>
           <h1>{P.name}</h1>
@@ -92,5 +94,5 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         ) : <p className="mute">Aucune transaction.</p>}
       </div>
     </div>
-  );
+  </>);
 }

@@ -130,6 +130,7 @@ export async function renamePortfolio(id: string, _: FormState, fd: FormData): P
   const { db } = await ownPortfolio(id);
   await db.update(schema.portfolios).set({ name: n.data }).where(eq(schema.portfolios.id, id));
   revalidatePath("/portefeuilles", "layout");
+  revalidatePath("/tableau-de-bord");
   return { ok: true };
 }
 
@@ -180,6 +181,7 @@ export async function deleteTransaction(portfolioId: string, txId: string) {
   const { db } = await ownPortfolio(portfolioId);
   await db.delete(schema.transactions).where(and(eq(schema.transactions.id, txId), eq(schema.transactions.portfolioId, portfolioId)));
   revalidatePath(`/portefeuilles/${portfolioId}`);
+  revalidatePath("/tableau-de-bord");
 }
 
 /** Retire complètement une action du portefeuille (toutes ses transactions). */

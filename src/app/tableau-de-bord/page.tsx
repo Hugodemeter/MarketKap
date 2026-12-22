@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { isPremium, requireMember } from "@/lib/billing";
 import { allPicks } from "@/lib/picks";
 import { market } from "@/lib/market";
@@ -11,25 +11,34 @@ import { money, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
+import { MobileHome } from "@/components/MobileHome";
 import { Positions } from "@/components/Positions";
 import { livePortfolio, unseenLive } from "@/lib/live";
 
 export const metadata = { title: "Tableau de bord" };
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ pf?: string }> }) {
   const user = await requireMember();
   const premium = isPremium(user);
   const db = await getDb();
-  const pfs = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(eq(schema.portfolios.userId, user.id));
+  const pfs = await db.select({ id: schema.portfolios.id, name: schema.portfolios.name }).from(schema.portfolios).where(eq(schema.portfolios.userId, user.id)).orderBy(asc(schema.portfolios.createdAt));
   const txs = pfs.length ? await db.select().from(schema.transactions).where(inArray(schema.transactions.portfolioId, pfs.map((p) => p.id))) : [];
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
 
+  // Téléphone : un seul portefeuille au choix (?pf=), ou tous. L'ordinateur affiche toujours tous les portefeuilles réunis.
+  const { pf } = await searchParams;
+  const current = pfs.length === 1 ? pfs[0] : pfs.find((p) => p.id === pf);
+  const mtxs = current && pfs.length > 1 ? txs.filter((t) => t.portfolioId === current.id) : txs;
+  const ms = mtxs === txs ? s : await portfolioStats(mtxs);
+
   const liveNew = await unseenLive(user, premium).catch(() => 0);
 
   const gain = total - cost, dayPct = total ? s.day / (total - s.day) : null;
-  return (
-    <div className="wrap">
+  return (<>
+    <MobileHome portfolios={pfs} current={current} txs={mtxs} stats={ms} premium={premium}
+      news={<Suspense fallback={<p className="mute">Chargement…</p>}><MyNews symbols={ms.rows.slice(0, 6).map((r) => r.symbol)} /></Suspense>} />
+    <div className="wrap only-d">
       <div className="dc-top">
         <BalanceCard curves={s.curves} perfs={s.perfs} total={total} currency={base} dayEur={s.day} />
         <Positions base={base} limit={3}
@@ -65,7 +74,7 @@ export default async function Dashboard() {
         <Suspense fallback={<p className="mute">Chargement…</p>}><MyNews symbols={rows.slice(0, 6).map((r) => r.symbol)} /></Suspense>
       </section>
     </div>
-  );
+  </>);
 }
 
 /** Dernières actualités des lignes du client (les 6 plus grosses), les plus récentes d'abord. */
