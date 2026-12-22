@@ -11,5 +11,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
   const o = findOffer(q.offre);
   const pre = q.periode === "annuel" ? "&periode=annuel" : "";
   if (await getUser()) redirect(o ? `/abonnement/choix?offre=${o.id}${pre}` : "/tableau-de-bord");
-  return <section><AuthForm mode="signup" plan={o ? { id: o.id, name: o.name, period: q.periode === "annuel" ? "annuel" : undefined } : undefined} /></section>;
+  return <section className="au-pg"><AuthForm mode="signup" plan={o ? { id: o.id, name: o.name, period: q.periode === "annuel" ? "annuel" : undefined } : undefined} /></section>;
 }

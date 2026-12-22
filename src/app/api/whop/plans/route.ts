@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { whopDiag, whopEnabled, whopPlans } from "@/lib/whop";
+import { whopDiag, whopEnabled, whopPlans, whopWelcomePromo } from "@/lib/whop";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,7 @@ export async function GET() {
     whop: true,
     premium_mensuel: show("premium_mensuel"), premium_annuel: show("premium_annuel"),
     vip_mensuel: show("vip_mensuel"), vip_annuel: show("vip_annuel"),
+    code_bienvenue: await whopWelcomePromo(true),
     webhook_secret: !!process.env.WHOP_WEBHOOK_SECRET,
     diagnostic: whopDiag,
   });

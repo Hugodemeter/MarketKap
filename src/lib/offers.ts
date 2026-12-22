@@ -50,13 +50,16 @@ export const VIP: Offer = {
 
 export const OFFERS: Offer[] = [PREMIUM, VIP];
 
-export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+export const euro = (n: number) => `${n.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}\u00a0€`;
 
 /** Année de « Notre #1 stock pick » affichée dans Découvrir. */
 export const PICK_YEAR = 2027;
 
-/** Offre de bienvenue : -50 % sur le premier mois de Premium mensuel, pour les comptes créés depuis moins de 7 jours et jamais abonnés. */
-export const WELCOME = { percent: 50, days: 7 };
+/** Offre de bienvenue : -50 % sur le premier mois de Premium mensuel, pour les comptes créés depuis moins de 7 jours et jamais abonnés.
+ * `code` doit exister à l'identique dans les codes promo Whop, sinon le paiement s'ouvre au prix plein. */
+export const WELCOME = { percent: 50, days: 7, code: "BIENVENUE50" };
+/** Prix ramené à la journée, sur 30 jours. */
+export const perDay = (month: number) => Math.round((month / 30) * 100) / 100;
 export const welcomePrice = (o: Offer) => Math.round(o.monthly * (100 - WELCOME.percent)) / 100;
 
 /** Textes des cartes d'offres de la page d'accueil (Hugo, 21/12, repris mot pour mot). */
