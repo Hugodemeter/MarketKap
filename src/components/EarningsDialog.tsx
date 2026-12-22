@@ -18,7 +18,9 @@ export function EarningsDialog({ symbol, earnings, currency, children }: { symbo
   const max = Math.max(...show.flatMap((e) => val(e).map((x) => Math.abs(x ?? 0))), 1e-9);
   const h = (x: number | null) => `${Math.max(2, (Math.abs(x ?? 0) / max) * 100)}%`;
   const lastRev = [...earnings].reverse().find((e) => e.revAct != null);
-  const yoyRev = next?.revEst != null ? earnings.find((e) => e.period === next.period.replace(/\d{4}$/, (y) => String(Number(y) - 1)))?.revAct : null;
+  const before = next?.revEst != null ? earnings.find((e) => e.period === next.period.replace(/\d{4}$/, (y) => String(Number(y) - 1))) : null;
+  // Croissance dans la devise des comptes : l'effet du change est retiré.
+  const yoyRev = before?.revAct ? (before.revAct / (before.fx ?? 1)) * (next?.fx ?? 1) : null;
 
   return (
     <>

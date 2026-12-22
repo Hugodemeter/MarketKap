@@ -172,6 +172,7 @@ export function chartData(view: "resultat" | "bilan" | "flux", st: Statements, o
   const useTtm = !!o.ttm && ttmEnd > lastEnd && (!o.ttm.currency || !st.currency || o.ttm.currency === st.currency);
   const from = o.keep != null && n > o.keep ? n - o.keep : 0;
   const labels = [...st.labels.slice(from), ...(useTtm ? [view === "bilan" ? "Latest" : "TTM"] : [])];
+  const ends = [...st.labels.slice(from).map((_, i) => st.ends?.[from + i]), ...(useTtm ? [ttmEnd] : [])];
   const ser = (key: string): S => [...line(st, key).slice(from).map((v) => v ?? null), ...(useTtm ? [line(o.ttm, key)[0] ?? null] : [])];
-  return { labels, ser };
+  return { labels, ends, ser };
 }

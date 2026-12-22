@@ -8,7 +8,8 @@ import { closeCall, deleteCall, regenReport, restoreReportAction, savePickAnalys
 import { aiEnabled } from "@/lib/ai";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ReportBody } from "@/components/ReportBody";
-import type { PickReport } from "@/lib/report";
+import { usdTitle, type PickReport } from "@/lib/report";
+import { usdFin, usdFinFlat, usdQuote, type UsdRates } from "@/lib/market/usd";
 import type { AnnualFinancials, Profile, Quote } from "@/lib/market/types";
 import type { schema } from "@/db";
 
@@ -50,23 +51,29 @@ function computedConviction(a: PickAnalysis, passed: number): { level: string; v
  * points clés, thèse, notre avis, données récentes, opportunités, risques et ce qu'on vise.
  * Les textes du conseiller priment ; à défaut, chaque partie est tirée des comptes publiés.
  */
-export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newResults }: { pick: Call; quote: Quote; profile: Profile; fin: AnnualFinancials[]; advisor: boolean; report?: PickReport | null; newResults?: string | null }) {
+export function OurAnalysis({ pick, quote: native, fx, finFx, profile, fin: published, advisor, report, newResults }: { pick: Call; quote: Quote; /** Taux en dollars de la devise de cotation, puis de celle des comptes. */ fx: UsdRates | null; finFx: UsdRates | null; profile: Profile; fin: AnnualFinancials[]; advisor: boolean; report?: PickReport | null; newResults?: string | null }) {
+  const both = fx && finFx;
+  const quote = usdQuote(native, both ? fx : null), k = both ? fx.now : 1, px = (v: number) => money(v * k, both ? "USD" : pick.currency);
+  // `fin` : un seul taux pour les calculs ; `shownFin` : taux de chaque exercice, comme dans Finances.
+  const fin = both ? usdFinFlat(published, finFx) : published, shownFin = both ? usdFin(published, finFx) : published;
+  const title = usdTitle(pick, both ? fx.now : undefined);
   const live = evaluate(quote, profile, fin);
-  const a: PickAnalysis | null = live ? snapshot(live) : (pick.analysis as PickAnalysis | null);
-  const now = pick.status === "closed" ? pick.exitPrice ?? pick.entryPrice : isFinite(quote.price) ? quote.price : pick.entryPrice;
+  const saved = pick.analysis as PickAnalysis | null;
+  const a: PickAnalysis | null = live ? snapshot(live) : saved && { ...saved, marketCap: saved.marketCap * k };
+  const now = pick.status === "closed" ? pick.exitPrice ?? pick.entryPrice : isFinite(native.price) ? native.price : pick.entryPrice;
   const perf = now / pick.entryPrice - 1;
   const up = pick.targetPrice && pick.status === "open" ? pick.targetPrice / now - 1 : null;
   const toTarget = pick.targetPrice ? (now - pick.entryPrice) / (pick.targetPrice - pick.entryPrice) : null;
   const passed = new Set(a?.passed ?? []);
   const fromHigh = quote.yearHigh ? quote.price / quote.yearHigh - 1 : null;
-  const cur = profile.currency;
+  const cur = quote.currency;
 
   const key = a ? [
     `Chiffre d'affaires en croissance de ${p0(a.growth)} par an sur 3 ans.`,
     a.marginDelta != null ? `Marge opérationnelle de ${p0(a.margin)}, ${a.marginDelta > 0 ? "en hausse" : "en baisse"} de ${pts(a.marginDelta)} sur 3 ans.` : null,
     a.fcfGrowth != null ? `Free cash flow : ${p0(a.fcfGrowth)} par an.` : null,
     `${passed.size} critère${passed.size > 1 ? "s" : ""} de la méthode validé${passed.size > 1 ? "s" : ""} sur ${STRATEGY.criteria.length}.`,
-    pick.targetPrice ? `Objectif de cours : ${money(pick.targetPrice, pick.currency)}${up != null ? ` (${p0(up)} de potentiel)` : ""}, horizon ${pick.horizon ?? "18 mois"}.` : null,
+    pick.targetPrice ? `Objectif de cours : ${px(pick.targetPrice)}${up != null ? ` (${p0(up)} de potentiel)` : ""}, horizon ${pick.horizon ?? "18 mois"}.` : null,
   ].filter(Boolean) as string[] : [];
 
   const conv = pick.conviction && pick.verdict ? { level: pick.conviction, verdict: pick.verdict } : a ? computedConviction(a, passed.size) : null;
@@ -92,7 +99,7 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newRes
     a.marginDelta != null && a.marginDelta < 0 ? "Marges en baisse sur 3 ans : la croissance coûte cher." : null,
     a.dilution != null && a.dilution > 0.02 ? `Dilution de ${p0(a.dilution)} par an : la part de chaque actionnaire se réduit.` : null,
     a.marketCap < 2e9 ? "Petite capitalisation : volatilité plus forte et liquidité plus faible." : null,
-    cur !== "EUR" ? `Risque de change : l'action cote en ${cur}.` : null,
+    native.currency !== "EUR" ? `Risque de change : l'action cote en ${native.currency}.` : null,
     "Ralentissement de la croissance sous 15 % par an : la thèse serait alors à revoir.",
   ].filter(Boolean) as string[] : [];
 
@@ -109,7 +116,7 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newRes
       {report?.body ? (
         <article className="panel oa-art">
           <span className="oa-k">✦ Notre analyse</span>
-          <h2 className="oa-h">{pick.title}</h2>
+          <h2 className="oa-h">{title}</h2>
           <p className="oa-by">Scale Investor · {date(pick.createdAt)}{report.generatedAt || report.editedAt ? ` · mise à jour le ${when(report.editedAt ?? report.generatedAt)}` : ""}{pick.pickYear ? ` · #1 stock pick ${pick.pickYear}` : ""}</p>
           {pending && <p className="rp-st">Nouvelle version en cours de rédaction (2 à 4 minutes) : actualisez la page dans un instant.</p>}
           <ReportBody md={report.body} />
@@ -118,7 +125,7 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newRes
       ) : (
       <article className="panel oa-art">
         <span className="oa-k">✦ Notre analyse</span>
-        <h2 className="oa-h">{pick.title}</h2>
+        <h2 className="oa-h">{title}</h2>
         <p className="oa-by">Scale Investor · {date(pick.createdAt)} · {pick.source === "auto" ? "Sélection de la méthode" : "Conviction du conseiller"}{pick.pickYear ? ` · #1 stock pick ${pick.pickYear}` : ""}</p>
 
         {conv && (
@@ -141,11 +148,11 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newRes
             <table>
               <thead><tr><th /> {rows.map((r) => <th key={r.label ?? r.year}>{r.label ?? r.year}</th>)}</tr></thead>
               <tbody>
-                <tr><td>Chiffre d&apos;affaires</td>{rows.map((r) => <td key={r.year}>{compact(r.revenue, cur)}</td>)}</tr>
+                <tr><td>Chiffre d&apos;affaires</td>{rows.map((r) => <td key={r.year}>{compact(shownFin[fin.indexOf(r)].revenue, cur)}</td>)}</tr>
                 <tr><td>Croissance</td>{rows.map((r) => { const prev = fin[fin.indexOf(r) - 1]; const g = prev?.revenue ? r.revenue / prev.revenue - 1 : null; return <td key={r.year} className={tone(g)}>{p0(g)}</td>; })}</tr>
                 <tr><td>Marge opérationnelle</td>{rows.map((r) => <td key={r.year}>{r.revenue ? p0(r.operatingIncome / r.revenue) : "n.d."}</td>)}</tr>
-                <tr><td>Résultat net</td>{rows.map((r) => <td key={r.year} className={tone(r.netIncome)}>{compact(r.netIncome, cur)}</td>)}</tr>
-                <tr><td>Free cash flow</td>{rows.map((r) => <td key={r.year} className={tone(r.freeCashFlow)}>{compact(r.freeCashFlow, cur)}</td>)}</tr>
+                <tr><td>Résultat net</td>{rows.map((r) => <td key={r.year} className={tone(r.netIncome)}>{compact(shownFin[fin.indexOf(r)].netIncome, cur)}</td>)}</tr>
+                <tr><td>Free cash flow</td>{rows.map((r) => <td key={r.year} className={tone(r.freeCashFlow)}>{compact(shownFin[fin.indexOf(r)].freeCashFlow, cur)}</td>)}</tr>
                 <tr><td>Nombre d&apos;actions</td>{rows.map((r) => <td key={r.year}>{compact(r.sharesOut)}</td>)}</tr>
               </tbody>
             </table>
@@ -176,9 +183,9 @@ export function OurAnalysis({ pick, quote, profile, fin, advisor, report, newRes
       <aside className="stackv" style={{ alignContent: "start" }}>
         <section className="panel oa-aim">
           <h3>Ce qu&apos;on vise</h3>
-          <div className="oa-perf"><span className="mute sm">Depuis le pick ({money(pick.entryPrice, pick.currency)})</span><b className={tone(perf)}>{pct(perf)}</b></div>
+          <div className="oa-perf"><span className="mute sm">Depuis le pick ({px(pick.entryPrice)})</span><b className={tone(perf)}>{pct(perf)}</b></div>
           <div className="ratios" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
-            {[["Objectif de cours", pick.targetPrice ? money(pick.targetPrice, pick.currency) : "Non fixé"], ["Potentiel", up != null ? p0(up) : "—"], ["Horizon", pick.horizon ?? "18 mois"], ["Statut", pick.status === "open" ? "En cours" : "Clôturé"]].map(([k, v]) => <div key={k} style={{ background: "var(--panel2)" }}><span className="mute sm">{k}</span><b style={{ fontSize: 16 }}>{v}</b></div>)}
+            {[["Objectif de cours", pick.targetPrice ? px(pick.targetPrice) : "Non fixé"], ["Potentiel", up != null ? p0(up) : "—"], ["Horizon", pick.horizon ?? "18 mois"], ["Statut", pick.status === "open" ? "En cours" : "Clôturé"]].map(([k, v]) => <div key={k} style={{ background: "var(--panel2)" }}><span className="mute sm">{k}</span><b style={{ fontSize: 16 }}>{v}</b></div>)}
           </div>
           {toTarget != null && pick.status === "open" && (
             <div><div className="row sm mute" style={{ justifyContent: "space-between", marginBottom: 6 }}><span>Chemin vers l&apos;objectif</span><span>{pct(Math.max(0, Math.min(1, toTarget)), 0, false)}</span></div><div className="prog"><i style={{ width: `${Math.max(0, Math.min(1, toTarget)) * 100}%` }} /></div></div>

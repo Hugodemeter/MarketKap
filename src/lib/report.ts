@@ -7,6 +7,8 @@ import { market } from "@/lib/market";
 import { cikOf } from "@/lib/market/sec";
 import { yahoo } from "@/lib/market/catalog";
 import type { AnnualFinancials } from "@/lib/market/types";
+import { usdRates } from "@/lib/market/rates";
+import { usdEarnings, usdFin, usdQuote } from "@/lib/market/usd";
 import { aiEnabled, makeClient, model } from "@/lib/ai";
 
 /**
@@ -71,6 +73,10 @@ export function reportTitle(symbol: string, target: number | null, currency: str
 /** Un titre au format de la note (à recalculer quand l'objectif change). */
 export const isReportTitle = (t: string) => /^\S+ - Objectif : /.test(t);
 
+/** Titre affiché en dollars. `rate` : taux du jour de la devise du pick, absent si inconnu (le titre reste alors tel quel). */
+export const usdTitle = (c: { title: string; symbol: string; targetPrice: number | null; currency: string }, rate?: number) =>
+  rate != null && c.currency !== "USD" && isReportTitle(c.title) ? reportTitle(c.symbol, c.targetPrice && c.targetPrice * rate, "USD") : c.title;
+
 /* ---------- Données publiées ---------- */
 
 const periodOf = (f: AnnualFinancials | undefined) => (f ? f.label ?? String(f.year) : null);
@@ -80,6 +86,8 @@ export async function latestBasis(symbol: string) {
   const [q, a] = await Promise.all([market.financials(symbol, "quarter").catch(() => []), market.financials(symbol, "annual").catch(() => [])]);
   return periodOf(q.at(-1)) ?? periodOf(a.at(-1));
 }
+
+const yoy = (f: AnnualFinancials[], back: number) => { const a = f.at(-1), b = f.at(-1 - back); return a && b?.revenue ? a.revenue / b.revenue - 1 : null; };
 
 /** Pages officielles des comptes : les chiffres tirés des comptes renvoient vers elles. */
 async function accountLinks(symbol: string): Promise<Source[]> {
@@ -91,8 +99,9 @@ async function accountLinks(symbol: string): Promise<Source[]> {
   return out;
 }
 
+/** Dossier chiffré en dollars. `rate` : dollars pour une unité de la devise de cotation (1 si la conversion est impossible). */
 async function dossier(symbol: string) {
-  const [[quote], profile, annual, quarter, news, ks, links] = await Promise.all([
+  const [[quote0], profile, annual0, quarter0, news, ks0, links, st] = await Promise.all([
     market.quotes([symbol]).catch(() => []),
     market.profile(symbol).catch(() => null),
     market.financials(symbol, "annual").catch(() => []),
@@ -100,9 +109,19 @@ async function dossier(symbol: string) {
     market.news(symbol).catch(() => []),
     market.keyStats?.(symbol).catch(() => null) ?? Promise.resolve(null),
     accountLinks(symbol),
+    market.statements?.(symbol, "annual").catch(() => null) ?? Promise.resolve(null),
   ]);
+  const native = quote0?.currency ?? profile?.currency ?? "USD";
+  const [fx, rep] = await Promise.all([usdRates(native, 30), usdRates(st?.currency ?? native, 30)]);
+  const usd = !!fx && !!rep, rate = usd ? fx.now : 1;
+  const quote = quote0 && usd ? usdQuote(quote0, fx) : quote0;
+  const annual = usd ? usdFin(annual0, rep) : annual0, quarter = usd ? usdFin(quarter0, rep, 3) : quarter0;
+  const ks = ks0 && usd ? { ...ks0, targetPrice: ks0.targetPrice && ks0.targetPrice * rate, earnings: usdEarnings(ks0.earnings, rep) } : ks0;
   return {
-    name: profile?.name ?? quote?.name ?? symbol, currency: quote?.currency ?? profile?.currency ?? "USD",
+    name: profile?.name ?? quote?.name ?? symbol, currency: usd ? "USD" : native, rate,
+    /** Croissance du dernier exercice et du dernier trimestre, dans la devise des comptes. */
+    growth: { annual: yoy(annual0, 1), quarter: yoy(quarter0, 4) },
+    published: st?.currency ?? native,
     quote, profile, annual: annual.slice(-5), quarter: quarter.slice(-8), ks, links,
     news: news.filter((n) => n.url && /^https:\/\//.test(n.url)).slice(0, 10),
   };
@@ -185,6 +204,7 @@ RÈGLES ÉDITORIALES :
 - Ton professionnel, analytique, affirmé et accessible ; pas de formules commerciales excessives ni de phrases creuses ; chaque paragraphe apporte une information ou renforce une idée ; phrases courtes.
 - Ne pas énumérer des chiffres : expliquer en quoi chaque donnée renforce (ou fragilise) la thèse.
 - Listes à puces et **gras** pour les chiffres clés ; aucune image, aucun graphique, aucun tableau.
+- Montants de l'entreprise (cours, objectif, chiffre d'affaires, bénéfices, trésorerie, contrats) toujours en dollars américains. Un montant lu dans une autre devise est converti, avec le montant d'origine entre parenthèses ; les croissances restent celles publiées par l'entreprise.
 - Chiffres au format français (12,5 %, 3,2 Md$, 450 M€) avec la période concernée à chaque fois (T3 2026, exercice 2025, sur 12 mois glissants…).
 
 SOURCES ET FIABILITÉ (règle fondamentale) :
@@ -250,7 +270,7 @@ async function writeWithAi(symbol: string, d: Dossier, target: number | null, ho
     model: model("report"), max_tokens: 32000,
     thinking: { type: "adaptive" }, output_config: { effort: "high" },
     system: WRITER,
-    messages: [{ role: "user", content: `${aim}\n\n${note ? `Idées de l'équipe à vérifier et intégrer si les sources les confirment : ${note}\n\n` : ""}Comptes et cours publiés (JSON, montants en unités de la devise de publication) :\n${JSON.stringify(facts)}\n\nDossier de recherche — entreprise :\n${company || "(rien trouvé)"}\n\nDossier de recherche — marché :\n${mkt || "(rien trouvé)"}\n\nURL autorisées :\n${urls}\n\nRédige la note.` }],
+    messages: [{ role: "user", content: `${aim}\n\n${note ? `Idées de l'équipe à vérifier et intégrer si les sources les confirment : ${note}\n\n` : ""}Comptes et cours publiés (JSON, ${d.currency === "USD" && d.published !== "USD" ? `montants convertis en dollars au taux de chaque période, comptes publiés en ${d.published} ; croissance publiée du chiffre d'affaires : ${pc(d.growth.annual)} sur l'exercice, ${pc(d.growth.quarter)} au dernier trimestre` : `montants en ${d.currency}`}) :\n${JSON.stringify(facts)}\n\nDossier de recherche — entreprise :\n${company || "(rien trouvé)"}\n\nDossier de recherche — marché :\n${mkt || "(rien trouvé)"}\n\nURL autorisées :\n${urls}\n\nRédige la note.` }],
   }, { timeout: Math.max(60_000, 285_000 - (Date.now() - t0)) });
   const res = await stream.finalMessage();
   if (res.stop_reason === "refusal") throw new Error("Rédaction refusée par le modèle");
@@ -277,11 +297,10 @@ const pc = (v: number | null) => (v == null || !isFinite(v) ? "n.d." : `${v > 0 
 /** Trame structurée à partir des seuls comptes publiés, quand l'IA n'est pas activée : rien n'est inventé, le reste est signalé « à compléter ». */
 function factualReport(symbol: string, d: Dossier, target: number | null, horizon: string) {
   const cur = d.currency, a = d.annual, q = d.quarter;
-  const la = a.at(-1), pa = a.at(-2), lq = q.at(-1), yq = q.length >= 5 ? q.at(-5) : undefined;
+  const la = a.at(-1), pa = a.at(-2), lq = q.at(-1);
   const acc = d.links[0];
   const src = acc ? ` ([${acc.title}](${acc.url}))` : "";
-  const gA = la && pa?.revenue ? la.revenue / pa.revenue - 1 : null;
-  const gQ = lq && yq?.revenue ? lq.revenue / yq.revenue - 1 : null;
+  const { annual: gA, quarter: gQ } = d.growth;
   const todo = "_Donnée non renseignée : à compléter (la recherche automatique n'est pas activée)._";
   const price = d.quote?.price;
   const aim = target ? `**${fmtTarget(target, cur)}**${price ? ` (cours actuel ${fmtTarget(price, cur)}, potentiel ${pc(target / price - 1)})` : ""}` : "**à définir**";
@@ -359,22 +378,25 @@ export async function generateReport(callId: string, note?: string): Promise<"ok
   const horizon = c.horizon ?? "12 à 24 mois";
   try {
     const d = await dossier(c.symbol);
-    let out = useAi ? await writeWithAi(c.symbol, d, c.targetPrice, horizon, note).catch((e) => { console.error(`Note IA ${c.symbol} :`, e instanceof Error ? e.message : e); return e instanceof Error ? e : new Error(String(e)); }) : factualReport(c.symbol, d, c.targetPrice, horizon);
+    // La note parle en dollars ; l'objectif enregistré reste dans la devise de cotation.
+    const aim = c.targetPrice && c.targetPrice * d.rate;
+    let out = useAi ? await writeWithAi(c.symbol, d, aim, horizon, note).catch((e) => { console.error(`Note IA ${c.symbol} :`, e instanceof Error ? e.message : e); return e instanceof Error ? e : new Error(String(e)); }) : factualReport(c.symbol, d, aim, horizon);
     let failed: string | null = null;
     if (out instanceof Error) {
       failed = out.message;
       // Échec de l'IA : on garde l'ancienne note, sinon on écrit la trame tirée des comptes.
       if (old?.body) { await db.update(pickReports).set({ status: "error", error: failed }).where(eq(pickReports.callId, callId)); return "error"; }
-      out = factualReport(c.symbol, d, c.targetPrice, horizon);
+      out = factualReport(c.symbol, d, aim, horizon);
     }
-    const target = c.targetPrice ?? out.proposed;
+    const proposed = out.proposed && out.proposed / d.rate;
+    const target = c.targetPrice ?? proposed;
     await db.update(pickReports).set({
       body: out.body, prev: old?.body ?? null, status: failed ? "error" : "ok", error: failed, basis: await latestBasis(c.symbol),
       sources: out.sources, ai: useAi && !failed ? "true" : "false", generatedAt: new Date(), editedAt: null,
     }).where(eq(pickReports.callId, callId));
     await db.update(schema.calls).set({
       title: reportTitle(c.symbol, target, c.currency), thesis: introOf(out.body) || c.thesis,
-      ...(c.targetPrice == null && out.proposed ? { targetPrice: out.proposed } : {}),
+      ...(c.targetPrice == null && proposed ? { targetPrice: proposed } : {}),
       ...(useAi && !failed ? { aiAt: new Date() } : {}),
     }).where(eq(schema.calls.id, callId));
     return failed ? "error" : "ok";

@@ -5,7 +5,8 @@ import { and, desc, eq, gte, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen, evaluate, STRATEGY, type Pick } from "@/lib/strategy";
-import { generateReport, picksWithoutReport, reportTitle } from "@/lib/report";
+import { generateReport, picksWithoutReport, reportTitle, usdTitle } from "@/lib/report";
+import { usdConverter } from "@/lib/market/rates";
 
 const DAY = 86_400_000;
 
@@ -69,7 +70,9 @@ export async function pickDaily({ ai = true }: { ai?: boolean } = {}) {
   return { ...row, skipped: false };
 }
 
-export type PickRow = typeof schema.calls.$inferSelect & { now: number; perf: number; fresh: boolean };
+export type PickRow = typeof schema.calls.$inferSelect & { now: number; perf: number; fresh: boolean;
+  /** Mêmes prix en dollars pour l'affichage, tous au taux du jour : performance et potentiel ne bougent pas. Les champs d'origine servent aux corrections. */
+  usd: { entry: number; now: number; target: number | null; currency: string; title: string } };
 
 /** Nombre de stock picks « en cours de semaine » réservés à Premium : les 7 plus récents (un par jour, liste glissante). */
 export const WEEK_COUNT = 7;
@@ -90,9 +93,11 @@ export const allPicks = cache(async (): Promise<PickRow[]> => {
   const quotes = await market.quotes([...new Set(rows.filter((c) => c.status === "open").map((c) => c.symbol))]).catch(() => []);
   const qOf = Object.fromEntries(quotes.map((q) => [q.symbol, q]));
   const freshIds = new Set(rows.filter((c) => c.status === "open" && c.source !== "legacy").slice(0, WEEK_COUNT).map((c) => c.id));
+  const u = await usdConverter(rows.map((c) => c.currency));
   return rows.map((c) => {
+    const k = u.rate(c.currency), currency = u.currency(c.currency);
     const now = c.status === "closed" ? c.exitPrice ?? c.entryPrice : qOf[c.symbol]?.price ?? c.entryPrice;
-    return { ...c, now, perf: now / c.entryPrice - 1, fresh: freshIds.has(c.id) };
+    return { ...c, now, perf: now / c.entryPrice - 1, fresh: freshIds.has(c.id), usd: { entry: c.entryPrice * k, now: now * k, target: c.targetPrice && c.targetPrice * k, currency, title: usdTitle(c, currency === "USD" ? k : undefined) } };
   });
 });
 

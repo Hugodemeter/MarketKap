@@ -1,5 +1,6 @@
 import "server-only";
 import { THEMES } from "./discover";
+import { usdPrices } from "./market/rates";
 import { lightQuotes, listCompanies, perfQuotes, type Company } from "./market/catalog";
 
 /** Filtres de la page « Toutes les entreprises », tels qu'ils figurent dans l'adresse. */
@@ -19,8 +20,8 @@ export function selectCompanies(f: CompanyQuery): Company[] {
 }
 
 const withLight = async (list: Company[]): Promise<CompanyRow[]> => {
-  const m = new Map((await lightQuotes(list.map((c) => c.symbol)).catch(() => [])).map((q) => [q.symbol, q]));
-  return list.map((c) => ({ ...c, price: m.get(c.symbol)?.price, changePct: m.get(c.symbol)?.changePct }));
+  const m = new Map((await lightQuotes(list.map((c) => c.symbol)).then(usdPrices).catch(() => [])).map((q) => [q.symbol, q]));
+  return list.map((c) => ({ ...c, price: m.get(c.symbol)?.price, currency: m.get(c.symbol)?.currency ?? c.currency, changePct: m.get(c.symbol)?.changePct }));
 };
 
 /** Une page de résultats avec les cours. NaN devient null en JSON : l'affichage traite les deux comme « — ». */
@@ -37,6 +38,6 @@ export async function companyPage(f: CompanyQuery, page: number, all = selectCom
     rows = list;
   }
   if (!perf) return rows;
-  const m = new Map((await perfQuotes(rows.map((r) => r.symbol)).catch(() => [])).map((q) => [q.symbol, q]));
-  return rows.map((r) => { const q = m.get(r.symbol); return q ? { ...r, price: q.price, changePct: q.changePct, w1: q.w1, m1: q.m1, ytd: q.ytd, y1: q.y1 } : r; });
+  const m = new Map((await perfQuotes(rows.map((r) => r.symbol)).then(usdPrices).catch(() => [])).map((q) => [q.symbol, q]));
+  return rows.map((r) => { const q = m.get(r.symbol); return q ? { ...r, price: q.price, currency: q.currency, changePct: q.changePct, w1: q.w1, m1: q.m1, ytd: q.ytd, y1: q.y1 } : r; });
 }

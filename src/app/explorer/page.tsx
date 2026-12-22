@@ -10,6 +10,7 @@ import { DiscoverAlerts } from "@/components/DiscoverAlerts";
 import { isAdvisor } from "@/lib/roles";
 import { Trending } from "@/components/Trending";
 import { indexQuotes, lightQuotes, type LightQuote } from "@/lib/market/catalog";
+import { usdPrices } from "@/lib/market/rates";
 import { POPULAR, THEMES } from "@/lib/discover";
 
 function QCard({ q }: { q: LightQuote }) {
@@ -35,7 +36,7 @@ export default async function Explorer({ searchParams }: P) {
   const symbols = [...new Set([...POPULAR, ...THEMES.flatMap((t) => t.symbols)])];
   const [idx, lq] = await Promise.all([
     indexQuotes().catch(() => []),
-    lightQuotes(symbols).catch(() => [] as LightQuote[]),
+    lightQuotes(symbols).then(usdPrices).catch(() => [] as LightQuote[]),
   ]);
   const lOf = new Map(lq.map((q) => [q.symbol, q]));
   const followed = POPULAR.map((s) => lOf.get(s)).filter((q): q is LightQuote => !!q);

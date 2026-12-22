@@ -3,10 +3,17 @@ import { and, desc, eq, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { market } from "@/lib/market";
 import { screen } from "@/lib/strategy";
+import { usdConverter } from "@/lib/market/rates";
 import { PICK_YEAR } from "@/lib/offers";
 
 
 export type TopPick = { symbol: string; name: string; logo?: string; title: string; thesis: string | null; price: number; currency: string; entryPrice: number | null; targetPrice: number | null; since: Date | null; fromCall: boolean };
+
+/** Prix du pick en dollars, au taux du jour : performance et potentiel restent ceux de la devise de cotation. */
+async function inUsd(t: TopPick): Promise<TopPick> {
+  const u = await usdConverter([t.currency]), k = u.rate(t.currency);
+  return { ...t, price: t.price * k, entryPrice: t.entryPrice && t.entryPrice * k, targetPrice: t.targetPrice && t.targetPrice * k, currency: u.currency(t.currency) };
+}
 
 /** Choisit le Top Pick de la semaine sans intervention humaine : la meilleure entreprise filtrée par la méthode
  *  (CA > 15 %/an), hors des titres déjà retenus les 8 dernières semaines. Appelé chaque lundi par le cron. */
@@ -30,7 +37,7 @@ export async function topPickOfWeek(): Promise<TopPick | null> {
   if (!w) w = (await pickWeekly().catch(() => null)) ?? (undefined as never);
   if (!w) return null;
   const [q] = await market.quotes([w.symbol]).catch(() => []);
-  return { symbol: w.symbol, name: w.name, logo: w.logo ?? market.logo(w.symbol), title: w.title, thesis: null, price: q?.price ?? w.entryPrice, currency: q?.currency ?? w.currency, entryPrice: w.entryPrice, targetPrice: null, since: w.pickedAt, fromCall: false };
+  return inUsd({ symbol: w.symbol, name: w.name, logo: w.logo ?? market.logo(w.symbol), title: w.title, thesis: null, price: q?.price ?? w.entryPrice, currency: q?.currency ?? w.currency, entryPrice: w.entryPrice, targetPrice: null, since: w.pickedAt, fromCall: false });
 }
 
 /** Notre #1 stock pick de l'année : le call en cours marqué pour PICK_YEAR par le conseiller. */
@@ -39,7 +46,7 @@ export async function yearPick(): Promise<TopPick | null> {
   const [c] = await db.select().from(schema.calls).where(and(eq(schema.calls.pickYear, PICK_YEAR), eq(schema.calls.status, "open"))).orderBy(desc(schema.calls.createdAt)).limit(1).catch(() => []);
   if (!c) return null;
   const [q] = await market.quotes([c.symbol]).catch(() => []);
-  return { symbol: c.symbol, name: c.name, logo: market.logo(c.symbol), title: c.title, thesis: c.thesis, price: q?.price ?? c.entryPrice, currency: q?.currency ?? c.currency, entryPrice: c.entryPrice, targetPrice: c.targetPrice, since: c.createdAt, fromCall: true };
+  return inUsd({ symbol: c.symbol, name: c.name, logo: market.logo(c.symbol), title: c.title, thesis: c.thesis, price: q?.price ?? c.entryPrice, currency: q?.currency ?? c.currency, entryPrice: c.entryPrice, targetPrice: c.targetPrice, since: c.createdAt, fromCall: true });
 }
 
 /** Existe-t-il un pick (sans rien en révéler) ? Pour afficher la carte floutée aux comptes gratuits. */

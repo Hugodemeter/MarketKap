@@ -9,8 +9,8 @@ import { closeToTop, openModal } from "@/lib/modal";
 
 /** Ligne détenue dans un portefeuille précis : une même action peut être dans plusieurs portefeuilles. */
 export type Holder = { id: string; name: string; quantity: number; avgCost: number };
-export type MobileRow = { symbol: string; name: string; logo?: string; price: number; currency: string; value: number; gain: number; gainPct: number | null; weight: number; holders: Holder[] };
-export type MobileTx = { id: string; pf: string; type: string; symbol: string; name: string; date: string; quantity: number; price: number; currency: string };
+export type MobileRow = { symbol: string; name: string; logo?: string; price: number; currency: string; /** Taux du jour vers la devise du portefeuille. */ rate: number; value: number; gain: number; gainPct: number | null; weight: number; holders: Holder[] };
+export type MobileTx = { id: string; pf: string; type: string; symbol: string; name: string; date: string; quantity: number; price: number; currency: string; /** Prix dans la devise du portefeuille. */ eur: string };
 
 type View = "menu" | "buy" | "sell" | "edit" | "remove";
 const parse = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
@@ -33,7 +33,7 @@ function Stepper({ value, set, max }: { value: string; set: (v: string) => void;
 }
 
 /** « J'ai acheté » / « J'ai vendu » : au cours du jour par défaut, avec le résultat affiché avant d'enregistrer. */
-function Trade({ row, h, sell, onSell, done }: { row: MobileRow; h: Holder; sell: boolean; onSell: (s: boolean) => void; done: () => void }) {
+function Trade({ row, base, h, sell, onSell, done }: { row: MobileRow; base: string; h: Holder; sell: boolean; onSell: (s: boolean) => void; done: () => void }) {
   const [q, setQ] = useState("1");
   const [p, setP] = useState(Number.isFinite(row.price) ? show(row.price, 2) : "");
   const [state, action, pending] = useActionState<FormState, FormData>(addTransaction, undefined);
@@ -59,8 +59,8 @@ function Trade({ row, h, sell, onSell, done }: { row: MobileRow; h: Holder; sell
       {tooMany ? <p className="ms-err" role="alert">Tu détiens {shares(h.quantity)} : tu ne peux pas en vendre plus.</p> : valid && (
         <div className="ms-ap" aria-live="polite">
           <p>Tu passes de {qty(h.quantity)} à<b>{shares(after)}</b></p>
-          {sell ? <p>Gain sur cette vente<b className={tone(price / h.avgCost - 1)}>{(price - h.avgCost) * n >= 0 ? "+" : "−"}{money(Math.abs((price - h.avgCost) * n), row.currency)}</b></p>
-            : <p>Nouveau prix moyen<b>{money((h.avgCost * h.quantity + price * n) / after, row.currency)}</b></p>}
+          {sell ? <p>Gain sur cette vente<b className={tone(price / h.avgCost - 1)}>{(price - h.avgCost) * n >= 0 ? "+" : "−"}{money(Math.abs((price - h.avgCost) * n) * row.rate, base)}</b></p>
+            : <p>Nouveau prix moyen<b>{money(((h.avgCost * h.quantity + price * n) / after) * row.rate, base)}</b></p>}
         </div>
       )}
       {state?.error && <p className="ms-err" role="alert">{state.error}</p>}
@@ -127,7 +127,7 @@ export function MobilePositions({ rows, base, where }: { rows: MobileRow[]; base
             {view === "menu" ? (
               <div className="ms-hd">
                 <Logo symbol={row.symbol} name={row.name} src={row.logo} size={46} />
-                <span className="mh-n"><b>{row.name}</b><small>{row.symbol.split(".")[0]} · {money(row.price, row.currency)}</small></span>
+                <span className="mh-n"><b>{row.name}</b><small>{row.symbol.split(".")[0]} · {money(row.price * row.rate, base)}</small></span>
                 <span className="mh-v"><b>{money(row.value, base, 0)}</b><small className={tone(row.gainPct)}>{row.gain >= 0 ? "+" : "−"}{money(Math.abs(row.gain), base, 0)} ({pct(row.gainPct, 0)})</small></span>
               </div>
             ) : (
@@ -140,7 +140,7 @@ export function MobilePositions({ rows, base, where }: { rows: MobileRow[]; base
             {view === "menu" && (<>
               <div className="ms-g3">
                 <div><small>Actions</small><b>{qty(h.quantity)}</b></div>
-                <div><small>Prix moyen</small><b>{money(h.avgCost, row.currency)}</b></div>
+                <div><small>Prix moyen</small><b>{money(h.avgCost * row.rate, base)}</b></div>
                 <div><small>Poids</small><b>{pct(row.weight, 0, false)}</b></div>
               </div>
               <div className="ms-b2"><button type="button" className="ms-bt k" onClick={() => setView("buy")}>J&apos;ai acheté</button><button type="button" className="ms-bt" onClick={() => setView("sell")}>J&apos;ai vendu</button></div>
@@ -148,7 +148,7 @@ export function MobilePositions({ rows, base, where }: { rows: MobileRow[]; base
               <Link className="ms-ln" href={`/actions/${encodeURIComponent(row.symbol)}`}><Icon name="chart" size={21} /><span>Voir la fiche de l&apos;action</span><Icon name="right" size={17} /></Link>
               <button type="button" className="ms-ln red" onClick={() => setView("remove")}><Icon name="trash" size={21} /><span>Retirer du portefeuille</span></button>
             </>)}
-            {(view === "buy" || view === "sell") && <Trade key={h.id} row={row} h={h} sell={view === "sell"} onSell={(s) => setView(s ? "sell" : "buy")} done={saved} />}
+            {(view === "buy" || view === "sell") && <Trade key={h.id} row={row} base={base} h={h} sell={view === "sell"} onSell={(s) => setView(s ? "sell" : "buy")} done={saved} />}
             {view === "edit" && <Fix key={h.id} row={row} h={h} done={saved} />}
             {view === "remove" && (<>
               <p className="ms-nt big">{h.quantity >= 2 ? `Tes ${shares(h.quantity)} et leur historique seront effacés` : "Cette position et son historique seront effacés"} de ton portefeuille. Si tu as vendu, choisis plutôt «&nbsp;J&apos;ai vendu&nbsp;».</p>
@@ -189,7 +189,7 @@ export function MobileTxs({ txs }: { txs: MobileTx[] }) {
           <button type="button" className="ms-grip" onClick={close} aria-label="Fermer" />
           {t && (<>
             <h2>{label(t)} · {t.name}</h2>
-            <p className="ms-nt big">{shares(t.quantity)} à {money(t.price, t.currency)}, le {day(t.date)}.</p>
+            <p className="ms-nt big">{shares(t.quantity)} à {t.eur === "—" ? money(t.price, t.currency) : t.currency === "EUR" ? t.eur : `${t.eur} (${money(t.price, t.currency)})`}, le {day(t.date)}.</p>
             <button type="button" className="ms-bt r" disabled={pending} onClick={remove}>{pending ? "Suppression…" : "Supprimer cette opération"}</button>
             <button type="button" className="ms-bt" onClick={close}>Annuler</button>
           </>)}
