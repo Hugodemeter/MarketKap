@@ -19,6 +19,8 @@ function benchOf(sym: string) {
   if (sym.endsWith(".US")) return "S&P 500";
   if (sym.endsWith(".PA")) return "CAC 40";
   if (/\.(XETRA|DE|F)$/.test(sym)) return "DAX";
+  // Hors d'Europe, aucun des indices suivis n'est un point de comparaison juste.
+  if (/\.(TSE|HK|SHG|SHE|KO|KQ|TW|TWO|NSE|BSE|SG|BK|KLSE|JK|AU|NZ|TA|SR|QA|JSE|TO|V|SA|MX|SN)$/.test(sym)) return "";
   return "Euro Stoxx 50";
 }
 

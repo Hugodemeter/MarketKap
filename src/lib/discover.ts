@@ -1,12 +1,30 @@
 /** Listes de découverte : thèmes et valeurs les plus suivies (symboles au format EODHD). */
-export const THEMES: { key: string; name: string; symbols: string[] }[] = [
-  { key: "luxe", name: "Luxe", symbols: ["MC.PA", "RMS.PA", "CDI.PA", "KER.PA", "RACE.MI", "EL.PA", "OR.PA"] },
-  { key: "ia", name: "IA et semi-conducteurs", symbols: ["NVDA.US", "ASML.AS", "AMD.US", "AVGO.US", "IFX.XETRA", "MSFT.US", "GOOGL.US"] },
-  { key: "defense", name: "Défense et aéronautique", symbols: ["AIR.PA", "SAF.PA", "HO.PA", "RHM.XETRA", "BA.LSE", "LDO.MI"] },
-  { key: "sante", name: "Santé", symbols: ["NOVO-B.CO", "LLY.US", "AZN.LSE", "SAN.PA", "NOVN.SW"] },
-  { key: "energie", name: "Énergie et transition", symbols: ["TTE.PA", "SHEL.LSE", "IBE.MC", "ENR.XETRA", "SU.PA", "AI.PA"] },
-  { key: "cyber", name: "Cybersécurité", symbols: ["CRWD.US", "PANW.US", "FTNT.US", "ZS.US", "CAP.PA"] },
-  { key: "conso", name: "Grandes marques", symbols: ["AAPL.US", "AMZN.US", "NESN.SW", "RI.PA", "SPOT.US", "NFLX.US"] },
+type Match = (c: { industry: string; sector: string; size: number }) => boolean;
+export type Theme = {
+  key: string; name: string;
+  /** Titre de la page du thème : début en noir, fin en dégradé. */
+  title: [string, string];
+  /** Valeurs phares : vignette du thème et tendances du jour. */
+  symbols: string[];
+  /** Suite de la liste, choisie à la main. */
+  more?: string[];
+  /** Ou toutes les sociétés du référentiel qui exercent cette activité. */
+  match?: Match;
+};
+const list = (s: string) => s.split(" ");
+const ENERGIE = new Set(["Power Producers & Renewables", "Electric Utilities"]);
+export const THEMES: Theme[] = [
+  { key: "luxe", name: "Luxe", title: ["Le", "luxe"], symbols: ["MC.PA", "RMS.PA", "CDI.PA", "KER.PA", "RACE.MI", "EL.PA", "OR.PA"],
+    more: list("CFR.SW EL.US MONC.MI PUIG.MC BC.MI UHR.SW BRBY.LSE TPR.US RL.US 1929.HK 4911.TSE PNDORA.CO BOSS.XETRA ITP.PA ZGN.US SIG.US P911.XETRA CPRI.US SFER.MI AML.LSE") },
+  { key: "ia", name: "IA et semi-conducteurs", title: ["IA", "et semi-conducteurs"], symbols: ["NVDA.US", "ASML.AS", "AMD.US", "AVGO.US", "IFX.XETRA", "MSFT.US", "GOOGL.US"],
+    more: list("META.US AMZN.US ORCL.US PLTR.US 2330.TW 005930.KO 000660.KO CRM.US NOW.US SNOW.US ADBE.US IBM.US CRWV.US NBIS.US ANET.US SMCI.US DELL.US"), match: (c) => c.industry === "Semiconductors & Chip Equipment" && c.size >= 2 },
+  { key: "defense", name: "Défense et aéronautique", title: ["Défense", "et aéronautique"], symbols: ["AIR.PA", "SAF.PA", "HO.PA", "RHM.XETRA", "BA.LSE", "LDO.MI"], match: (c) => c.industry === "Aerospace & Defense" },
+  { key: "sante", name: "Santé", title: ["La", "santé"], symbols: ["NOVO-B.CO", "LLY.US", "AZN.LSE", "SAN.PA", "NOVN.SW"], match: (c) => c.sector === "Santé" },
+  { key: "energie", name: "Énergie et transition", title: ["Énergie", "et transition"], symbols: ["TTE.PA", "SHEL.LSE", "IBE.MC", "ENR.XETRA", "SU.PA", "AI.PA"], match: (c) => c.sector === "Énergie" || ENERGIE.has(c.industry) },
+  { key: "cyber", name: "Cybersécurité", title: ["La", "cybersécurité"], symbols: ["CRWD.US", "PANW.US", "FTNT.US", "ZS.US", "CAP.PA"],
+    more: list("NET.US CHKP.US OKTA.US S.US RBRK.US SAIL.US GEN.US AKAM.US FFIV.US 4704.TSE QLYS.US TENB.US VRNS.US RPD.US SECT-B.ST NCC.LSE 053800.KQ FSECURE.HE HO.PA") },
+  { key: "conso", name: "Grandes marques", title: ["Les", "grandes marques"], symbols: ["AAPL.US", "AMZN.US", "NESN.SW", "RI.PA", "SPOT.US", "NFLX.US"],
+    more: list("KO.US PEP.US MCD.US NKE.US SBUX.US DIS.US PG.US COST.US WMT.US TSLA.US 7203.TSE 6758.TSE 7974.TSE 005930.KO MC.PA RMS.PA OR.PA BN.PA ADS.XETRA BMW.XETRA MBG.XETRA VOW3.XETRA ITX.MC HM-B.ST 9983.TSE ULVR.LSE DGE.LSE HEIA.AS ABNB.US BKNG.US UBER.US 1810.HK 9988.HK 0700.HK 005380.KO KHC.US MDLZ.US LULU.US TGT.US") },
 ];
 
 export const POPULAR = ["MC.PA", "AAPL.US", "NVDA.US", "ASML.AS", "TTE.PA", "AIR.PA", "MSFT.US", "SAP.XETRA", "RMS.PA", "TSLA.US", "SU.PA", "META.US"];

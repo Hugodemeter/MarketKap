@@ -7,23 +7,26 @@ import { yahooFundamentals, yahooShares } from "./yfund";
 import { lastColumn, ttmFrom } from "./statements";
 import { finnhubStats } from "./finnhub";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
+import { ACTIVITE, PAYS, shortName } from "./labels";
 import type { Bar, MarketProvider, NewsItem, Profile, Quote, SearchHit } from "./types";
 
 /**
- * Référentiel d'environ 26 000 titres réels, sans clé API : actions européennes et américaines, toutes les actions
- * cotées au Nasdaq, les constituants du MSCI World (Japon, Canada, Australie, Hong Kong, Singapour, Israël,
- * Nouvelle-Zélande compris), du Stoxx Europe 600, et les ETF cotés aux États-Unis et sur les grandes places européennes.
- * Source du référentiel : FinanceDatabase (licence MIT), filtré sur les titres actifs ; liste MSCI World d'après les
- * positions publiées de l'ETF iShares MSCI World (URTH).
+ * Référentiel d'environ 58 000 titres réels, sans clé API : près de 40 000 actions cotées en Europe, en Amérique,
+ * en Asie (Japon, Chine, Hong Kong, Corée, Taïwan, Inde, Asie du Sud-Est), en Océanie et au Moyen-Orient, et les ETF
+ * cotés aux États-Unis et sur les grandes places européennes.
+ * Source du référentiel : FinanceDatabase (licence MIT), filtré sur les titres actifs et complété par
+ * scripts/catalogue.py ; liste MSCI World d'après les positions publiées de l'ETF iShares MSCI World (URTH).
  * Cours : API publique de graphiques Yahoo Finance, sans clé, en attendant un fournisseur sous licence
  * (EODHD). Si le cours ne répond pas, l'app demande le prix à la saisie.
  * Les symboles suivent le format EODHD (MC.PA, SAP.XETRA, VOD.LSE, AAPL.US) pour passer à EODHD sans migration.
  */
 
 // [symbole, nom, place, devise, secteur (« ETF » pour un fonds), industrie (catégorie pour un ETF), pays (gérant pour un ETF),
-//  taille (5 = méga … 1 = micro), site, description, CIK SEC, membre du S&P 500, membre du MSCI World]
-type Entry = [string, string, string, string, string, string, string, number, string, string, number, number, number];
-const ROWS = raw as Entry[];
+//  taille (5 = méga … 1 = micro), site, CIK SEC, membre du S&P 500, membre du MSCI World]
+type Entry = [string, string, string, string, string, string, string, number, string, number, number, number];
+const ROWS = raw as unknown as Entry[];
+/** Descriptions (en anglais) à part : 15 Mo, chargés seulement par la fiche d'une entreprise. */
+const describe = async (symbol: string) => ((await import("@/data/descriptions.json")).default as Record<string, string>)[symbol] ?? "";
 const BY_SYM = new Map(ROWS.map((r) => [r[0], r]));
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 .&-]/g, " ").replace(/\s+/g, " ").trim();
 /** Noms d'usage qui ne figurent pas dans la raison sociale. */
@@ -37,15 +40,15 @@ const INDEX = ROWS.map((r) => ({ r, t: norm(r[0].split(".")[0]), n: norm(r[1] + 
 /** Taille du référentiel, affichée dans l'interface. */
 export const CATALOG_SIZE = ROWS.length;
 export const ETF_COUNT = ROWS.filter((r) => r[4] === "ETF").length;
-export const MSCI_WORLD_COUNT = ROWS.filter((r) => r[12]).length;
+export const MSCI_WORLD_COUNT = ROWS.filter((r) => r[11]).length;
 export const sectorOf = (symbol: string) => BY_SYM.get(symbol)?.[4];
 export const nameOf = (symbol: string) => BY_SYM.get(symbol)?.[1];
 export const isEtf = (symbol: string) => BY_SYM.get(symbol)?.[4] === "ETF";
 /** CIK SEC : celui du référentiel (S&P 500), sinon la liste publique de la SEC pour toute action américaine. */
-const cik = async (r: Entry) => r[10] || (r[4] !== "ETF" ? await cikOf(r[0]).catch(() => 0) : 0);
+const cik = async (r: Entry) => r[9] || (r[4] !== "ETF" ? await cikOf(r[0]).catch(() => 0) : 0);
 
-/** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL ; 7203.TSE → 7203.T ; CBA.AU → CBA.AX ; D05.SG → D05.SI. */
-const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "", TSE: "T", AU: "AX", SG: "SI", WAR: "WA" };
+/** MC.PA → MC.PA ; SAP.XETRA → SAP.DE ; VOD.LSE → VOD.L ; AAPL.US → AAPL ; 7203.TSE → 7203.T ; CBA.AU → CBA.AX ; D05.SG → D05.SI ; 005930.KO → 005930.KS ; 600519.SHG → 600519.SS. */
+const YAHOO_SUFFIX: Record<string, string> = { XETRA: "DE", LSE: "L", US: "", FX: "", TSE: "T", AU: "AX", SG: "SI", WAR: "WA", KO: "KS", SHG: "SS", SHE: "SZ", NSE: "NS", BSE: "BO", KLSE: "KL", BUD: "BD", JSE: "JO" };
 export function yahoo(symbol: string) {
   const i = symbol.lastIndexOf(".");
   const code = symbol.slice(0, i), ex = symbol.slice(i + 1);
@@ -62,7 +65,7 @@ async function chart(symbol: string, range: string, interval: string, revalidate
     const j = await res.json();
     const r = j?.chart?.result?.[0];
     if (!r?.meta) return null;
-    const divisor = r.meta.currency === "GBp" || r.meta.currency === "GBX" || r.meta.currency === "ZAc" ? 100 : 1; // cours en pence
+    const divisor = ["GBp", "GBX", "ZAc", "ILA"].includes(String(r.meta.currency)) ? 100 : 1; // cours en pence, cents ou agorot
     const q = r.indicators?.quote?.[0] ?? {};
     const ts: number[] = r.timestamp ?? [];
     const bars: Bar[] = [];
@@ -133,8 +136,8 @@ function noQuote(r: Entry): Quote {
 
 async function realQuote(r: Entry): Promise<Quote> {
   const [c, sec, ysh] = await Promise.all([
-    chart(r[0], "1y", "1d", 900), r[10] ? secData(r[10]) : null,
-    !r[10] && r[4] !== "ETF" ? yahooShares(yahoo(r[0])).catch(() => null) : null,
+    chart(r[0], "1y", "1d", 900), r[9] ? secData(r[9]) : null,
+    !r[9] && r[4] !== "ETF" ? yahooShares(yahoo(r[0])).catch(() => null) : null,
   ]);
   if (!c) return noQuote(r);
   const m = c.meta, d = c.divisor;
@@ -172,8 +175,8 @@ export const catalogProvider: MarketProvider = {
       else if (n.includes(q)) s = 40;
       else if (words.length > 1 && words.every((w) => n.includes(w))) s = 35;
       if (!s) continue;
-      // Europe d'abord, puis la taille de l'entreprise ; à pertinence égale, l'action passe avant l'ETF, sauf les grands ETF connus (taille 5)
-      scored.push([s + r[7] * 3 + (r[0].endsWith(".US") ? 0 : 6) - (r[4] !== "ETF" ? 0 : r[7] === 5 ? -25 : 4), r]);
+      // Europe d'abord, cotation d'origine (celle du MSCI World) avant les autres, puis la taille de l'entreprise ; à pertinence égale, l'action passe avant l'ETF, sauf les grands ETF connus (taille 5)
+      scored.push([s + r[7] * 3 + (r[11] ? 2 : 0) + (PAYS[r[6]]?.region === "europe" && !r[0].endsWith(".US") ? 6 : 0) - (r[4] !== "ETF" ? 0 : r[7] === 5 ? -25 : 4), r]);
     }
     scored.sort((a, b) => b[0] - a[0]);
     return scored.slice(0, 15).map(([, r]) => hit(r));
@@ -228,7 +231,7 @@ export const catalogProvider: MarketProvider = {
     if (isDemo(symbol)) return demoProvider.profile(symbol);
     const r = BY_SYM.get(symbol);
     if (!r) return null;
-    return { symbol: r[0], name: r[1], exchange: r[2], currency: r[3], sector: r[4], industry: r[5], country: r[6], description: r[9], website: r[8] || undefined, logo: catalogProvider.logo(symbol) } satisfies Profile;
+    return { symbol: r[0], name: r[1], exchange: r[2], currency: r[3], sector: r[4], industry: r[5], country: r[6], description: await describe(symbol), website: r[8] || undefined, logo: catalogProvider.logo(symbol) } satisfies Profile;
   },
   async quotes(symbols) {
     const demo = symbols.filter(isDemo), real = symbols.filter((s) => !isDemo(s));
@@ -316,4 +319,74 @@ export async function indexQuotes() {
     } catch { return null; }
   }));
   return r.filter((x): x is { name: string; price: number; changePct: number; currency: string | undefined } => !!x);
+}
+
+/** Une ligne de la page « Toutes les entreprises ». */
+export type Company = { symbol: string; name: string; sector: string; activity: string; country: string; currency: string; logo?: string };
+export type CompanyFilter = { symbols?: string[]; match?: (c: { industry: string; sector: string; size: number }) => boolean; sector?: string; country?: string; region?: string; size?: number; q?: string };
+
+/** Premières capitalisations mondiales, dans l'ordre approximatif : le référentiel ne connaît que des tranches de taille. */
+const TOP = ("NVDA.US AAPL.US GOOGL.US MSFT.US AMZN.US AVGO.US 2222.SR 2330.TW META.US TSLA.US BRK-B.US LLY.US WMT.US JPM.US 005930.KO 0700.HK V.US ORCL.US MA.US XOM.US " +
+  "ASML.AS JNJ.US PLTR.US 9988.HK COST.US BAC.US ABBV.US HD.US NFLX.US MC.PA PG.US ROG.SW SAP.XETRA RMS.PA AZN.LSE NOVN.SW NESN.SW TM.US 7203.TSE HSBA.LSE SHEL.LSE OR.PA SIE.XETRA RELIANCE.NSE 000660.KO 600519.SHG").split(" ");
+const RANK = new Map(TOP.map((s, i) => [s, i]));
+/** Place principale de quelques pays : pour une société cotée à plusieurs endroits, on montre sa cotation d'origine. */
+const HOME: Record<string, string> = {
+  "United States": "US", France: "PA", Germany: "XETRA", "United Kingdom": "LSE", Switzerland: "SW", Netherlands: "AS", Italy: "MI", Spain: "MC", Belgium: "BR", Sweden: "ST", Norway: "OL",
+  Denmark: "CO", Finland: "HE", Japan: "TSE", Taiwan: "TW", "South Korea": "KO", India: "NSE", Singapore: "SG", Australia: "AU", Canada: "TO", Israel: "TA", Brazil: "SA", Mexico: "MX", China: "HK", "Hong Kong": "HK",
+};
+const weight = (r: Entry) => (RANK.has(r[0]) ? 1000 - RANK.get(r[0])! : 0) + r[7] * 100 + (r[11] ? 20 : 0) + (r[10] ? 10 : 0) + (r[0].endsWith("." + HOME[r[6]]) ? 5 : 0);
+let sorted: { r: Entry; t: string; n: string }[] | null = null;
+/** Une ligne par société, des plus grandes aux plus petites. */
+function companies() {
+  if (sorted) return sorted;
+  const seen = new Set<string>();
+  sorted = INDEX.filter((x) => x.r[4] !== "ETF").map((x) => ({ x, w: weight(x.r) }))
+    .sort((a, b) => b.w - a.w || a.x.r[0].length - b.x.r[0].length || (a.x.r[0] < b.x.r[0] ? -1 : 1))
+    .filter(({ x }) => { const k = norm(shortName(x.r[1]).replace(/&/g, "and")); return !seen.has(k) && !!seen.add(k); })
+    .map(({ x }) => x);
+  return sorted;
+}
+export const companyCount = () => companies().length;
+
+const toCompany = (r: Entry): Company => ({
+  symbol: r[0], name: shortName(r[1]), sector: r[4], activity: ACTIVITE[r[5]] ?? r[4], country: PAYS[r[6]]?.fr ?? r[6], currency: r[3], logo: catalogProvider.logo(r[0]),
+});
+
+/** Actions du référentiel selon les filtres de la page, sans les cours. */
+export function listCompanies(f: CompanyFilter): Company[] {
+  const words = norm(f.q ?? "").split(" ").filter(Boolean);
+  const first = new Map((f.symbols ?? []).map((s, i) => [s, i]));
+  const names = new Set((f.symbols ?? []).map((s) => BY_SYM.get(s)?.[1]));
+  const out = companies().filter(({ r, t, n }) =>
+    (!f.symbols && !f.match || first.has(r[0]) || names.has(r[1]) || !!f.match?.({ industry: r[5], sector: r[4], size: r[7] }))
+    && (!f.sector || r[4] === f.sector) && (!f.country || r[6] === f.country) && (!f.region || PAYS[r[6]]?.region === f.region) && (!f.size || r[7] === f.size)
+    && words.every((w) => t.startsWith(w) || n.startsWith(w) || n.includes(" " + w)));
+  return out.map(({ r }) => toCompany(r));
+}
+
+/** Pays présents dans le référentiel (nom anglais, nom français), les plus représentés d'abord. */
+export function countryOptions() {
+  const c = new Map<string, number>();
+  for (const { r } of companies()) if (PAYS[r[6]]) c.set(r[6], (c.get(r[6]) ?? 0) + 1);
+  return [...c].filter(([, n]) => n >= 10).map(([en]) => ({ value: en, label: PAYS[en].fr })).sort((a, b) => a.label.localeCompare(b.label, "fr"));
+}
+export const sectorOptions = () => [...new Set(companies().map(({ r }) => r[4]))].sort((a, b) => a.localeCompare(b, "fr"));
+
+export type PerfQuote = LightQuote & { w1: number; m1: number; ytd: number; y1: number };
+/** Variations sur 1 semaine, 1 mois, depuis le 1er janvier et 1 an, d'après les clôtures journalières. */
+export async function perfQuotes(symbols: string[]): Promise<PerfQuote[]> {
+  const out = await Promise.all(symbols.map(async (s): Promise<PerfQuote | null> => {
+    const r = BY_SYM.get(s), c = r ? await chart(s, "1y", "1d", 900) : null;
+    const price = Number(c?.meta.regularMarketPrice) / (c?.divisor ?? 1);
+    if (!r || !c || !Number.isFinite(price)) return null;
+    const last = c.bars.at(-1)?.time ?? new Date().toISOString().slice(0, 10);
+    const since = (d: string, strict = false) => { const b = c.bars.filter((x) => (strict ? x.time < d : x.time <= d)).at(-1); return b && b.close > 0 ? price / b.close - 1 : NaN; };
+    const ago = (days: number) => new Date(Date.parse(last) - days * 86400_000).toISOString().slice(0, 10);
+    const prev = prevClose(c.bars.map((b) => [b.time, b.close] as [string, number]), Number(c.meta.regularMarketTime));
+    const open = c.bars[0];
+    // La plage d'un an commence à un ou deux jours près ; une société cotée depuis moins longtemps n'a pas de perf 1 an.
+    const y1 = open && Date.parse(open.time) <= Date.parse(ago(355)) && open.close > 0 ? price / open.close - 1 : NaN;
+    return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: r[3], w1: since(ago(7)), m1: since(ago(30)), ytd: since(last.slice(0, 4) + "-01-01", true), y1 };
+  }));
+  return out.filter((x): x is PerfQuote => !!x);
 }
