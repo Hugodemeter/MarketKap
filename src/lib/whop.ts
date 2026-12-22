@@ -201,8 +201,8 @@ async function promoAccepted(planId: string, code: string) {
   throw new Error(`Whop /checkout_sessions ${r.status} ${msg.slice(0, 200)}`);
 }
 
-/** `first` calcule le premier paiement remisé ; `once` : la remise ne porte que sur ce paiement. */
-export type Coupon = { code: string; label?: string; keys: string[]; once?: boolean; first?: (price: number) => number };
+/** `first` calcule le premier paiement remisé ; `times` : nombre de paiements remisés (absent : tous). */
+export type Coupon = { code: string; label?: string; keys: string[]; times?: number; first?: (price: number) => number };
 const couponCache = new Map<string, { at: number; coupon: Coupon | null }>();
 /** Code promo tapé par le client. `label` décrit la remise ; `keys` liste les formules où Whop l'accepte (« premium_mensuel »…).
  * null : code inconnu, expiré ou refusé partout. Sans `label` : vérification impossible, le formulaire Whop tranchera. */
@@ -224,8 +224,7 @@ export async function whopPromo(raw: string): Promise<Coupon | null> {
       const once = p.duration === "once" || months === 1;
       const pct = off <= 1 ? off : off / 100;
       const first = (price: number) => Math.max(0, Math.round((p.promo_type === "percentage" ? price * (1 - pct) : price - off) * 100 + 1e-6) / 100);
-      const span = once ? " sur le premier paiement" : p.duration === "repeating" && months ? ` sur les ${months} premiers paiements` : "";
-      if (keys.length) coupon = { code, label: label + span, keys, once, first };
+      if (keys.length) coupon = { code, label, keys, times: once ? 1 : p.duration === "repeating" && months ? months : undefined, first };
     }
   } catch (e) {
     console.error("Whop promo", (e as Error).message);

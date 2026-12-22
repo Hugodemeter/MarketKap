@@ -749,6 +749,15 @@ main{padding-top:24px}
 .lh-tier li{display:flex;gap:9px}.lh-tier li::before{content:"✓";color:#797979;font-weight:500}.lh-tier.pop li::before{color:#ececec}
 .lh-tier li.x{color:#aaa}.lh-tier li.x::before{content:"–";color:#bbb}.lh-inc{font-weight:500;font-size:13px;color:#888;margin-bottom:8px}
 .lh-guar{display:flex;gap:28px;justify-content:center;margin-top:30px;font-size:13px;color:#666;flex-wrap:wrap}
+/* Point d'arrivée des liens vers #offres : les cartes se centrent entre l'en-tête et le bas de l'écran.
+   Si l'écran est trop bas pour elles, leur haut se cale juste sous l'en-tête. */
+.lh-offres{--nav:68px;--mid:calc((100svh - var(--nav)) / 2);position:relative}
+.lh-offres-at{position:absolute;left:0;top:min(50%,calc(var(--mid) - 12px));width:1px;height:1px;pointer-events:none;scroll-margin-top:calc(var(--nav) + var(--mid))}
+/* Téléphone : on réserve aussi la place du bouton collé en bas, et on vise la carte Premium, affichée en premier. */
+@media (max-width:760px){
+  .lh-offres{--mid:calc((100svh - var(--nav) - 76px - env(safe-area-inset-bottom)) / 2)}
+  .lh-offres-at{top:min(calc(50% + 10px),calc(var(--mid) + 14px))}
+}
 .lh-pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:40px 0 34px;text-align:left}
 .lh-pc{background:#fff;border:1px solid #ecece8;border-radius:30px;padding:10px 10px 26px}.lh-pc h3{font-size:21px;margin:22px 18px 8px;letter-spacing:-.01em}.lh-pc p{margin:0 18px;color:#666;font-size:14.5px}
 .lh-pc .art{border-radius:22px;height:220px;display:grid;place-items:center}.lh-pc .art svg{width:85%;font-family:Inter,sans-serif}
@@ -2767,13 +2776,6 @@ dialog:focus-visible{outline:none}
 }
 .tn-code:last-child{border:0;margin:0;padding:0}
 .tn-code-ok{margin:8px 0 0;color:#06521C}
-
-/* Point d'arrivée des liens vers #offres : les cartes se centrent entre l'en-tête et le bas de l'écran.
-   Si l'écran est trop bas pour elles, leur haut se cale juste sous l'en-tête. */
-.lh-offres{--nav:68px;--mid:calc((100svh - var(--nav)) / 2);position:relative}
-.lh-offres-at{position:absolute;left:0;top:min(50%,calc(var(--mid) - 12px));width:1px;height:1px;pointer-events:none;scroll-margin-top:calc(var(--nav) + var(--mid))}
-/* Téléphone : on réserve aussi la place du bouton collé en bas, et on vise la carte Premium, affichée en premier. */
-@media (max-width:760px){
-  .lh-offres{--mid:calc((100svh - var(--nav) - 76px - env(safe-area-inset-bottom)) / 2)}
-  .lh-offres-at{top:min(calc(50% + 10px),calc(var(--mid) + 14px))}
-}
+.tn-p s{font-size:14px;color:#5B6178;margin-right:6px}
+.tn-p:has(s){flex:none}
+@media(max-width:860px){.tn-p s{display:block;margin:0 0 2px}}
