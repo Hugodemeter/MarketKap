@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChartUnit, FinChart } from "@/lib/analysis";
 import { compact, money, num, pct } from "@/lib/format";
+import { openModal } from "@/lib/modal";
 
 const fmtV = (u: ChartUnit, v: number | null | undefined, cur: string) =>
   v == null || !Number.isFinite(v) ? "—" : u === "pct" ? pct(v, 1, false) : u === "perShare" ? money(v, cur) : u === "x" ? `${num(v, 1)}x` : u === "count" ? compact(v) : compact(v, cur);
@@ -83,7 +84,7 @@ export function FinGrid({ charts, labels, currency }: { charts: FinChart[]; labe
   useEffect(() => {
     const d = dlg.current;
     if (!d) return;
-    if (open != null && !d.open) d.showModal();
+    if (open != null && !d.open) openModal(d);
     if (open == null && d.open) d.close();
   }, [open]);
   const go = (s: number) => setOpen((o) => (o == null ? o : (o + s + charts.length) % charts.length));

@@ -6,6 +6,7 @@ import { allPicks } from "@/lib/picks";
 import { market } from "@/lib/market";
 import { BlurList } from "@/components/BlurList";
 import { getDb, schema } from "@/db";
+import { positionsFrom } from "@/lib/portfolio";
 import { portfolioStats } from "@/lib/stats";
 import { money, pct, tone } from "@/lib/format";
 import { BalanceCard } from "@/components/PortfolioHero";
@@ -26,9 +27,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const s = await portfolioStats(txs);
   const { base, rows, total, cost } = s;
 
-  // Téléphone : un seul portefeuille au choix (?pf=), ou tous. L'ordinateur affiche toujours tous les portefeuilles réunis.
+  // Téléphone : un seul portefeuille au choix (?pf=), ou « Total » (?pf=total, et par défaut dès qu'il y en a plusieurs). L'ordinateur affiche toujours tous les portefeuilles réunis.
   const { pf } = await searchParams;
-  const current = pfs.length === 1 ? pfs[0] : pfs.find((p) => p.id === pf);
+  const current = pfs.find((p) => p.id === pf) ?? (pfs.length === 1 && pf !== "total" ? pfs[0] : undefined);
+  const unit = new Map(rows.map((r) => [r.symbol, r.quantity ? r.value / r.quantity : 0]));
+  const mpfs = pfs.map((p) => ({ ...p, value: money(positionsFrom(txs.filter((t) => t.portfolioId === p.id)).reduce((v, x) => v + x.quantity * (unit.get(x.symbol) ?? 0), 0), base, 0) }));
   const mtxs = current && pfs.length > 1 ? txs.filter((t) => t.portfolioId === current.id) : txs;
   const ms = mtxs === txs ? s : await portfolioStats(mtxs);
 
@@ -36,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const gain = total - cost, dayPct = total ? s.day / (total - s.day) : null;
   return (<>
-    <MobileHome portfolios={pfs} current={current} txs={mtxs} stats={ms} premium={premium}
+    <MobileHome portfolios={mpfs} total={money(total, base, 0)} current={current} txs={mtxs} stats={ms} premium={premium}
       news={<Suspense fallback={<p className="mute">Chargement…</p>}><MyNews symbols={ms.rows.slice(0, 6).map((r) => r.symbol)} /></Suspense>} />
     <div className="wrap only-d">
       <div className="dc-top">

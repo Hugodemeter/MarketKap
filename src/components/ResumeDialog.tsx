@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { money, pct, tone } from "@/lib/format";
 import type { PosRow } from "./Positions";
 import { Logo } from "./Logo";
+import { openModal } from "@/lib/modal";
 
 type Line = { symbol: string; changePct: number | null; bench: { name: string; changePct: number } | null; sector: { name: string; changePct: number } | null; news: { title: string; source?: string; date: string }[]; why?: string };
 
@@ -29,7 +30,7 @@ export function ResumeDialog({ rows, base }: { rows: PosRow[]; base: string }) {
   const [err, setErr] = useState(false);
   const [ai, setAi] = useState(false);
   const open = () => {
-    ref.current?.showModal();
+    openModal(ref.current);
     setErr(false);
     fetch(`/api/resume?s=${encodeURIComponent(rows.map((r) => r.symbol).join(","))}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
