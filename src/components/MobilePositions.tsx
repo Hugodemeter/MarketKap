@@ -5,6 +5,7 @@ import { addTransaction, deletePosition, deleteTransaction, editPosition, type F
 import { money, num, pct, tone } from "@/lib/format";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
+import { closeToTop, openModal } from "@/lib/modal";
 
 /** Ligne détenue dans un portefeuille précis : une même action peut être dans plusieurs portefeuilles. */
 export type Holder = { id: string; name: string; quantity: number; avgCost: number };
@@ -87,7 +88,7 @@ function Fix({ row, h, done }: { row: MobileRow; h: Holder; done: () => void }) 
 }
 
 /** Onglet Positions sur téléphone : toucher une ligne ouvre un panneau pour acheter, vendre, corriger ou retirer. */
-export function MobilePositions({ rows, base }: { rows: MobileRow[]; base: string }) {
+export function MobilePositions({ rows, base, where }: { rows: MobileRow[]; base: string; where?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [sym, setSym] = useState<string | null>(null);
   const [pf, setPf] = useState<string | null>(null);
@@ -96,13 +97,14 @@ export function MobilePositions({ rows, base }: { rows: MobileRow[]; base: strin
   const row = rows.find((r) => r.symbol === sym);
   const h = row?.holders.find((x) => x.id === pf) ?? row?.holders[0];
   const [close] = useState(() => () => ref.current?.close());
+  const [saved] = useState(() => () => closeToTop(ref.current));
   // Ligne disparue après une vente totale ou un retrait : le panneau se ferme.
-  useEffect(() => { if (sym && !row) ref.current?.close(); }, [sym, row]);
-  const open = (r: MobileRow) => { setSym(r.symbol); setPf(null); setView("menu"); ref.current?.showModal(); };
+  useEffect(() => { if (sym && !row) closeToTop(ref.current); }, [sym, row]);
+  const open = (r: MobileRow) => { setSym(r.symbol); setPf(null); setView("menu"); openModal(ref.current); };
   const remove = async () => {
     if (!row || !h) return;
     setPending(true);
-    try { await deletePosition(h.id, row.symbol); close(); } finally { setPending(false); }
+    try { await deletePosition(h.id, row.symbol); saved(); } finally { setPending(false); }
   };
   const title = view === "edit" ? "Corriger ma position" : view === "remove" ? `Retirer ${row?.name} ?` : row?.name;
   return (
@@ -134,6 +136,7 @@ export function MobilePositions({ rows, base }: { rows: MobileRow[]; base: strin
             {row.holders.length > 1 && (
               <label className="ms-sel">Portefeuille<select value={h.id} onChange={(e) => setPf(e.target.value)}>{row.holders.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
             )}
+            {where && row.holders.length === 1 && <p className="ms-in1">Dans le portefeuille <b>{h.name}</b></p>}
             {view === "menu" && (<>
               <div className="ms-g3">
                 <div><small>Actions</small><b>{qty(h.quantity)}</b></div>
@@ -145,8 +148,8 @@ export function MobilePositions({ rows, base }: { rows: MobileRow[]; base: strin
               <Link className="ms-ln" href={`/actions/${encodeURIComponent(row.symbol)}`}><Icon name="chart" size={21} /><span>Voir la fiche de l&apos;action</span><Icon name="right" size={17} /></Link>
               <button type="button" className="ms-ln red" onClick={() => setView("remove")}><Icon name="trash" size={21} /><span>Retirer du portefeuille</span></button>
             </>)}
-            {(view === "buy" || view === "sell") && <Trade key={h.id} row={row} h={h} sell={view === "sell"} onSell={(s) => setView(s ? "sell" : "buy")} done={close} />}
-            {view === "edit" && <Fix key={h.id} row={row} h={h} done={close} />}
+            {(view === "buy" || view === "sell") && <Trade key={h.id} row={row} h={h} sell={view === "sell"} onSell={(s) => setView(s ? "sell" : "buy")} done={saved} />}
+            {view === "edit" && <Fix key={h.id} row={row} h={h} done={saved} />}
             {view === "remove" && (<>
               <p className="ms-nt big">{h.quantity >= 2 ? `Tes ${shares(h.quantity)} et leur historique seront effacés` : "Cette position et son historique seront effacés"} de ton portefeuille. Si tu as vendu, choisis plutôt «&nbsp;J&apos;ai vendu&nbsp;».</p>
               <button type="button" className="ms-bt r" disabled={pending} onClick={remove}>{pending ? "Retrait…" : "Retirer"}</button>
@@ -171,13 +174,13 @@ export function MobileTxs({ txs }: { txs: MobileTx[] }) {
   const remove = async () => {
     if (!t) return;
     setPending(true);
-    try { await deleteTransaction(t.pf, t.id); close(); } finally { setPending(false); }
+    try { await deleteTransaction(t.pf, t.id); closeToTop(ref.current); } finally { setPending(false); }
   };
   return (
     <>
       <div className="mh-h"><h2>Mes achats et ventes</h2>{txs.length > 5 && <button type="button" onClick={() => setAll(!all)}>{all ? "Réduire" : "Tout voir"}</button>}</div>
       {txs.length ? (all ? txs : txs.slice(0, 5)).map((x) => (
-        <button type="button" className="mh-tx" key={x.id} aria-haspopup="dialog" onClick={() => { setId(x.id); ref.current?.showModal(); }}>
+        <button type="button" className="mh-tx" key={x.id} aria-haspopup="dialog" onClick={() => { setId(x.id); openModal(ref.current); }}>
           <span>{label(x)}</span><b>{x.name}</b><small>{day(x.date)}</small><em>{x.type === "buy" ? "+" : "−"}{qty(x.quantity)}</em>
         </button>
       )) : <p className="mh-empty">Aucun achat ni vente pour l&apos;instant.</p>}

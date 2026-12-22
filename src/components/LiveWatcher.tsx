@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { openModal } from "@/lib/modal";
 
 type T = { id: string; symbol: string; name: string; side: "buy" | "sell"; price: number; currency: string; createdAt: string };
 const fmt = (v: number, c: string) => { try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: c }).format(v); } catch { return `${v} ${c}`; } };
@@ -181,7 +182,7 @@ export function NotifyBell() {
   const label = st === "on" ? "Alertes activées sur cet appareil" : "Alertes sur cet appareil";
   return (
     <>
-      <button type="button" className={`nt-bell${st === "on" ? " on" : ""}`} onClick={() => ref.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}>
+      <button type="button" className={`nt-bell${st === "on" ? " on" : ""}`} onClick={() => openModal(ref.current)} aria-haspopup="dialog" aria-label={label} title={label}>
         <Icon name="bell" size={20} />
       </button>
       <dialog ref={ref} className="modal nt-dlg" aria-labelledby="nt-title" onClick={(e) => { if (e.target === ref.current) close(); }}>
