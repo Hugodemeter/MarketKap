@@ -753,10 +753,11 @@ main{padding-top:24px}
    Si l'écran est trop bas pour elles, leur haut se cale juste sous l'en-tête. */
 .lh-offres{--nav:68px;--mid:calc((100svh - var(--nav)) / 2);position:relative}
 .lh-offres-at{position:absolute;left:0;top:min(50%,calc(var(--mid) - 12px));width:1px;height:1px;pointer-events:none;scroll-margin-top:calc(var(--nav) + var(--mid))}
-/* Téléphone : on réserve aussi la place du bouton collé en bas, et on vise la carte Premium, affichée en premier. */
+/* Téléphone : on réserve aussi la place du bouton collé en bas, et on vise la carte Premium, affichée en premier.
+   Elle reste à 40px au plus de l'en-tête, pour que le texte du dessus ne dépasse pas. */
 @media (max-width:760px){
   .lh-offres{--mid:calc((100svh - var(--nav) - 76px - env(safe-area-inset-bottom)) / 2)}
-  .lh-offres-at{top:min(calc(50% + 10px),calc(var(--mid) + 14px))}
+  .lh-offres-at{top:clamp(calc(var(--mid) - 12px),calc(50% + 10px),calc(var(--mid) + 14px))}
 }
 .lh-pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:40px 0 34px;text-align:left}
 .lh-pc{background:#fff;border:1px solid #ecece8;border-radius:30px;padding:10px 10px 26px}.lh-pc h3{font-size:21px;margin:22px 18px 8px;letter-spacing:-.01em}.lh-pc p{margin:0 18px;color:#666;font-size:14.5px}
