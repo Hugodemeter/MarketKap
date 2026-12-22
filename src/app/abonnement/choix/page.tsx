@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
 import { PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
-import { whopEnabled } from "@/lib/whop";
+import { whopEnabled, whopWelcomePromo } from "@/lib/whop";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
 import { TunnelTop } from "@/components/TunnelTop";
@@ -58,9 +58,11 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
   }
 
   const welcome = o.id === "premium" && !!user && welcomeEligible(user);
+  const promo = welcome ? await whopWelcomePromo() : "absent";
+  const plain = monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ");
   const options: TunnelOption[] = o.id === "vip"
     ? [annual(VIP, "Meilleure offre"), monthly(VIP, "VIP mensuel", "Ta formule de départ")]
-    : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), welcome ? welcomeMonthly() : monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ")];
+    : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), promo === "ok" ? welcomeMonthly() : promo === "inconnu" ? { ...plain, promo: WELCOME.code } : plain];
   const summary = { premium: perks(PREMIUM).slice(0, 4), vip: perks(VIP).slice(0, 4) };
   const vipOf = { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
   // Un VIP annuel doit exister dans la liste pour l'interrupteur « Ajouter VIP » depuis l'annuel.

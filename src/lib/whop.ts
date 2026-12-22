@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { User } from "@/lib/auth";
-import type { Offer } from "@/lib/offers";
+import { WELCOME, type Offer } from "@/lib/offers";
 
 /**
  * Paiement par Whop (prioritaire sur Stripe quand WHOP_API_KEY est configurée).
@@ -94,6 +94,30 @@ export async function whopPlans(fresh = false): Promise<Record<string, string>> 
   return map;
 }
 export const whopPlan = async (o: Offer, p: Period) => (await whopPlans())[`${o.id}_${p}`];
+
+type Promo = { code?: string | null; amount_off?: number | null; promo_type?: string | null; duration?: string | null; status?: string | null; expires_at?: string | null };
+let promoCache: { at: number; state: "ok" | "absent" | "inconnu" } | null = null;
+
+/** Le code de bienvenue existe-t-il vraiment dans Whop, actif, avec la bonne remise sur un seul paiement ?
+ * « inconnu » : la clé Whop n'a pas le droit de lire les codes promo. On n'annonce la remise au paiement que sur « ok ». */
+export async function whopWelcomePromo(fresh = false) {
+  if (!fresh && promoCache && Date.now() - promoCache.at < 300_000) return promoCache.state;
+  let state: "ok" | "absent" | "inconnu" = "inconnu";
+  try {
+    const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
+    const { data = [] } = await api<{ data?: Promo[] }>(`/promo_codes?account_id=${encodeURIComponent(account)}&status=active&first=100`);
+    const good = data.some((p) => {
+      const off = p.amount_off ?? 0;
+      return p.code?.toUpperCase() === WELCOME.code && p.promo_type === "percentage" && Math.round(off <= 1 ? off * 100 : off) === WELCOME.percent
+        && p.duration === "once" && (!p.expires_at || new Date(p.expires_at).getTime() > Date.now());
+    });
+    state = good ? "ok" : "absent";
+  } catch (e) {
+    console.error("Whop promo", (e as Error).message);
+  }
+  promoCache = { at: Date.now(), state };
+  return state;
+}
 
 /** Paiement Whop intégré à l'app : crée la configuration (l'identifiant du compte voyage dans les métadonnées, recopiées sur l'abonnement)
  * et renvoie la page interne /abonnement/payer qui affiche le formulaire de carte Whop sans quitter le site. */
