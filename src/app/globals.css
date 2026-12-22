@@ -2548,3 +2548,14 @@ h3{font-weight:500;letter-spacing:-.022em}
   .sa-stk{display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;z-index:30;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));height:54px;padding:0 8px 0 22px;border-radius:99px;color:#fff;font-weight:500;font-size:15px;text-decoration:none;background:linear-gradient(120deg,#080B18,#0B1A8C 55%,#0E2EFF);box-shadow:0 18px 40px -14px rgba(14,46,255,.6)}
   .sa-stk i{font-style:normal;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--sa-ink);display:grid;place-items:center}
 }
+
+/* Aucune page ne glisse à gauche ou à droite sur téléphone. Le overflow-x:clip du body est reporté sur la fenêtre et ne suffit pas
+   (Safari iOS élargit quand même la page) : on coupe ce qui dépasse dans le cadre. « clip » garde les éléments collants fonctionnels. */
+.public,.mainc{overflow-x:clip}
+/* Très petits téléphones (320 px) : barre du haut, titre et alertes réduits pour tenir dans l'écran sans être coupés. */
+@media (max-width:350px){
+  .srh-top h1{font-size:34px!important}
+  .srh-al{gap:8px;padding:10px}.srh-al:nth-of-type(2){margin-right:10px}.srh-al:nth-of-type(3){margin-left:10px!important}
+  .srh-al-h{font-size:10px;letter-spacing:0}.srh-al-t{font-size:13px}.srh-al-g{font-size:13px;padding:4px 8px}
+  .pnav{gap:6px;padding-left:10px}.pnav .pbrand{font-size:0;gap:0}.pnav .pbrand b{font-size:0}
+}
