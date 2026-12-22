@@ -9,7 +9,9 @@ const ok = (v: number | null | undefined): v is number => v != null && isFinite(
 const z = (v: number, d: number) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v); // évite « -0 »
 
 export const num = (v: number | null | undefined, d = 2) => (ok(v) ? fmt({ minimumFractionDigits: d, maximumFractionDigits: d }).format(z(v, d)) : "—");
-export const money = (v: number | null | undefined, cur = "EUR", d = 2) =>
+/** Devises sans centimes (yen, won, roupie indonésienne, peso chilien). */
+const WHOLE = new Set(["JPY", "KRW", "IDR", "CLP"]);
+export const money = (v: number | null | undefined, cur = "EUR", d = WHOLE.has(cur) ? 0 : 2) =>
   ok(v) ? fmt({ style: "currency", currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format(z(v, d)) : "—";
 export const pct = (v: number | null | undefined, d = 1, sign = true) => {
   if (!ok(v)) return "—";
