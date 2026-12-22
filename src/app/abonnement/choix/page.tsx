@@ -49,7 +49,7 @@ const CODE_MSG = {
   indispo: "Ce code n'est pas encore actif. Réessaie un peu plus tard.",
 };
 
-/** Étape « Paiement » du tunnel : l'annuel est présélectionné, le compte se crée après le paiement. */
+/** Étape « Paiement » du tunnel : la page s'ouvre sur le prix cliqué (mensuel si rien n'est précisé), le compte se crée après le paiement. */
 export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string }> }) {
   const q = await searchParams;
   const code = normalizeCode(q.code);
@@ -86,7 +86,7 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
     // Un code tapé remplace l'offre de bienvenue : on repart du prix normal, Whop affiche la remise.
     return { ...(x.promo ? monthly(PREMIUM) : x), promo: coupon.code };
   });
-  const wanted = q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`;
+  const wanted = `${o.id}_${asPeriod(q.periode)}`;
   const initial = free ? free.key : coupon && !coupon.keys.includes(wanted) ? coupon.keys[0] : wanted;
   const covered = coupon && coupon.keys.length < offers.length ? ` Valable sur ${coupon.keys.map((k) => k.replace("premium_", "Premium ").replace("vip_", "VIP ")).join(", ")}.` : "";
   const codeNote = coupon ? (coupon.label ? `Code ${coupon.code} ajouté : ${coupon.label}. Le montant à jour est dans le formulaire de paiement.${covered}` : `Code ${coupon.code} transmis au paiement. S'il est valable, la remise apparaît dans le montant.`) : undefined;
