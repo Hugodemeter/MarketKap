@@ -2766,3 +2766,13 @@ main.tn-bare{padding:0!important}
   .tn-pay{padding:6px;border-radius:18px}
 }
 @media(prefers-reduced-motion:reduce){.tn-skel i{animation:none}}
+
+/* Point d'arrivée des liens vers #offres : les cartes se centrent entre l'en-tête et le bas de l'écran.
+   Si l'écran est trop bas pour elles, leur haut se cale juste sous l'en-tête. */
+.lh-offres{--nav:68px;--mid:calc((100svh - var(--nav)) / 2);position:relative}
+.lh-offres-at{position:absolute;left:0;top:min(50%,calc(var(--mid) - 12px));width:1px;height:1px;pointer-events:none;scroll-margin-top:calc(var(--nav) + var(--mid))}
+/* Téléphone : on réserve aussi la place du bouton collé en bas, et on vise la carte Premium, affichée en premier. */
+@media (max-width:760px){
+  .lh-offres{--mid:calc((100svh - var(--nav) - 76px - env(safe-area-inset-bottom)) / 2)}
+  .lh-offres-at{top:min(calc(50% + 10px),calc(var(--mid) + 14px))}
+}
