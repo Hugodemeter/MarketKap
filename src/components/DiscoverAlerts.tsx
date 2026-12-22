@@ -62,3 +62,11 @@ export async function DiscoverAlerts({ premium, advisor = false }: { premium: bo
     </>
   );
 }
+
+/** Notre dernière alerte seule (accueil sur téléphone). Mêmes règles : le symbole n'est jamais envoyé à un compte gratuit. */
+export async function LastAlert({ premium }: { premium: boolean }) {
+  const [day] = await allPicks().then((r) => r.filter((x) => x.fresh)).catch(() => []);
+  if (day) return <AlertCard code={premium ? day.symbol.split(".")[0] : undefined} date={when(day.createdAt)} gain={pct(day.perf)} dir={tone(day.perf)} href={premium ? analyse(day.symbol) : "/abonnement"} />;
+  const past = PAST_ALERTS[PAST_ALERTS.length - 1];
+  return <AlertCard code={past.code} date={past.date} gain={past.gain} href={`/actions/${past.symbol}`} />;
+}

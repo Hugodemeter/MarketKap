@@ -13,8 +13,8 @@ const LINKS: [string, string, string, boolean][] = [
   ["/ask-luke", "Ask Luke", "chat", true],
 ];
 
-/** Masqué sur téléphone pour le moment (Hugo, 22/12), toujours visible sur ordinateur : vider la liste pour le remettre. */
-const DESKTOP_ONLY = ["/ask-luke"];
+/** Absents du menu sur téléphone, toujours visibles sur ordinateur : Portefeuilles y est réuni avec l'accueil, Ask Luke est masqué pour le moment (Hugo, 22/12). */
+const DESKTOP_ONLY = ["/portefeuilles", "/ask-luke"];
 
 export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: boolean; initials?: string; admin?: boolean; liveNew?: number }) {
   const path = usePathname();
