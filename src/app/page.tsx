@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PAST_ALERTS } from "@/lib/alerts";
 import { StickyCta } from "@/components/landing/StickyCta";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -77,11 +78,6 @@ async function Receipts() {
 }
 
 // Alertes d'achat réelles envoyées aux membres (valeurs fournies par Hugo).
-const HERO_ALERTS = [
-  { code: "PANW", date: "28 avril", gain: "+169 %" },
-  { code: "FTNT", date: "22 novembre", gain: "+59 %" },
-];
-
 export default async function Home() {
   if (await getUser()) redirect("/tableau-de-bord");
 
@@ -96,7 +92,7 @@ export default async function Home() {
             <h1><span className="srh-l1">Les meilleures opportunités,</span><br /> <em className="srh-grad">avant tout le monde.</em></h1>
             <div className="srh-alerts" aria-label="Exemples d'alertes d'achat envoyées aux membres">
               <div className="srh-live"><i aria-hidden="true" />Alertes en temps réel</div>
-              {HERO_ALERTS.map((a) => (
+              {PAST_ALERTS.map((a) => (
                 <div className="srh-al" key={a.code}>
                   <img className="srh-al-ic" src="/brand/mk-logo.png" alt="" width={36} height={36} />
                   <div className="srh-al-b">
