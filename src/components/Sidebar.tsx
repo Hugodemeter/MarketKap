@@ -1,16 +1,20 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "./Icon";
+import { Icon, IconFull } from "./Icon";
 
-const LINKS: [string, string, string, boolean, string][] = [
-  ["/tableau-de-bord", "Tableau de bord", "home", true, "Accueil"],
-  ["/portefeuilles", "Portefeuilles", "wallet", true, "Portefeuille"],
-  ["/explorer", "Découvrir", "compass", false, "Découvrir"],
-  ["/stock-picks", "Alertes", "bell", true, "Alertes"],
-  ["/communaute", "Communauté", "bubbles", true, "Discord"],
-  ["/ask-luke", "Ask Luke", "chat", true, "Luke"],
+// Sur téléphone : ces entrées puis Profil, icônes seules (Hugo, 22/12). Admin s'ouvre depuis Profil.
+const LINKS: [string, string, string, boolean][] = [
+  ["/tableau-de-bord", "Tableau de bord", "home", true],
+  ["/portefeuilles", "Portefeuilles", "wallet", true],
+  ["/explorer", "Découvrir", "compass", false],
+  ["/stock-picks", "Alertes", "bell", true],
+  ["/communaute", "Communauté", "bubbles", true],
+  ["/ask-luke", "Ask Luke", "chat", true],
 ];
+
+/** Masqué sur téléphone pour le moment (Hugo, 22/12), toujours visible sur ordinateur : vider la liste pour le remettre. */
+const DESKTOP_ONLY = ["/ask-luke"];
 
 export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: boolean; initials?: string; admin?: boolean; liveNew?: number }) {
   const path = usePathname();
@@ -18,25 +22,25 @@ export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: 
     <nav className="side" aria-label="Navigation principale">
       <Link className="brand" href={loggedIn ? "/tableau-de-bord" : "/"} aria-label="MarketKap, accueil"><img src="/brand/mk-logo.png" alt="" width={46} height={46} /></Link>
       <ul>
-        {LINKS.filter(([, , , auth]) => loggedIn || !auth).map(([href, label, icon, , short]) => (
-          <li key={href}>
-            <Link href={href} aria-current={path.startsWith(href) ? "page" : undefined} title={label}>
-              <Icon name={icon} size={22} /><span>{label}</span><small>{short}</small>
-              {href === "/stock-picks" && liveNew > 0 && <em className="nbadge" aria-label={`${liveNew} nouveau${liveNew > 1 ? "x" : ""} mouvement${liveNew > 1 ? "s" : ""}`}>{liveNew > 9 ? "9+" : liveNew}</em>}
+        {LINKS.filter(([, , , auth]) => loggedIn || !auth).map(([href, label, icon]) => (
+          <li key={href} className={DESKTOP_ONLY.includes(href) ? "no-m" : undefined}>
+            <Link href={href} aria-current={path.startsWith(href) ? "page" : undefined} title={label} aria-label={href === "/stock-picks" && liveNew > 0 ? `${label}, ${liveNew} nouveau${liveNew > 1 ? "x" : ""} mouvement${liveNew > 1 ? "s" : ""}` : label}>
+              <Icon name={icon} size={22} /><IconFull name={icon} size={22} /><span>{label}</span>
+              {href === "/stock-picks" && liveNew > 0 && <em className="nbadge" aria-hidden="true">{liveNew > 9 ? "9+" : liveNew}</em>}
             </Link>
           </li>
         ))}
         {admin && (
-          <li>
+          <li className="no-m">
             <Link href="/admin" aria-current={path.startsWith("/admin") ? "page" : undefined} title="Admin">
-              <Icon name="target" size={22} /><span>Admin</span><small>Admin</small>
+              <Icon name="target" size={22} /><span>Admin</span>
             </Link>
           </li>
         )}
         {loggedIn && initials && (
           <li className="me-m">
-            <Link href="/parametres" aria-current={path.startsWith("/parametres") ? "page" : undefined} title="Paramètres du compte">
-              <i className="me-i">{initials}</i><span>Paramètres</span><small>Compte</small>
+            <Link href="/parametres" aria-current={path.startsWith("/parametres") || path.startsWith("/admin") ? "page" : undefined} title="Profil" aria-label="Profil">
+              <i className="me-i">{initials}</i>
             </Link>
           </li>
         )}

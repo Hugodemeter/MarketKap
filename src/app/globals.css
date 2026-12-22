@@ -2622,3 +2622,40 @@ h3{font-weight:500;letter-spacing:-.022em}
   .dx-tb.perf thead{display:table-header-group}.dx-tb.perf .dx-r{width:88px}.dx-tb.perf tr>:last-child{width:106px}
   .dx-tb.perf thead th{font-size:11.5px;padding-top:10px;padding-bottom:10px}
 }
+
+/* ═════════ Téléphone : menu à 6 icônes seules, page ouverte = icône noire pleine sans fond ; page Profil (Hugo, 22/12) ═════════ */
+.side .i-full,.prf,.prf-nav,.only-m{display:none}
+@media(max-width:760px){
+  .side{padding:0 4px env(safe-area-inset-bottom)}
+  .side a{height:52px;padding:0;justify-content:center;border-radius:0;color:#7A8094;background:none!important}
+  .side a svg{width:26px;height:26px}
+  .side a[aria-current=page],.side a:active{color:#080B18}
+  .side a[aria-current=page] svg{background:none;padding:0;border-radius:0}
+  .side li:not(.me-m) a[aria-current=page] svg:not(.i-full){display:none}
+  .side a[aria-current=page] .i-full{display:block}
+  .side .me-m .me-i{width:27px;height:27px;font-size:10.5px;font-weight:600;background:#E3E5EB;color:#5B6178}
+  .side .me-m a[aria-current=page] .me-i,.side .me-m a:active .me-i{background:#080B18;color:#fff;box-shadow:none}
+  .side li a .nbadge{top:6px;left:50%;margin-left:4px;font-size:10px;padding:1px 5px;box-shadow:0 0 0 2px #fff}
+  .mainc{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  .only-d{display:none}.only-m{display:block}
+  .lv-toasts,.sa-stk{bottom:calc(66px + env(safe-area-inset-bottom))}
+  .set-hd{display:none}
+  .prf{display:block}
+  .prf h1{font-size:22px;margin:0 0 14px}
+  .prf-hd{display:flex;align-items:center;gap:22px;margin-bottom:12px}
+  .prf-hd .me-i{width:78px;height:78px;font-size:26px;background:#080B18;color:#fff}
+  .prf-st{flex:1;display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:17px;color:var(--mute)}
+  .prf-st b{display:block;font-size:17px;line-height:22px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .prf-nm{font-weight:600}.prf p{margin:2px 0 0}
+  .prf-bt{display:flex;gap:8px;margin:14px 0 6px}
+  .prf-bt a{flex:1;display:grid;place-items:center;height:38px;border-radius:10px;background:#ECEEF2;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+  .prf h2{margin:16px 0 2px;font-size:13px;font-weight:400;letter-spacing:0;color:var(--mute)}
+  .prf-r{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer}
+  .prf-r svg{flex:none}.prf-r span{flex:1}.prf-r em{font-style:normal;font-size:14px;color:var(--mute)}
+  .prf-r svg:last-child{color:#B4B9C7;margin-left:-6px}.prf-r.out{color:var(--dn)}
+  .prf-nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:-6px 0 14px}
+  .prf-nav a{display:grid;place-items:center start;height:44px;color:var(--ink)}.prf-nav h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em;text-align:center}
+  .set[data-page=""] .set-grid,.set .set-grid>.panel{display:none}
+  .set[data-page=profil] [data-s=profil],.set[data-page=mot-de-passe] [data-s=mot-de-passe],.set[data-page=abonnement] [data-s=abonnement],.set[data-page=notifications] [data-s=notifications]{display:block}
+  .set .set-grid>.panel>h2{display:none}
+}
