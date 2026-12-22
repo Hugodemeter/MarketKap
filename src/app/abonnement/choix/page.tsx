@@ -4,7 +4,7 @@ import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
 import { PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
 import { checkProgramme, normalizeCode, whopEnabled, whopPromo, whopWelcomePromo } from "@/lib/whop";
-import { frDate, monthsOf } from "@/lib/programme";
+import { monthsOf } from "@/lib/programme";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
 import { TunnelTop } from "@/components/TunnelTop";
@@ -39,13 +39,13 @@ const welcomeMonthly = (): TunnelOption => {
 
 /** Clients du programme : Premium mensuel offert pendant l'essai Whop, puis plein tarif chaque mois. */
 const programmeMonthly = (code: string, days: number): TunnelOption => {
-  const first = frDate(new Date(Date.now() + days * 86400_000));
   const months = monthsOf(days);
   return {
-    ...monthly(PREMIUM, `Premium, ${months} mois offerts`, `Puis ${euro(PREMIUM.monthly)} par mois à partir du ${first}`),
+    ...monthly(PREMIUM, `Premium, ${months} mois offerts`, ""),
     price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Programme", code,
     perks: [`Tout Premium pendant ${months} mois`, ...perks(PREMIUM).slice(0, 2), "Résiliable à tout moment avant le premier prélèvement"],
-    then: `Premier prélèvement le ${first} : ${euro(PREMIUM.monthly)}, puis ${euro(PREMIUM.monthly)} chaque mois. Ta carte est enregistrée aujourd'hui, sans être débitée. Tu peux résilier avant cette date sans rien payer.`,
+    // Texte de Hugo. La date et le montant du premier prélèvement sont annoncés par le formulaire Whop, juste en dessous.
+    then: `Félicitations, en tant que membre Scale Investor, nous t'offrons un accès complet à notre plateforme gratuitement pendant ${months} mois !`,
   };
 };
 const CODE_MSG = {
