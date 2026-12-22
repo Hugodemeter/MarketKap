@@ -57,7 +57,7 @@ export const PICK_YEAR = 2027;
 
 /** Offre de bienvenue : -50 % sur le premier mois de Premium mensuel, pour les comptes créés depuis moins de 7 jours et jamais abonnés.
  * `code` doit exister à l'identique dans les codes promo Whop, sinon le paiement s'ouvre au prix plein. */
-export const WELCOME = { percent: 50, days: 7, code: "BIENVENUE50" };
+export const WELCOME = { percent: 50, days: 7, code: "SCALEINVESTOR" };
 /** Prix ramené à la journée, sur 30 jours. */
 export const perDay = (month: number) => Math.round((month / 30) * 100) / 100;
 export const welcomePrice = (o: Offer) => Math.round(o.monthly * (100 - WELCOME.percent)) / 100;

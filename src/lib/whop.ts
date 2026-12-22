@@ -31,8 +31,10 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-type Variant = { id: string; billing_type?: string | null; plan_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; title?: string | null; trial_period_days?: number | null; renewal_price?: number | string | null; initial_price?: number | string | null; currency?: string | null; product?: { title?: string | null } | null };
+type Variant = { id: string; billing_type?: string | null; plan_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; title?: string | null; trial_period_days?: number | null; renewal_price?: number | string | null; initial_price?: number | string | null; currency?: string | null; product?: { id?: string; title?: string | null } | null };
 type Page = { data?: Variant[]; page_info?: { has_next_page?: boolean; end_cursor?: string } };
+/** Produit Whop de chaque plan, pour savoir si un code promo limité à un produit couvre Premium mensuel. */
+const planProduct: Record<string, string> = {};
 let plansCache: { at: number; map: Record<string, string>; programme: ProgrammePlan } | null = null;
 
 /** Lien Whop « programme » : Premium mensuel avec un long essai gratuit (carte enregistrée, puis prélèvement chaque mois). */
@@ -97,6 +99,7 @@ export async function whopPlans(fresh = false): Promise<Record<string, string>> 
       const trial = (v: Variant) => ((v.trial_period_days ?? 0) > 0 ? 0 : 1);
       all.sort((a, b) => trial(a) - trial(b) || String(a.created_at).localeCompare(String(b.created_at)));
       for (const v of all) {
+        if (v.product?.id) planProduct[v.id] = v.product.id;
         if (special(v)) continue;
         const type = v.billing_type ?? v.plan_type;
         if (type !== "renewal" || !v.billing_period || v.visibility === "archived") continue;
@@ -148,25 +151,47 @@ export async function checkProgramme(code: string, userId?: string): Promise<{ i
   return p.state === "ok" ? p : "indispo";
 }
 
-type Promo = { code?: string | null; amount_off?: number | null; promo_type?: string | null; duration?: string | null; status?: string | null; expires_at?: string | null };
-let promoCache: { at: number; state: "ok" | "absent" | "inconnu" } | null = null;
+type Promo = {
+  code?: string | null; amount_off?: number | null; promo_type?: string | null; duration?: string | null; promo_duration_months?: number | null;
+  product?: { id: string } | null; new_users_only?: boolean; churned_users_only?: boolean; existing_memberships_only?: boolean;
+  unlimited_stock?: boolean; stock?: number | null; uses?: number | null; expires_at?: string | null;
+};
+type PromoState = "ok" | "absent" | "inconnu";
+let promoCache: { at: number; state: PromoState } | null = null;
+/** Ce qui ne correspond pas à l'offre annoncée dans le code trouvé (vide si tout va bien). Affiché par /api/whop/plans, sans le nom du code. */
+export let whopPromoIssues: string[] = [];
 
-/** Le code de bienvenue existe-t-il vraiment dans Whop, actif, avec la bonne remise sur un seul paiement ?
- * « inconnu » : la clé Whop n'a pas le droit de lire les codes promo. On n'annonce la remise au paiement que sur « ok ». */
-export async function whopWelcomePromo(fresh = false) {
+/** Écarts entre le code Whop et l'offre annoncée : -50 % sur le premier paiement seulement, valable sur Premium mensuel. */
+function promoIssues(p: Promo, productId?: string) {
+  const off = p.amount_off ?? 0;
+  const pct = Math.round(off <= 1 ? off * 100 : off);
+  const bad: string[] = [];
+  if (p.promo_type !== "percentage") bad.push("la remise est un montant fixe, pas un pourcentage");
+  else if (pct !== WELCOME.percent) bad.push(`la remise est de ${pct} %, pas ${WELCOME.percent} %`);
+  if (p.duration !== "once" && !(p.duration === "repeating" && p.promo_duration_months === 1)) bad.push(`durée « ${p.duration}${p.promo_duration_months ? `, ${p.promo_duration_months} mois` : ""} », pas le premier mois seulement`);
+  if (p.product && productId && p.product.id !== productId) bad.push("réservé à un autre produit que Premium mensuel");
+  if (p.churned_users_only || p.existing_memberships_only) bad.push("réservé à d'anciens ou actuels abonnés");
+  if (p.unlimited_stock === false && (p.stock ?? 0) <= 0) bad.push("plus d'utilisations disponibles");
+  if (p.expires_at && new Date(p.expires_at).getTime() <= Date.now()) bad.push("expiré");
+  return bad;
+}
+
+/** Le code de bienvenue existe-t-il dans Whop, actif, avec la remise annoncée ? On n'annonce la remise au paiement que sur « ok ».
+ * « inconnu » : code illisible (droit manquant) ou réglé autrement que l'offre ; il est quand même transmis au formulaire, qui affiche le vrai montant. */
+export async function whopWelcomePromo(fresh = false): Promise<PromoState> {
   if (!fresh && promoCache && Date.now() - promoCache.at < 300_000) return promoCache.state;
-  let state: "ok" | "absent" | "inconnu" = "inconnu";
+  let state: PromoState = "inconnu";
+  whopPromoIssues = [];
   try {
+    const plan = await whopPlan(PREMIUM, "mensuel");
     const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
     const { data = [] } = await api<{ data?: Promo[] }>(`/promo_codes?account_id=${encodeURIComponent(account)}&status=active&first=100`);
-    const good = data.some((p) => {
-      const off = p.amount_off ?? 0;
-      return p.code?.toUpperCase() === WELCOME.code && p.promo_type === "percentage" && Math.round(off <= 1 ? off * 100 : off) === WELCOME.percent
-        && p.duration === "once" && (!p.expires_at || new Date(p.expires_at).getTime() > Date.now());
-    });
-    state = good ? "ok" : "absent";
+    const found = data.filter((p) => p.code?.toUpperCase() === WELCOME.code).map((p) => promoIssues(p, plan && planProduct[plan]));
+    state = !found.length ? "absent" : found.some((i) => !i.length) ? "ok" : "inconnu";
+    if (state === "inconnu") whopPromoIssues = found[0];
   } catch (e) {
     console.error("Whop promo", (e as Error).message);
+    whopPromoIssues = ["codes promo illisibles"];
   }
   promoCache = { at: Date.now(), state };
   return state;
