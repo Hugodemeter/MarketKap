@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { billingEnabled, payProvider, subscribed } from "@/lib/billing";
 import { OFFERS, PREMIUM, euro } from "@/lib/offers";
+import { frDate } from "@/lib/programme";
 import { isAdvisor } from "@/lib/roles";
 import { Pricing } from "@/components/landing/Pricing";
 
@@ -21,7 +22,9 @@ export default async function Abonnement({ searchParams }: P) {
     <div className="sub-page lh">
       <header className="sub-hd">
         <h1>{paid ? <>Tu es <em>{mine.name}</em></> : <>Passe <em>Premium</em> ou <em>VIP</em></>}</h1>
-        <p className="mute">{paid
+        <p className="mute">{paid && user.subStatus === "trialing" && user.currentPeriodEnd
+          ? `Offert jusqu'au ${frDate(user.currentPeriodEnd)}, puis ${yearly ? `${euro(mine.yearly)} par an` : `${euro(mine.monthly)} par mois`}. Résiliable avant cette date sans rien payer.`
+          : paid
           ? `${yearly ? `${euro(mine.yearly)} par an` : `${euro(mine.monthly)} par mois`}${user.currentPeriodEnd ? `. Prochain prélèvement le ${user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}.`
           : `Ton compte gratuit reste ouvert. Premium dès ${euro(PREMIUM.monthly)} par mois (environ ${euro(PREMIUM.daily)} par jour), ou ${euro(PREMIUM.yearly)} par an. Sans engagement.`}</p>
         {paid && <div className="sub-act"><Link className="pill-btn dark" href="/tableau-de-bord">Ouvrir l&apos;app</Link><a className="pill-btn" href="/abonnement/portail">Gérer mon abonnement</a></div>}

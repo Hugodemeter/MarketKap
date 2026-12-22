@@ -18,7 +18,7 @@ import { liveAnalysis } from "./picks";
 import { generateReport, isReportTitle, reportTitle, restoreReport, saveReport } from "./report";
 import { normalizePhone } from "./phone";
 import { cookies } from "next/headers";
-import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef } from "./whop";
+import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef, normalizeCode, saveProgrammeCode } from "./whop";
 
 export type FormState = { error?: string; ok?: boolean; needPrice?: boolean } | undefined;
 
@@ -445,6 +445,16 @@ export async function setPremiumGrant(userId: string, on: boolean) {
   const db = await getDb();
   await db.update(schema.users).set({ premiumGranted: on }).where(eq(schema.users.id, userId));
   revalidatePath("/admin");
+}
+
+/** Code des clients du programme (mois offerts). Changer le code désactive l'ancien ; vide = plus aucun code. */
+export async function setProgrammeCode(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdvisor();
+  const code = normalizeCode(fd.get("code"));
+  if (code && !/^[A-Z0-9-]{6,30}$/.test(code)) return { error: "6 à 30 lettres, chiffres ou tirets, sans espace ni accent." };
+  await saveProgrammeCode(code);
+  revalidatePath("/admin");
+  return { ok: true };
 }
 
 /** Donne ou retire l'accès au salon « Scale » de la Communauté. */

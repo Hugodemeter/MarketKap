@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
 import { PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
-import { whopEnabled, whopWelcomePromo } from "@/lib/whop";
+import { checkProgramme, normalizeCode, whopEnabled, whopWelcomePromo } from "@/lib/whop";
+import { frDate, monthsOf } from "@/lib/programme";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
 import { TunnelTop } from "@/components/TunnelTop";
@@ -36,10 +37,28 @@ const welcomeMonthly = (): TunnelOption => {
   };
 };
 
+/** Clients du programme : Premium mensuel offert pendant l'essai Whop, puis plein tarif chaque mois. */
+const programmeMonthly = (code: string, days: number): TunnelOption => {
+  const first = frDate(new Date(Date.now() + days * 86400_000));
+  const months = monthsOf(days);
+  return {
+    ...monthly(PREMIUM, `Premium, ${months} mois offerts`, `Puis ${euro(PREMIUM.monthly)} par mois à partir du ${first}`),
+    price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Programme", code,
+    perks: [`Tout Premium pendant ${months} mois`, ...perks(PREMIUM).slice(0, 2), "Résiliable à tout moment avant le premier prélèvement"],
+    then: `Premier prélèvement le ${first} : ${euro(PREMIUM.monthly)}, puis ${euro(PREMIUM.monthly)} chaque mois. Ta carte est enregistrée aujourd'hui, sans être débitée. Tu peux résilier avant cette date sans rien payer.`,
+  };
+};
+const CODE_MSG = {
+  invalide: "Ce code n'est pas valable. Vérifie-le auprès de l'équipe.",
+  deja: "Tu as déjà profité de ce code.",
+  indispo: "Ce code n'est pas encore actif. Réessaie un peu plus tard.",
+};
+
 /** Étape « Options et paiement » du tunnel : l'annuel est présélectionné, le compte se crée après le paiement. */
-export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string }> }) {
+export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string }> }) {
   const q = await searchParams;
-  const o = findOffer(q.offre);
+  const code = normalizeCode(q.code);
+  const o = findOffer(q.offre) ?? (code ? PREMIUM : undefined);
   if (!o) redirect("/#offres");
   const user = await getUser();
   if (user && subscribed(user)) redirect("/abonnement");
@@ -57,26 +76,37 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
     );
   }
 
+  const programme = code ? await checkProgramme(code, user?.id) : null;
+  const free = programme && typeof programme !== "string" ? programmeMonthly(code, programme.days) : null;
+  const codeError = typeof programme === "string" ? CODE_MSG[programme] : null;
   const welcome = o.id === "premium" && !!user && welcomeEligible(user);
   const promo = welcome ? await whopWelcomePromo() : "absent";
   const plain = monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ");
-  const options: TunnelOption[] = o.id === "vip"
+  const options: TunnelOption[] = free ? [free] : o.id === "vip"
     ? [annual(VIP, "Meilleure offre"), monthly(VIP, "VIP mensuel", "Ta formule de départ")]
     : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), promo === "ok" ? welcomeMonthly() : promo === "inconnu" ? { ...plain, promo: WELCOME.code } : plain];
   const summary = { premium: perks(PREMIUM).slice(0, 4), vip: perks(VIP).slice(0, 4) };
-  const vipOf = { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
+  const vipOf: Record<string, string> = free ? {} : { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
   // Un VIP annuel doit exister dans la liste pour l'interrupteur « Ajouter VIP » depuis l'annuel.
-  if (o.id === "premium") options.push({ ...annual(VIP), key: "vip_annuel", title: "VIP Annuel", sub: `${euro(VIP.yearly)} par an`, badge: undefined, hidden: true });
+  if (o.id === "premium" && !free) options.push({ ...annual(VIP), key: "vip_annuel", title: "VIP Annuel", sub: `${euro(VIP.yearly)} par an`, badge: undefined, hidden: true });
 
   return (
     <div className="tn">
       <TunnelTop step={2} />
       <div className="tn-page">
         <div className="tn-head"><h1>Tes options</h1><span className="mute sm">Sans engagement · résiliable en un clic</span></div>
-        <Tunnel options={options} initial={q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
+        <Tunnel key={free ? "programme" : "offres"} options={options} initial={free ? free.key : q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
         <div className="tn-know">
+          {!free && (
+            <form className="tn-code" action="/abonnement/choix">
+              <input type="hidden" name="offre" value="premium" />
+              <label htmlFor="tn-code">Tu es client du programme ?</label>
+              <span><input id="tn-code" name="code" defaultValue={code} placeholder="Ton code" autoComplete="off" autoCapitalize="characters" required /><button className="pill-btn dark">Appliquer</button></span>
+              {codeError && <p className="pay-err" role="alert">{codeError}</p>}
+            </form>
+          )}
           <b>Bon à savoir</b>
-          <p>✓ Accès immédiat : {user ? "ton abonnement s'active sur ton compte dès le paiement." : "tu crées ton mot de passe juste après le paiement."}</p>
+          <p>✓ Accès immédiat : {user ? "ton abonnement s'active sur ton compte dès le paiement." : free ? "tu crées ton mot de passe juste après avoir enregistré ta carte." : "tu crées ton mot de passe juste après le paiement."}</p>
           <p>✓ Résiliation en un clic depuis tes paramètres.</p>
           <p>✓ Paiement sécurisé : tes données de carte ne passent jamais par MarketKap.</p>
           {!user && <p className="sm mute">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}

@@ -11,6 +11,8 @@ export type TunnelOption = {
   hidden?: boolean;
   /** Code promo Whop appliqué d'office, et phrase qui rappelle le prix ensuite. */
   promo?: string; then?: string;
+  /** Code du programme : ouvre le lien Whop avec les mois offerts. */
+  code?: string;
 };
 
 /** Tunnel de paiement, étape « Options et paiement » : upsell présélectionné à gauche, récapitulatif + formulaire Whop intégré à droite. */
@@ -28,7 +30,7 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
     if (ch) return;
     let stop = false;
     setErr(null);
-    fetch("/api/whop/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offre: cur.offer, periode: cur.period }) })
+    fetch("/api/whop/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offre: cur.offer, periode: cur.period, code: cur.code }) })
       .then(async (r) => {
         const j = (await r.json().catch(() => ({}))) as { ch?: string; ref?: string; error?: string };
         if (stop) return;
@@ -37,7 +39,7 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
       })
       .catch(() => { if (!stop) setErr("Connexion impossible. Réessaie."); });
     return () => { stop = true; };
-  }, [ch, cur.key, cur.offer, cur.period]);
+  }, [ch, cur.key, cur.offer, cur.period, cur.code]);
 
   const vipKey = vipOf[cur.key];
   const baseKey = Object.keys(vipOf).find((k) => vipOf[k] === cur.key);
@@ -80,7 +82,7 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
             <span className={`tn-tg${vipOn ? " on" : ""}`} aria-hidden="true" />
           </button>
         )}
-        <div className="tn-line"><span>{cur.name}</span><span>{cur.old && cur.promo ? <><s>{cur.old}</s> </> : null}{cur.amount}</span></div>
+        <div className="tn-line"><span>{cur.name}</span><span>{cur.old && (cur.promo || cur.code) ? <><s>{cur.old}</s> </> : null}{cur.amount}</span></div>
         <div className="tn-tot"><span>À payer aujourd&apos;hui</span><span className="big">{cur.amount}</span></div>
         {cur.then && <p className="tn-then">{cur.then}</p>}
         <div className="tn-pay">

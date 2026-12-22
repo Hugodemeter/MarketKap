@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { findOffer, subscribed } from "@/lib/billing";
 import { euro } from "@/lib/offers";
+import { frDate } from "@/lib/programme";
 import { WHOP_REF_COOKIE, claimWhopRef, whopRefInfo } from "@/lib/whop";
 import { AfterPayForm } from "@/components/AfterPayForm";
 import { TunnelTop } from "@/components/TunnelTop";
@@ -24,13 +25,14 @@ export default async function Compte({ searchParams }: { searchParams: Promise<{
   }
   const info = ref ? await whopRefInfo(ref) : null;
   const o = findOffer(info?.offer ?? null);
-  const label = o ? `${o.name} ${info?.period === "annuel" ? "Annuel" : "Mensuel"} · ${euro(info?.period === "annuel" ? o.yearly : o.monthly)}` : null;
+  const trial = info?.status === "trialing";
+  const label = o && trial ? `${o.name} offert${info?.end ? ` jusqu'au ${frDate(info.end)}` : ""}` : o ? `${o.name} ${info?.period === "annuel" ? "Annuel" : "Mensuel"} · ${euro(info?.period === "annuel" ? o.yearly : o.monthly)}` : null;
   return (
     <div className="tn">
       <TunnelTop step={3} />
       <div className="tn-wrap">
         <div className="tn-card">
-          <span className={`tn-ok${info ? "" : " wait"}`}>{info ? "✓ Paiement confirmé" : "Paiement en cours de confirmation"}</span>
+          <span className={`tn-ok${info ? "" : " wait"}`}>{info ? (trial ? "✓ Mois offerts activés" : "✓ Paiement confirmé") : "Paiement en cours de confirmation"}</span>
           {label && <div className="tn-pkg"><div><small>Ton abonnement</small><b>{label}</b></div><span>Actif</span></div>}
           <h1>Dernière étape : <span className="tn-blue">ton accès</span>.</h1>
           <p className="mute" style={{ margin: 0 }}>Choisis ton mot de passe pour ouvrir MarketKap.{!info && " Ton abonnement se rattache tout seul à ton compte dès que Whop confirme le paiement."}</p>

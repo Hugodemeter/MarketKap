@@ -1,9 +1,9 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { User } from "@/lib/auth";
-import { WELCOME, type Offer } from "@/lib/offers";
+import { PREMIUM, WELCOME, type Offer } from "@/lib/offers";
 
 /**
  * Paiement par Whop (prioritaire sur Stripe quand WHOP_API_KEY est configurée).
@@ -31,9 +31,22 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-type Variant = { id: string; billing_type?: string | null; plan_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; product?: { title?: string | null } | null };
+type Variant = { id: string; billing_type?: string | null; plan_type?: string | null; billing_period?: number | null; visibility?: string | null; created_at?: string | null; title?: string | null; trial_period_days?: number | null; renewal_price?: number | string | null; initial_price?: number | string | null; currency?: string | null; product?: { title?: string | null } | null };
 type Page = { data?: Variant[]; page_info?: { has_next_page?: boolean; end_cursor?: string } };
-let plansCache: { at: number; map: Record<string, string> } | null = null;
+let plansCache: { at: number; map: Record<string, string>; programme: ProgrammePlan } | null = null;
+
+/** Lien Whop « programme » : Premium mensuel avec un long essai gratuit (carte enregistrée, puis prélèvement chaque mois). */
+export type ProgrammePlan = { state: "ok"; id: string; days: number } | { state: "absent" | "essai" | "prix" | "inconnu" };
+const PROGRAMME_MIN_DAYS = 150;
+/** Dernier plan programme reconnu : Whop peut masquer la durée d'essai à qui l'a déjà utilisée, on ne doit pas le confondre avec le Premium normal. */
+const PROGRAMME_PLAN_KEY = "programme:plan";
+
+function readProgramme(v: Variant | undefined, days: number): ProgrammePlan {
+  if (!v) return { state: "absent" };
+  if (days < PROGRAMME_MIN_DAYS) return { state: "essai" };
+  const wrongPrice = (v.renewal_price != null && Number(v.renewal_price) !== PREMIUM.monthly) || Number(v.initial_price ?? 0) > 0 || (!!v.currency && v.currency.toLowerCase() !== "eur");
+  return wrongPrice ? { state: "prix" } : { state: "ok", id: v.id, days };
+}
 /** Dernier diagnostic (affiché par /api/whop/plans) : compte, plans vus, erreur éventuelle. */
 export let whopDiag: { at?: string; account?: string; source?: string; seen?: { id: string; produit: string; type: string; jours: number | null; visibilite: string }[]; erreur?: string } = {};
 
@@ -49,10 +62,11 @@ async function listAll(path: string): Promise<Variant[]> {
   return all;
 }
 
+let programmePlan: ProgrammePlan = { state: "inconnu" };
 /** Plans Whop par formule (« premium_mensuel » → plan_…), lus dans le compte Whop et gardés 10 minutes. */
 export async function whopPlans(fresh = false): Promise<Record<string, string>> {
   const map: Record<string, string> = {};
-  if (!fresh && plansCache && Date.now() - plansCache.at < 600_000) Object.assign(map, plansCache.map);
+  if (!fresh && plansCache && Date.now() - plansCache.at < 600_000) { Object.assign(map, plansCache.map); programmePlan = plansCache.programme; }
   else {
     const diag: typeof whopDiag = { at: new Date().toISOString() };
     const errs: string[] = [];
@@ -72,17 +86,32 @@ export async function whopPlans(fresh = false): Promise<Record<string, string>> 
           try { all = await listAll(path); diag.source = src; if (all.length) break; } catch (e) { errs.push(String((e as Error).message)); }
         }
       }
-      diag.seen = all.map((v) => ({ id: v.id, produit: v.product?.title ?? "?", type: v.billing_type ?? v.plan_type ?? "?", jours: v.billing_period ?? null, visibilite: v.visibility ?? "?" }));
+      // Le lien du programme ne sert jamais aux offres normales, sinon tout le monde aurait la période offerte.
+      const saved = JSON.parse((await read(PROGRAMME_PLAN_KEY)) ?? "null") as { id: string; days: number } | null;
+      const special = (v: Variant) => (v.trial_period_days ?? 0) >= PROGRAMME_MIN_DAYS || /programme/i.test(v.title ?? "") || v.id === saved?.id;
+      const daysOf = (v: Variant) => v.trial_period_days ?? (v.id === saved?.id ? saved.days : 0);
+      // Le diagnostic est public : le lien du programme n'y figure pas.
+      diag.seen = all.filter((v) => !special(v)).map((v) => ({ id: v.id, produit: v.product?.title ?? "?", type: v.billing_type ?? v.plan_type ?? "?", jours: v.billing_period ?? null, visibilite: v.visibility ?? "?" }));
       // Du plus ancien au plus récent : en cas de doublon, le plan le plus récent l'emporte.
-      all.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      // Un plan avec essai gratuit passe avant, pour ne jamais remplacer un plan normal.
+      const trial = (v: Variant) => ((v.trial_period_days ?? 0) > 0 ? 0 : 1);
+      all.sort((a, b) => trial(a) - trial(b) || String(a.created_at).localeCompare(String(b.created_at)));
       for (const v of all) {
+        if (special(v)) continue;
         const type = v.billing_type ?? v.plan_type;
         if (type !== "renewal" || !v.billing_period || v.visibility === "archived") continue;
         const offer = /vip/i.test(v.product?.title ?? "") ? "vip" : "premium";
         const period = v.billing_period >= 300 ? "annuel" : v.billing_period >= 25 && v.billing_period <= 35 ? "mensuel" : null;
         if (period) map[`${offer}_${period}`] = v.id;
       }
-      if (all.length) plansCache = { at: Date.now(), map: { ...map } };
+      const candidates = all.filter((v) => special(v) && v.visibility !== "archived" && (v.billing_type ?? v.plan_type) === "renewal"
+        && !/vip/i.test(v.product?.title ?? "") && (v.billing_period ?? 0) >= 25 && (v.billing_period ?? 0) <= 35);
+      const found = candidates.map((v) => readProgramme(v, daysOf(v)));
+      programmePlan = !all.length ? { state: "inconnu" } : found.findLast((p) => p.state === "ok") ?? found.at(-1) ?? { state: "absent" };
+      if (programmePlan.state === "ok" && (programmePlan.id !== saved?.id || programmePlan.days !== saved.days)) {
+        await write(PROGRAMME_PLAN_KEY, JSON.stringify({ id: programmePlan.id, days: programmePlan.days }));
+      }
+      if (all.length) plansCache = { at: Date.now(), map: { ...map }, programme: programmePlan };
     } catch (e) {
       errs.push(String((e as Error).message));
     }
@@ -94,6 +123,30 @@ export async function whopPlans(fresh = false): Promise<Record<string, string>> 
   return map;
 }
 export const whopPlan = async (o: Offer, p: Period) => (await whopPlans())[`${o.id}_${p}`];
+
+/** Code d'accès des clients du programme, choisi dans /admin (jamais dans le code source : le dépôt et les pages publiques ne le montrent pas). */
+const PROGRAMME_CODE_KEY = "programme:code";
+const usedKey = (userId: string) => `programme:client:${userId}`;
+export const normalizeCode = (c: unknown) => (typeof c === "string" ? c.trim().toUpperCase() : "");
+export const programmeCode = async () => (await read(PROGRAMME_CODE_KEY)) || null;
+export const saveProgrammeCode = (code: string) => write(PROGRAMME_CODE_KEY, normalizeCode(code));
+/** État du lien Whop du programme (relu dans Whop si `fresh`). */
+export async function whopProgramme(fresh = false) {
+  await whopPlans(fresh);
+  return programmePlan;
+}
+/** Nombre de comptes qui ont profité des mois offerts. */
+export const programmeCount = async () =>
+  (await (await getDb()).select({ key: schema.appSettings.key }).from(schema.appSettings).where(like(schema.appSettings.key, "programme:client:%"))).length;
+
+/** Vérifie un code programme. « invalide », « deja » (déjà utilisé par ce compte), « indispo » (lien Whop absent ou mal réglé) ou le plan à utiliser. */
+export async function checkProgramme(code: string, userId?: string): Promise<{ id: string; days: number } | "invalide" | "deja" | "indispo"> {
+  const expected = await programmeCode();
+  if (!expected || normalizeCode(code) !== expected) return "invalide";
+  if (userId && (await read(usedKey(userId)))) return "deja";
+  const p = await whopProgramme();
+  return p.state === "ok" ? p : "indispo";
+}
 
 type Promo = { code?: string | null; amount_off?: number | null; promo_type?: string | null; duration?: string | null; status?: string | null; expires_at?: string | null };
 let promoCache: { at: number; state: "ok" | "absent" | "inconnu" } | null = null;
@@ -133,11 +186,12 @@ export async function whopCheckoutUrl(u: User, o: Offer, period: Period, base: s
 
 /** Tunnel : configuration de paiement Whop pour une formule, avec une référence qui relie ensuite le paiement au compte
  * (créé après le paiement). Renvoie l'identifiant ch_… que le formulaire intégré utilise. */
-export async function whopCreateCheckout(o: Offer, period: Period, ref: string, base: string, userId?: string) {
-  const plan = await whopPlan(o, period);
+export async function whopCreateCheckout(o: Offer, period: Period, ref: string, base: string, userId?: string, programmePlanId?: string) {
+  const plan = programmePlanId ?? (await whopPlan(o, period));
   if (!plan) throw new Error(`Plan Whop introuvable pour ${o.id} ${period}`);
   const metadata: Record<string, string> = { ref, offer: o.id, period };
   if (userId) metadata.userId = userId;
+  if (programmePlanId) metadata.programme = "1";
   const c = await api<{ id: string }>("/checkout_configurations", {
     method: "POST",
     body: JSON.stringify({ mode: "payment", variant_id: plan, metadata, redirect_url: `${base}/abonnement/compte?ref=${encodeURIComponent(ref)}` }),
@@ -150,6 +204,7 @@ type Membership = {
   plan?: { id?: string } | null; current_period_end?: string | number | null; manage_url?: string | null;
   email?: string | null; user?: { email?: string | null } | null;
 };
+const endOf = (m: Membership) => (m.current_period_end ? new Date(typeof m.current_period_end === "number" ? m.current_period_end * 1000 : m.current_period_end) : null);
 const emailOf = (m: Membership) => (m.user?.email ?? m.email ?? "").trim().toLowerCase() || null;
 
 const read = async (key: string) => (await (await getDb()).select().from(schema.appSettings).where(eq(schema.appSettings.key, key)))[0]?.value ?? null;
@@ -175,15 +230,15 @@ export async function syncWhopMembership(m: Membership) {
   const planId = m.variant_id ?? m.plan_id ?? m.plan?.id ?? null;
   const plans = planId ? await whopPlans() : {};
   const fromPlan = PAIRS.find(([o, p]) => planId && plans[`${o}_${p}`] === planId);
-  const end = m.current_period_end;
   const db = await getDb();
   await db.update(schema.users).set({
     plan: fromPlan?.[0] ?? (typeof meta.offer === "string" ? meta.offer : null),
     planPeriod: fromPlan?.[1] ?? (typeof meta.period === "string" ? meta.period : null),
     subStatus: m.status,
-    currentPeriodEnd: end ? new Date(typeof end === "number" ? end * 1000 : end) : null,
+    currentPeriodEnd: endOf(m),
   }).where(eq(schema.users.id, userId));
   await write(`whopmem:${m.id}`, userId);
+  if (meta.programme) await write(usedKey(userId), m.id);
   await write(`whop:${userId}`, JSON.stringify({ membership: m.id, manage: m.manage_url ?? null }));
   return true;
 }
@@ -194,7 +249,7 @@ export async function whopRefInfo(ref: string) {
   if (!raw) return null;
   const m = JSON.parse(raw) as Membership;
   const meta = m.metadata ?? {};
-  return { email: emailOf(m), offer: typeof meta.offer === "string" ? meta.offer : null, period: typeof meta.period === "string" ? meta.period : null, status: m.status };
+  return { email: emailOf(m), offer: typeof meta.offer === "string" ? meta.offer : null, period: typeof meta.period === "string" ? meta.period : null, status: m.status, end: endOf(m) };
 }
 
 /** Relie un paiement (référence du tunnel) à un compte : tout de suite s'il est arrivé, sinon dès que Whop le confirme. */
