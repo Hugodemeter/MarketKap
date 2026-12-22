@@ -121,7 +121,7 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
     <div className="tn">
       <TunnelTop step={2} />
       <div className="tn-page">
-        <div className="tn-head"><h1>{programme && typeof programme !== "string" ? `Accès offert pendant ${monthsOf(programme.days)} mois` : "Tes options"}</h1><span className="mute sm">Sans engagement · résiliable en un clic</span></div>
+        <div className="tn-head"><h1>{programme && typeof programme !== "string" ? `Accès offert pendant ${monthsOf(programme.days)} mois` : "Tes options"}</h1>{!free && <span className="mute sm">Sans engagement · résiliable en un clic</span>}</div>
         <Tunnel key={`${code}-${initial}`} options={options} initial={initial} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={free && user ? null :
         <div className="tn-know">
           {!free && (
