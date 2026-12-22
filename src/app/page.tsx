@@ -108,7 +108,7 @@ export default async function Home() {
             <p className="lh-sub">Découvre les actions à fort potentiel avant le marché, accède à nos analyses et reçois les opportunités d&apos;achat et de vente en temps réel.</p>
             <div className="srh-act">
               <div className="lh-cta">
-                <Link className="lh-btn sr dk" href="#offres">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></Link>
+                <a className="lh-btn sr dk" href="#offres">Obtenir l&apos;accès<i className="sr-arr" aria-hidden="true">→</i></a>
               </div>
               <ul className="lh-trust"><li>Des alertes chaque jour</li><li>Sans engagement</li></ul>
             </div>
@@ -180,7 +180,7 @@ export default async function Home() {
 
       <section className="lh-w lh-sec c lh-fin">
         <h2>N&apos;investis plus seul.<br /><em>On analyse pour toi.</em></h2>
-        <Link className="lh-join" href="/abonnement/choix?offre=premium">Rejoindre<i aria-hidden="true">→</i></Link>
+        <a className="lh-join" href="#offres">Rejoindre<i aria-hidden="true">→</i></a>
       </section>
       <StickyCta />
     </div>
