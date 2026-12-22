@@ -114,6 +114,12 @@ export function NotifyButton({ card = false }: { card?: boolean }) {
   return <button className="pill-btn dark" onClick={enable} disabled={st === "busy"}>{st === "busy" ? "Activation…" : "Activer les alertes sur cet appareil"}</button>;
 }
 
+/** État des alertes sur cet appareil, en un mot (ligne « Notifications » du Profil). */
+export function PushState() {
+  const { st } = usePush();
+  return <em>{st === "on" ? "Activées" : st === "denied" ? "Bloquées" : st === "off" || st === "ios" ? "À activer" : ""}</em>;
+}
+
 /** Recharge les données de la page à intervalle régulier (cours et mouvements). */
 export function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
   const router = useRouter();

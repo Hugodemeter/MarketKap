@@ -25,12 +25,36 @@ const P: Record<string, string> = {
   pulse: "M3 12h4l2.5-6 5 12 2.5-6H21",
   bell: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9m-4.27 13a2 2 0 0 1-3.46 0",
   target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
+  right: "M9 6l6 6-6 6",
+  left: "M15 5l-7 7 7 7",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z",
+  card: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-1 4h18M7 15h3",
+  doc: "M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v4h4M9 12h6M9 16h6",
 };
 
 export function Icon({ name, size = 20 }: { name: keyof typeof P | string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={P[name] ?? ""} />
+    </svg>
+  );
+}
+
+/** Versions pleines des icônes du menu : page ouverte, sur téléphone. */
+const FRONT = "M4 5h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H9l-3.5 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z";
+const cut = { fill: "#fff", stroke: "none" };
+const FULL: Record<string, React.ReactNode> = {
+  home: <><path fill="currentColor" d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" /><path {...cut} d="M9.8 20.9v-5.4h4.4v5.4z" /></>,
+  wallet: <><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" /><path fill="currentColor" d="M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5Z" /><circle {...cut} cx="16" cy="13.5" r="1.4" /></>,
+  compass: <><circle fill="currentColor" cx="12" cy="12" r="9" /><path {...cut} d="m15.9 8.1-2.4 5.4-5.4 2.4 2.4-5.4z" /></>,
+  bell: <><path fill="currentColor" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>,
+  bubbles: <><path fill="currentColor" d="M17 9h3a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-1.5v3l-3.5-3h-4a1 1 0 0 1-1-1V9z" /><path fill="currentColor" stroke="#fff" strokeWidth={3.6} d={FRONT} /><path fill="currentColor" d={FRONT} /></>,
+};
+
+export function IconFull({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <svg className="i-full" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {FULL[name]}
     </svg>
   );
 }

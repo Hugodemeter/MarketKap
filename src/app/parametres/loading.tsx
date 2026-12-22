@@ -1,5 +1,5 @@
 import { PageSkeleton } from "@/components/Skeleton";
 
 export default function Loading() {
-  return <PageSkeleton kind="form" title="Paramètres" />;
+  return <><div className="only-d"><PageSkeleton kind="form" title="Paramètres" /></div><div className="only-m"><PageSkeleton kind="form" title="Profil" /></div></>;
 }
