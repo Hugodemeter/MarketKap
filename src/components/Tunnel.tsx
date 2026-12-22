@@ -11,7 +11,7 @@ export type TunnelOption = {
   hidden?: boolean;
   /** Code promo Whop appliqué d'office, et phrase qui rappelle le prix ensuite. */
   promo?: string; then?: string;
-  /** Prix normal, barré dans le récapitulatif quand un code tapé change le montant du jour. */
+  /** Prix normal, barré à côté du prix remisé quand un code ou l'offre de bienvenue s'applique. */
   was?: string;
   /** Code du programme : ouvre le lien Whop avec les mois offerts. */
   code?: string;
@@ -59,7 +59,7 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
               <span className="tn-r">
                 <span className="tn-dot" aria-hidden="true" />
                 <span className="tn-t"><b>{o.title}</b>{!hero && <small>{o.sub}</small>}</span>
-                {hero ? <span className="tn-badge">{o.badge}</span> : <span className="tn-p">{o.price}<small>{o.suffix}</small></span>}
+                {hero ? <span className="tn-badge">{o.badge}</span> : <span className="tn-p">{o.was && <s>{o.was}</s>}{o.price}<small>{o.suffix}</small></span>}
               </span>
               {hero && (
                 <>

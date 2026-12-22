@@ -2767,3 +2767,6 @@ dialog:focus-visible{outline:none}
 }
 .tn-code:last-child{border:0;margin:0;padding:0}
 .tn-code-ok{margin:8px 0 0;color:#06521C}
+.tn-p s{font-size:14px;color:#5B6178;margin-right:6px}
+.tn-p:has(s){flex:none}
+@media(max-width:860px){.tn-p s{display:block;margin:0 0 2px}}
