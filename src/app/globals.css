@@ -2543,6 +2543,17 @@ h3{font-weight:500;letter-spacing:-.022em}
   .sa-stk i{font-style:normal;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--sa-ink);display:grid;place-items:center}
 }
 
+/* Aucune page ne glisse à gauche ou à droite sur téléphone. Le overflow-x:clip du body est reporté sur la fenêtre et ne suffit pas
+   (Safari iOS élargit quand même la page) : on coupe ce qui dépasse dans le cadre. « clip » garde les éléments collants fonctionnels. */
+.public,.mainc{overflow-x:clip}
+/* Très petits téléphones (320 px) : barre du haut, titre et alertes réduits pour tenir dans l'écran sans être coupés. */
+@media (max-width:350px){
+  .srh-top h1{font-size:34px!important}
+  .srh-al{gap:8px;padding:10px}.srh-al:nth-of-type(2){margin-right:10px}.srh-al:nth-of-type(3){margin-left:10px!important}
+  .srh-al-h{font-size:10px;letter-spacing:0}.srh-al-t{font-size:13px}.srh-al-g{font-size:13px;padding:4px 8px}
+  .pnav{gap:6px;padding-left:10px}.pnav .pbrand{font-size:0;gap:0}.pnav .pbrand b{font-size:0}
+}
+
 /* Toutes les entreprises et thèmes : tableau L1 (Hugo 22/12) */
 .dx-list .dx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:end;column-gap:40px;padding-bottom:26px}
 .dx-bk{grid-column:1/-1;justify-self:start;font-size:14px;color:var(--mute);text-decoration:none}.dx-bk:hover{color:var(--ink)}
