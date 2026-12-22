@@ -223,7 +223,7 @@ export async function whopPromo(raw: string): Promise<Coupon | null> {
       const months = p.promo_duration_months ?? 0;
       const once = p.duration === "once" || months === 1;
       const pct = off <= 1 ? off : off / 100;
-      const first = (price: number) => Math.max(0, Math.round((p.promo_type === "percentage" ? price * (1 - pct) : price - off) * 100 + 1e-6) / 100);
+      const first = (price: number) => Math.max(0, Math.floor((p.promo_type === "percentage" ? price * (1 - pct) : price - off) * 100 + 1e-6) / 100);
       if (keys.length) coupon = { code, label, keys, times: once ? 1 : p.duration === "repeating" && months ? months : undefined, first };
     }
   } catch (e) {

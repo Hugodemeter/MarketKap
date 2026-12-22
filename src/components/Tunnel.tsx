@@ -58,13 +58,13 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
             <button key={o.key} type="button" role="radio" aria-checked={on} className={`tn-opt${hero ? " hero" : ""}${on ? " on" : ""}`} onClick={() => setSel(o.key)}>
               <span className="tn-r">
                 <span className="tn-dot" aria-hidden="true" />
-                <span className="tn-t"><b>{o.title}</b>{!hero && <small>{o.sub}</small>}</span>
+                <span className="tn-t"><b>{o.title}</b>{!hero && o.sub && <small>{o.sub}</small>}</span>
                 {hero ? <span className="tn-badge">{o.badge}</span> : <span className="tn-p">{o.was && <s>{o.was}</s>}{o.price}<small>{o.suffix}</small></span>}
               </span>
               {hero && (
                 <>
                   <span className="tn-price"><span className="big">{o.price}</span>{o.old && <s>{o.old}</s>}{o.save && <span className="tn-save">{o.save}</span>}</span>
-                  <span className="tn-eq">{o.sub}</span>
+                  {o.sub && <span className="tn-eq">{o.sub}</span>}
                   {o.perks && <span className="tn-perks">{o.perks.map((p) => <span key={p}>✓ {p}</span>)}</span>}
                 </>
               )}
@@ -79,8 +79,13 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
 
       <aside className="tn-sum">
         <div className="tn-sh"><b>Récapitulatif</b><Link href={change}>Changer d&apos;offre</Link></div>
-        <div className="tn-k">{cur.name.toUpperCase()}</div>
-        <ul>{(summary[cur.offer] ?? []).map((p) => <li key={p}>{p}</li>)}</ul>
+        {/* Mois offerts : les avantages sont déjà dans la carte de gauche. */}
+        {!cur.code && (
+          <>
+            <div className="tn-k">{cur.name.toUpperCase()}</div>
+            <ul>{(summary[cur.offer] ?? []).map((p) => <li key={p}>{p}</li>)}</ul>
+          </>
+        )}
         {toggleKey && (
           <button type="button" className="tn-add" role="switch" aria-checked={vipOn} onClick={() => setSel(toggleKey)}>
             <span><b>Ajouter VIP</b><small>+ assistant IA personnalisé</small></span>
