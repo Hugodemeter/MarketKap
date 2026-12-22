@@ -45,7 +45,7 @@ const programmeMonthly = (code: string, days: number): TunnelOption => {
   const months = monthsOf(days);
   return {
     ...monthly(PREMIUM, `Premium, ${months} mois offerts`, ""),
-    price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Programme", code,
+    price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Offert", code,
     perks: PROGRAMME_PERKS,
     // Texte de Hugo. La date et le montant du premier prélèvement sont annoncés par le formulaire Whop, juste en dessous.
     then: `Félicitations, en tant que membre Scale Investor, nous t'offrons un accès complet à notre plateforme gratuitement pendant ${months} mois !`,
@@ -90,7 +90,7 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
   const options: TunnelOption[] = free ? [free] : o.id === "vip"
     ? [annual(VIP, "Meilleure offre"), monthly(VIP, "VIP mensuel", "Ta formule de départ")]
     : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), promo === "ok" ? welcomeMonthly() : promo === "inconnu" ? { ...plain, promo: WELCOME.code } : plain];
-  const summary = { premium: free ? PROGRAMME_PERKS : perks(PREMIUM).slice(0, 4), vip: perks(VIP).slice(0, 4) };
+  const summary = { premium: perks(PREMIUM).slice(0, 4), vip: perks(VIP).slice(0, 4) };
   const vipOf: Record<string, string> = free ? {} : { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
   // Un VIP annuel doit exister dans la liste pour l'interrupteur « Ajouter VIP » depuis l'annuel.
   if (o.id === "premium" && !free) options.push({ ...annual(VIP), key: "vip_annuel", title: "VIP Annuel", sub: `${euro(VIP.yearly)} par an`, badge: undefined, hidden: true });

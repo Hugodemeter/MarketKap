@@ -79,8 +79,13 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
 
       <aside className="tn-sum">
         <div className="tn-sh"><b>Récapitulatif</b><Link href={change}>Changer d&apos;offre</Link></div>
-        <div className="tn-k">{cur.name.toUpperCase()}</div>
-        <ul>{(summary[cur.offer] ?? []).map((p) => <li key={p}>{p}</li>)}</ul>
+        {/* Mois offerts : les avantages sont déjà dans la carte de gauche. */}
+        {!cur.code && (
+          <>
+            <div className="tn-k">{cur.name.toUpperCase()}</div>
+            <ul>{(summary[cur.offer] ?? []).map((p) => <li key={p}>{p}</li>)}</ul>
+          </>
+        )}
         {toggleKey && (
           <button type="button" className="tn-add" role="switch" aria-checked={vipOn} onClick={() => setSel(toggleKey)}>
             <span><b>Ajouter VIP</b><small>+ assistant IA personnalisé</small></span>
