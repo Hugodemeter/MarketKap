@@ -2738,17 +2738,17 @@ main.tn-bare{padding:0!important}
 .tn-then{font-size:14px;line-height:1.5;color:#4a5068;margin:14px 2px 0}
 .tn-more{margin-top:36px}
 .tn-more h2{font-size:18px;font-weight:500!important;letter-spacing:-.022em!important;margin:0 0 12px}
-.tn-perks,.tn-facts{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.45}
+.tn-perks{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.45}
 .tn-perks li{position:relative;padding:5px 0 5px 26px}
 .tn-perks li::before{content:"";position:absolute;left:3px;top:10px;width:11px;height:6px;border:solid #0E2EFF;border-width:0 0 1.8px 1.8px;transform:rotate(-45deg)}
-.tn-facts{margin-top:18px;padding-top:18px;border-top:1px solid #D6D9E0;font-size:14px;color:#5B6178}.tn-facts li{padding:2px 0}
-.tn-code{margin-top:14px;font-size:14px}
-.tn-code summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:#0E2EFF;list-style:none}.tn-code summary::-webkit-details-marker{display:none}
-.tn-code form{display:flex;gap:8px;max-width:400px;margin-top:4px}
+.tn-code{scroll-margin-top:16px;margin-top:22px;padding-top:22px;border-top:1px solid #D6D9E0;font-size:15px}
+.tn-code label{display:block;font-weight:500;margin-bottom:10px}
+.tn-code span{display:flex;gap:8px;max-width:420px}
 .tn-code input:not([type=hidden]){flex:1;min-width:0;height:44px;background:#fff;border:1px solid #D6D9E0;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;text-transform:uppercase}
 .tn-code input::placeholder{text-transform:none}
-.tn-code .pay-err{margin:8px 0}
-.tn-login{margin:4px 0 0;font-size:14px;color:#5B6178}.tn-login a{color:#0E2EFF}
+.tn-code .pay-err,.tn-ok-code{margin:10px 0 0;font-size:14px;line-height:1.45}
+.tn-ok-code{color:#1B7A3D}
+.tn-login{margin:18px 0 0;font-size:14px;color:#5B6178}.tn-login a{color:#0E2EFF}
 .tn-pane{position:sticky;top:20px}
 .tn-pay{min-height:520px;padding:12px;background:#fff;border:1px solid #D6D9E0;border-radius:22px;box-shadow:0 30px 60px -44px rgba(8,11,24,.35)}
 .tn-sec{display:flex;align-items:center;justify-content:center;gap:7px;margin:14px 0 0;font-size:13px;color:#5B6178}.tn-sec svg{flex:none}

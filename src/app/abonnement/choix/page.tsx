@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
 import { HOME_OFFERS, PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
-import { checkProgramme, normalizeCode, whopEnabled, whopWelcomePromo } from "@/lib/whop";
+import { checkProgramme, normalizeCode, whopEnabled, whopPromo, whopWelcomePromo } from "@/lib/whop";
 import { frDate, monthsOf } from "@/lib/programme";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
@@ -44,7 +44,7 @@ const programmeMonthly = (code: string, days: number): TunnelOption => {
   };
 };
 const CODE_MSG = {
-  invalide: "Ce code n'est pas valable. Vérifie-le auprès de l'équipe.",
+  invalide: "Ce code n'existe pas ou n'est plus valable.",
   deja: "Tu as déjà profité de ce code.",
   indispo: "Ce code n'est pas encore actif. Réessaie un peu plus tard.",
 };
@@ -73,11 +73,23 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
 
   const programme = code ? await checkProgramme(code, user?.id) : null;
   const free = programme && typeof programme !== "string" ? programmeMonthly(code, programme.days) : null;
-  const codeError = typeof programme === "string" ? CODE_MSG[programme] : null;
+  // Pas un code du programme : c'est peut-être un code promo Whop, à passer au formulaire de paiement.
+  const coupon = programme === "invalide" ? await whopPromo(code) : null;
+  const codeError = typeof programme === "string" && !coupon ? CODE_MSG[programme] : undefined;
   const welcome = o.id === "premium" && !!user && welcomeEligible(user);
   const promo = welcome ? await whopWelcomePromo() : "absent";
   const premiumMonthly = promo === "ok" ? welcomeMonthly() : promo === "inconnu" ? { ...monthly(PREMIUM), promo: WELCOME.code } : monthly(PREMIUM);
-  const options: TunnelOption[] = free ? [free] : [premiumMonthly, monthly(VIP), annual(PREMIUM), annual(VIP)];
+  const offers = [premiumMonthly, monthly(VIP), annual(PREMIUM), annual(VIP)];
+  const isWelcome = coupon?.code.toUpperCase() === WELCOME.code;
+  const options: TunnelOption[] = free ? [free] : offers.map((x) => {
+    if (!coupon?.keys.includes(x.key) || (isWelcome && x.promo)) return x;
+    // Un code tapé remplace l'offre de bienvenue : on repart du prix normal, Whop affiche la remise.
+    return { ...(x.promo ? monthly(PREMIUM) : x), promo: coupon.code };
+  });
+  const wanted = q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`;
+  const initial = free ? free.key : coupon && !coupon.keys.includes(wanted) ? coupon.keys[0] : wanted;
+  const covered = coupon && coupon.keys.length < offers.length ? ` Valable sur ${coupon.keys.map((k) => k.replace("premium_", "Premium ").replace("vip_", "VIP ")).join(", ")}.` : "";
+  const codeNote = coupon ? (coupon.label ? `Code ${coupon.code} ajouté : ${coupon.label}. Le montant à jour est dans le formulaire de paiement.${covered}` : `Code ${coupon.code} transmis au paiement. S'il est valable, la remise apparaît dans le montant.`) : undefined;
   const list = {
     premium: { title: "Ce que tu débloques", items: perks(PREMIUM) },
     vip: { title: "Tout Premium, et en plus", items: perks(VIP) },
@@ -87,25 +99,9 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
     <div className="tn">
       <TunnelTop step={2} />
       <div className="tn-page">
-        <Tunnel key={free ? "programme" : "offres"} options={options} initial={free ? free.key : q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`} perks={list} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} know={
-          <>
-            <ul className="tn-facts">
-              <li>{user ? "Ton abonnement s'active dès le paiement." : free ? "Tu crées ton mot de passe juste après avoir enregistré ta carte." : "Tu crées ton mot de passe juste après le paiement."}</li>
-              <li>Tu résilies en un clic depuis tes paramètres.</li>
-            </ul>
-            {!free && (
-              <details className="tn-code" open={!!codeError}>
-                <summary>J&apos;ai un code du programme</summary>
-                <form action="/abonnement/choix">
-                  <input type="hidden" name="offre" value="premium" />
-                  <input name="code" aria-label="Ton code" defaultValue={code} placeholder="Ton code" autoComplete="off" autoCapitalize="characters" required /><button className="pill-btn dark">Appliquer</button>
-                </form>
-                {codeError && <p className="pay-err" role="alert">{codeError}</p>}
-              </details>
-            )}
-            {!user && <p className="tn-login">Déjà un compte ? <Link href="/connexion">Se connecter</Link></p>}
-          </>
-        }>
+        <Tunnel key={`${code}-${initial}`} options={options} initial={initial} perks={list} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`}
+          code={free ? undefined : { value: code, error: codeError, note: codeNote }}
+          foot={!user && <p className="tn-login">Déjà un compte ? <Link href="/connexion">Se connecter</Link></p>}>
           <h1>{free ? <>Active tes <em>mois offerts.</em></> : <>Choisis ta <em>formule.</em></>}</h1>
         </Tunnel>
       </div>

@@ -16,9 +16,9 @@ export type TunnelOption = {
 
 /** Tunnel de paiement : à gauche la durée et la formule, à droite uniquement le formulaire Whop (qui affiche lui-même le montant à payer).
  * Sur téléphone, le formulaire vient juste après le choix ; les détails passent dessous. */
-export function Tunnel({ options, initial, perks, email, returnUrl, know, children }: {
+export function Tunnel({ options, initial, perks, email, returnUrl, code, foot, children }: {
   options: TunnelOption[]; initial: string; perks: Record<string, { title: string; items: string[] }>;
-  email?: string; returnUrl: string; know?: React.ReactNode; children: React.ReactNode;
+  email?: string; returnUrl: string; code?: { value: string; error?: string; note?: string }; foot?: React.ReactNode; children: React.ReactNode;
 }) {
   const [sel, setSel] = useState(initial);
   const [chs, setChs] = useState<Record<string, string>>({});
@@ -77,7 +77,17 @@ export function Tunnel({ options, initial, perks, email, returnUrl, know, childr
         </div>
         <div className="tn-more">
           {list && <><h2>{list.title}</h2><ul className="tn-perks">{list.items.map((p) => <li key={p}>{p}</li>)}</ul></>}
-          {know}
+          {code && (
+            <form id="code" className="tn-code" action="/abonnement/choix#code">
+              <input type="hidden" name="offre" value={cur.offer} />
+              <input type="hidden" name="periode" value={cur.period} />
+              <label htmlFor="tn-code">Tu as un code ? Applique-le ici</label>
+              <span><input id="tn-code" name="code" defaultValue={code.value} placeholder="Ton code" autoComplete="off" autoCapitalize="characters" required /><button className="pill-btn dark">Appliquer</button></span>
+              {code.error && <p className="pay-err" role="alert">{code.error}</p>}
+              {code.note && <p className="tn-ok-code" role="status">{code.note}</p>}
+            </form>
+          )}
+          {foot}
         </div>
       </div>
 

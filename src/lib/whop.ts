@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { User } from "@/lib/auth";
-import { PREMIUM, WELCOME, type Offer } from "@/lib/offers";
+import { PREMIUM, WELCOME, euro, type Offer } from "@/lib/offers";
 
 /**
  * Paiement par Whop (prioritaire sur Stripe quand WHOP_API_KEY est configurée).
@@ -156,7 +156,7 @@ type Promo = {
   product?: { id: string } | null; new_users_only?: boolean; churned_users_only?: boolean; existing_memberships_only?: boolean;
   unlimited_stock?: boolean; stock?: number | null; uses?: number | null; expires_at?: string | null;
 };
-type PromoState = "ok" | "absent" | "inconnu";
+type PromoState = "ok" | "absent" | "inconnu" | "refuse";
 let promoCache: { at: number; state: PromoState } | null = null;
 /** Ce qui ne correspond pas à l'offre annoncée dans le code trouvé (vide si tout va bien). Affiché par /api/whop/plans, sans le nom du code. */
 export let whopPromoIssues: string[] = [];
@@ -176,7 +176,64 @@ function promoIssues(p: Promo, productId?: string) {
   return bad;
 }
 
+let promosCache: { at: number; list: Promo[] } | null = null;
+/** Codes promo actifs du compte Whop, gardés une minute. Échoue si la clé n'a pas le droit de les lire. */
+async function activePromos(fresh = false) {
+  if (!fresh && promosCache && Date.now() - promosCache.at < 60_000) return promosCache.list;
+  const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
+  const { data = [] } = await api<{ data?: Promo[] }>(`/promo_codes?account_id=${encodeURIComponent(account)}&status=active&first=100`);
+  promosCache = { at: Date.now(), list: data };
+  return data;
+}
+
+/** Whop accepte-t-il vraiment ce code sur ce plan ? La liste des codes ne dit pas à quels plans ils sont limités :
+ * on ouvre donc une session de paiement comme le fait le formulaire (sans clé, rien n'est débité) et on regarde si elle est refusée. */
+async function promoAccepted(planId: string, code: string) {
+  const back = "https://marketkap.io/abonnement/compte";
+  const c = await api<{ id: string }>("/checkout_configurations", { method: "POST", body: JSON.stringify({ mode: "payment", variant_id: planId, redirect_url: back }) });
+  const r = await fetch(`${API}/checkout_sessions`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+    body: JSON.stringify({ checkout_configuration: c.id, return_url: back, promo_code: code }),
+  });
+  if (r.ok) return true;
+  const msg = await r.text().catch(() => "");
+  if (r.status === 400 && /promo/i.test(msg)) return false;
+  throw new Error(`Whop /checkout_sessions ${r.status} ${msg.slice(0, 200)}`);
+}
+
+export type Coupon = { code: string; label?: string; keys: string[] };
+const couponCache = new Map<string, { at: number; coupon: Coupon | null }>();
+/** Code promo tapé par le client. `label` décrit la remise ; `keys` liste les formules où Whop l'accepte (« premium_mensuel »…).
+ * null : code inconnu, expiré ou refusé partout. Sans `label` : vérification impossible, le formulaire Whop tranchera. */
+export async function whopPromo(raw: string): Promise<Coupon | null> {
+  const code = normalizeCode(raw);
+  const all = PAIRS.map(([o, p]) => `${o}_${p}`);
+  const hit = couponCache.get(code);
+  if (hit && Date.now() - hit.at < 60_000) return hit.coupon;
+  let coupon: Coupon | null = null;
+  try {
+    const p = (await activePromos()).find((x) => x.code?.toUpperCase() === code);
+    if (p) {
+      const plans = await whopPlans();
+      const ok = await Promise.all(all.map((k) => (plans[k] ? promoAccepted(plans[k], code) : false)));
+      const keys = all.filter((_, i) => ok[i]);
+      const off = p.amount_off ?? 0;
+      const label = p.promo_type === "percentage" ? `-${Math.round(off <= 1 ? off * 100 : off)}\u00a0%` : `-${euro(off)}`;
+      const months = p.promo_duration_months ?? 0;
+      const span = p.duration === "once" || months === 1 ? " sur le premier paiement" : p.duration === "repeating" && months ? ` sur les ${months} premiers paiements` : "";
+      if (keys.length) coupon = { code, label: label + span, keys };
+    }
+  } catch (e) {
+    console.error("Whop promo", (e as Error).message);
+    return { code, keys: all };
+  }
+  if (couponCache.size > 200) couponCache.clear();
+  couponCache.set(code, { at: Date.now(), coupon });
+  return coupon;
+}
+
 /** Le code de bienvenue existe-t-il dans Whop, actif, avec la remise annoncée ? On n'annonce la remise au paiement que sur « ok ».
+ * « refuse » : les réglages sont bons, mais Whop rejette le code sur ce plan.
  * « inconnu » : code illisible (droit manquant) ou réglé autrement que l'offre ; il est quand même transmis au formulaire, qui affiche le vrai montant. */
 export async function whopWelcomePromo(fresh = false): Promise<PromoState> {
   if (!fresh && promoCache && Date.now() - promoCache.at < 300_000) return promoCache.state;
@@ -184,11 +241,13 @@ export async function whopWelcomePromo(fresh = false): Promise<PromoState> {
   whopPromoIssues = [];
   try {
     const plan = await whopPlan(PREMIUM, "mensuel");
-    const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
-    const { data = [] } = await api<{ data?: Promo[] }>(`/promo_codes?account_id=${encodeURIComponent(account)}&status=active&first=100`);
-    const found = data.filter((p) => p.code?.toUpperCase() === WELCOME.code).map((p) => promoIssues(p, plan && planProduct[plan]));
+    const found = (await activePromos(fresh)).filter((p) => p.code?.toUpperCase() === WELCOME.code).map((p) => promoIssues(p, plan && planProduct[plan]));
     state = !found.length ? "absent" : found.some((i) => !i.length) ? "ok" : "inconnu";
     if (state === "inconnu") whopPromoIssues = found[0];
+    if (state === "ok" && plan && !(await promoAccepted(plan, WELCOME.code))) {
+      state = "refuse";
+      whopPromoIssues = ["Whop refuse ce code sur Premium mensuel : vérifier à quels plans il est limité"];
+    }
   } catch (e) {
     console.error("Whop promo", (e as Error).message);
     whopPromoIssues = ["codes promo illisibles"];
