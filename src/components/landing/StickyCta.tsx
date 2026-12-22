@@ -23,7 +23,7 @@ export function StickyCta() {
   }, []);
   return (
     <>
-      <div className={`lh-sticky${show ? " on" : ""}`}><Link className="lh-btn dark" href="#offres">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
+      <div className={`lh-sticky${show ? " on" : ""}`}><Link className="lh-btn dark" href="/abonnement/choix?offre=premium">Obtenir l&apos;accès<span className="arr" aria-hidden="true">→</span></Link></div>
     </>
   );
 }
