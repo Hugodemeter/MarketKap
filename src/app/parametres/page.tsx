@@ -82,7 +82,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <div><span className="mute sm">Formule actuelle</span><b>{paid ? (user.plan === "vip" ? `VIP · ${user.planPeriod === "annuel" ? `${euro(VIP.yearly)} / an` : `${euro(VIP.monthly)} / mois`}` : `Premium · ${user.planPeriod === "annuel" ? `${euro(PREMIUM.yearly)} / an` : `${euro(PREMIUM.monthly)} / mois`}`) : user.premiumGranted ? "Premium offert" : premium ? "Premium (accès conseiller)" : "Gratuit"}</b></div>
             {user.subStatus && <span className="lc-pill" style={{ background: "#f7f7f7", color: "#464646" }}>{subLabel}</span>}
           </div>
-          {user.currentPeriodEnd && paid && <p className="mute sm">Prochain renouvellement le {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}
+          {user.currentPeriodEnd && paid && <p className="mute sm">{user.subStatus === "trialing" ? "Offert, premier prélèvement le" : "Prochain renouvellement le"} {user.currentPeriodEnd.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</p>}
           <div className="sub-act">
             {(user.stripeCustomerId || (paid && whopEnabled())) && <a className="pill-btn" href="/abonnement/portail">Gérer mon abonnement</a>}
             {!premium && <a className="pill-btn dark" href="/abonnement">Passer Premium</a>}

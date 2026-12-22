@@ -5,6 +5,10 @@ import { requireUser } from "@/lib/auth";
 import { isAdvisor } from "@/lib/roles";
 import { getDb, schema } from "@/db";
 import { repickWeekly, setPremiumGrant, setScaleMember } from "@/lib/actions";
+import { ProgrammeCodeForm } from "@/components/ProgrammeCodeForm";
+import { baseUrl } from "@/lib/billing";
+import { monthsOf } from "@/lib/programme";
+import { programmeCode, programmeCount, whopEnabled, whopProgramme } from "@/lib/whop";
 import { Kpi } from "@/components/Viz";
 
 export const metadata = { title: "Admin" };
@@ -12,6 +16,13 @@ export const dynamic = "force-dynamic";
 
 const ACTIVE = new Set(["active", "trialing", "past_due"]);
 const SUB_LABEL: Record<string, string> = { active: "Actif", trialing: "Essai", past_due: "Paiement en retard", canceled: "Résilié", incomplete: "Incomplet", unpaid: "Impayé" };
+const PLAN_MSG = {
+  ok: "Le lien Whop est bien réglé.",
+  absent: "Crée dans Whop un lien Premium mensuel dont le titre contient « Programme », avec 184 jours d'essai gratuit.",
+  essai: "Le lien « Programme » existe dans Whop, mais son essai gratuit manque ou est trop court.",
+  prix: "Le lien « Programme » doit coûter 47 € par mois, en euros, sans frais de départ.",
+  inconnu: "Impossible de lire les liens Whop pour le moment.",
+};
 type P = { searchParams: Promise<{ q?: string; f?: string }> };
 
 /** Espace admin : réservé aux adresses de ADVISOR_EMAILS (404 pour tout autre compte). */
@@ -20,23 +31,24 @@ export default async function Admin({ searchParams }: P) {
   if (!isAdvisor(me)) notFound();
   const { q = "", f = "tous" } = await searchParams;
   const db = await getDb();
-  const [users, [pick]] = await Promise.all([
+  const [users, [pick], code, used, plan, base] = await Promise.all([
     db.select({
       id: schema.users.id, name: schema.users.name, email: schema.users.email, phone: schema.users.phone, createdAt: schema.users.createdAt,
       subStatus: schema.users.subStatus, currentPeriodEnd: schema.users.currentPeriodEnd, premiumGranted: schema.users.premiumGranted, scaleMember: schema.users.scaleMember, stripeCustomerId: schema.users.stripeCustomerId,
     }).from(schema.users).orderBy(desc(schema.users.createdAt)),
     db.select().from(schema.weeklyPicks).orderBy(desc(schema.weeklyPicks.pickedAt)).limit(1),
+    programmeCode(), programmeCount(), whopEnabled() ? whopProgramme(true) : null, baseUrl(),
   ]);
-  const kind = (u: (typeof users)[number]) => (isAdvisor(u as never) ? "admin" : u.subStatus && ACTIVE.has(u.subStatus) ? "paye" : u.premiumGranted ? "offert" : "gratuit");
-  const counts = { paye: 0, offert: 0, gratuit: 0, admin: 0 };
+  const kind = (u: (typeof users)[number]) => (isAdvisor(u as never) ? "admin" : u.subStatus === "trialing" ? "essai" : u.subStatus && ACTIVE.has(u.subStatus) ? "paye" : u.premiumGranted ? "offert" : "gratuit");
+  const counts = { paye: 0, essai: 0, offert: 0, gratuit: 0, admin: 0 };
   users.forEach((u) => counts[kind(u)]++);
   const week = users.filter((u) => Date.now() - u.createdAt.getTime() < 7 * 86400e3).length;
   const needle = q.trim().toLowerCase();
   const list = users
-    .filter((u) => f === "tous" || (f === "premium" ? ["paye", "offert"].includes(kind(u)) : kind(u) === f))
+    .filter((u) => f === "tous" || (f === "premium" ? ["paye", "essai", "offert"].includes(kind(u)) : kind(u) === f))
     .filter((u) => !needle || [u.name, u.email, u.phone ?? ""].some((v) => v.toLowerCase().includes(needle)));
   const d = (x: Date | null) => (x ? x.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
-  const tabs: [string, string][] = [["tous", `Tous (${users.length})`], ["gratuit", `Gratuits (${counts.gratuit})`], ["premium", `Premium (${counts.paye + counts.offert})`]];
+  const tabs: [string, string][] = [["tous", `Tous (${users.length})`], ["gratuit", `Gratuits (${counts.gratuit})`], ["premium", `Premium (${counts.paye + counts.essai + counts.offert})`]];
 
   return (
     <div className="wrap adm">
@@ -44,7 +56,7 @@ export default async function Admin({ searchParams }: P) {
       <div className="kpi4" style={{ marginBottom: 16 }}>
         <Kpi hi icon="chart" title="Inscrits" value={String(users.length)} sub={`+${week} ces 7 derniers jours`} />
         <Kpi icon="coins" title="Premium payants" value={String(counts.paye)} sub={`${(counts.paye * 29.7).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € par mois environ`} />
-        <Kpi icon="spark" title="Premium offerts" value={String(counts.offert)} sub="accès sans paiement" />
+        <Kpi icon="spark" title="Premium offerts" value={String(counts.offert + counts.essai)} sub={counts.essai ? `dont ${counts.essai} avec prélèvement ensuite` : "accès sans paiement"} />
         <Kpi icon="wallet" title="Gratuits" value={String(counts.gratuit)} sub={users.length ? `${Math.round((counts.gratuit / users.length) * 100)} % des inscrits` : "—"} />
       </div>
 
@@ -52,6 +64,13 @@ export default async function Admin({ searchParams }: P) {
         <div><span className="mute sm">Top Pick de la semaine (choisi automatiquement chaque lundi à 9 h, heure de Dubaï)</span>
           <b>{pick ? `${pick.name} · ${pick.symbol}` : "Pas encore choisi"}</b>{pick && <small className="mute">Choisi le {d(pick.pickedAt)}</small>}</div>
         <form action={repickWeekly}><button className="pill-btn">Relancer le choix maintenant</button></form>
+      </section>
+
+      <section className="panel adm-pick">
+        <div><span className="mute sm">Code des clients du programme (Premium offert, puis prélèvement mensuel)</span>
+          <b>{plan?.state === "ok" ? `${monthsOf(plan.days)} mois offerts` : "Lien Whop à régler"}</b>
+          <small className="mute">{plan ? PLAN_MSG[plan.state] : "Whop n'est pas configuré."} {used} client{used > 1 ? "s" : ""} en {used > 1 ? "ont" : "a"} profité.</small></div>
+        <ProgrammeCodeForm code={code ?? ""} link={code && plan?.state === "ok" ? `${base}/abonnement/choix?code=${encodeURIComponent(code)}` : null} />
       </section>
 
       <section className="panel">
@@ -70,14 +89,14 @@ export default async function Admin({ searchParams }: P) {
                     <td><div className="adm-c"><b>{u.name}</b><a href={`mailto:${u.email}`}>{u.email}</a></div></td>
                     <td>{u.phone ? <a href={`tel:${u.phone.replace(/[^+0-9]/g, "")}`}>{u.phone}</a> : <span className="mute">—</span>}</td>
                     <td>{d(u.createdAt)}</td>
-                    <td><span className={`adm-tag ${k}`}>{{ paye: "Premium payant", offert: "Premium offert", gratuit: "Gratuit", admin: "Admin" }[k]}</span></td>
+                    <td><span className={`adm-tag ${k}`}>{{ paye: "Premium payant", essai: "Mois offerts", offert: "Premium offert", gratuit: "Gratuit", admin: "Admin" }[k]}</span></td>
                     <td className="sm">{u.subStatus ? <>{SUB_LABEL[u.subStatus] ?? u.subStatus}{u.currentPeriodEnd && <span className="mute"> · jusqu&apos;au {d(u.currentPeriodEnd)}</span>}</> : <span className="mute">—</span>}</td>
                     <td>{k === "admin" ? <span className="mute sm">Accès admin</span> : (
                       <form action={setScaleMember.bind(null, u.id, !u.scaleMember)}>
                         <button className={`pill-btn${u.scaleMember ? "" : " dark"}`}>{u.scaleMember ? "Retirer Scale" : "Donner Scale"}</button>
                       </form>
                     )}</td>
-                    <td>{k !== "admin" && k !== "paye" && (
+                    <td>{k !== "admin" && k !== "paye" && k !== "essai" && (
                       <form action={setPremiumGrant.bind(null, u.id, !u.premiumGranted)}>
                         <button className={`pill-btn${u.premiumGranted ? "" : " dark"}`}>{u.premiumGranted ? "Retirer Premium" : "Passer Premium"}</button>
                       </form>
