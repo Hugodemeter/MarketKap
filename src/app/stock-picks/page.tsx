@@ -5,12 +5,11 @@ import { market } from "@/lib/market";
 import { money, num, pct, tone } from "@/lib/format";
 import { allPicks, type PickRow } from "@/lib/picks";
 import { livePortfolio, markLiveSeen, type LiveMove } from "@/lib/live";
-import { deleteLiveTrade, editLiveNumbers, editPickNumbers } from "@/lib/actions";
-import { getDb, schema } from "@/db";
-import { like } from "drizzle-orm";
+import { deleteLiveTrade, editPickNumbers } from "@/lib/actions";
 import { CallForm } from "@/components/CallForm";
 import { LiveTradeForm } from "@/components/LiveTradeForm";
 import { AutoRefresh, NotifyBell } from "@/components/LiveWatcher";
+import { PREMIUM, euro } from "@/lib/offers";
 import { PremiumLock } from "@/components/PremiumLock";
 import { Logo } from "@/components/Logo";
 import { EditNumbersForm } from "@/components/EditNumbersForm";
@@ -18,22 +17,21 @@ import { EditNumbersForm } from "@/components/EditNumbersForm";
 // Rédaction par l'IA d'un pick publié : laisser jusqu'à 5 minutes.
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Stock Picks" };
+export const metadata = { title: "Alertes" };
 
 /**
- * Page Stock Picks, version « deux colonnes » (Hugo 21/12) : à gauche les opportunités et la distance
- * à leur objectif (jauge prix d'entrée → cours → objectif), à droite le fil des alertes d'achat et de vente.
- * Sur mobile, un sélecteur Opportunités / Alertes affiche l'une ou l'autre colonne.
+ * Page Alertes (ex-Stock Picks), version S2 « deux colonnes » dans la DA de Découvrir (Hugo 22/12) :
+ * à gauche les alertes d'achat (nos stock picks) en cartes avec leur jauge entrée → objectif, à droite le fil
+ * « Notre portefeuille » (achats et ventes réels, avec leur P&L). Sur mobile, un sélecteur collé en haut affiche
+ * l'une ou l'autre colonne (?vue=portefeuille ; l'ancien ?vue=alertes des notifications y mène aussi).
  */
-const TABS = [["picks", "Stock picks"], ["portefeuille", "En portefeuille"], ["anciens", "Anciens picks"]] as const;
+const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"]] as const;
 type Tab = (typeof TABS)[number][0];
-type Kind = "pf" | "pick" | "old";
 type Row = {
-  key: string; symbol: string; name: string; kind: Kind; day?: boolean; sub: string; currency: string;
-  /** prix de départ de la jauge : cours de publication (pick) ou prix de revient (portefeuille) */
-  entry: number; now: number; perf: number | null; target: number | null; closed?: boolean; weight?: number;
-  /** compte gratuit : nom, logo et cours ne partent pas vers le navigateur */
-  locked?: boolean; id?: string;
+  key: string; symbol: string; name: string; currency: string; sub: string; day?: boolean; old?: boolean;
+  entry: number; now: number; perf: number | null; target: number | null; closed?: boolean;
+  /** compte gratuit : nom, logo et prix ne partent pas vers le navigateur */
+  locked?: boolean; id: string; kind: "pick"; created: Date;
 };
 
 const dShort = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Asia/Dubai" });
@@ -46,225 +44,180 @@ const at = (d: Date) => {
   return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} · ${h}`;
 };
 
-export default async function StockPicksPage({ searchParams }: { searchParams: Promise<{ onglet?: string; vue?: string }> }) {
+export default async function AlertesPage({ searchParams }: { searchParams: Promise<{ onglet?: string; vue?: string }> }) {
   const user = await requireMember();
   const advisor = isAdvisor(user), premium = isPremium(user);
   const { onglet, vue } = await searchParams;
-  const tab: Tab = TABS.some(([k]) => k === onglet) ? (onglet as Tab) : "picks";
+  // Anciennes adresses : ?onglet=anciens, ?onglet=portefeuille (ex-Notre portefeuille), ?vue=alertes (notifications).
+  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : "encours";
+  const pfView = vue === "portefeuille" || vue === "alertes" || onglet === "portefeuille";
 
-  const [picks, live, pfTargets] = await Promise.all([allPicks(), livePortfolio(), lineTargets()]);
+  const [picks, live] = await Promise.all([allPicks(), livePortfolio()]);
   const fresh = picks.filter((r) => r.fresh);
   const old = picks.filter((r) => !r.fresh).sort((a, b) => b.perf - a.perf);
-  // Objectif d'une ligne du portefeuille : celui fixé par l'admin sur la ligne, sinon celui du stock pick en cours sur la même action.
-  const targetOf = new Map(picks.filter((r) => r.status === "open" && r.targetPrice).map((r) => [r.symbol, r.targetPrice as number]));
-  for (const [k, v] of pfTargets) targetOf.set(k, v);
   if (premium) await markLiveSeen(user.id);
-
-  const pfRows: Row[] = live.positions.map((p) => ({
-    key: `pf-${p.symbol}`, symbol: p.symbol, name: p.name, kind: "pf", currency: p.currency,
-    sub: `${pct(p.weight, 0, false)} du portefeuille`, weight: p.weight, entry: p.avgCost, perf: p.perf, now: p.now,
-    target: targetOf.get(p.symbol) ?? null, locked: !premium,
-  }));
-  const pickRow = (c: PickRow, kind: Kind, day = false): Row => ({
-    key: `pk-${c.id}`, symbol: c.symbol, name: c.name, kind, day, currency: c.currency,
-    sub: c.status === "closed" ? `clôturé · publié en ${dMonth(c.createdAt)}` : kind === "old" ? `publié en ${dMonth(c.createdAt)}` : `publié le ${dShort(c.createdAt)}`,
-    entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
-    locked: !premium && kind !== "old", id: c.id,
-  });
-  const rows = tab === "portefeuille" ? pfRows : tab === "anciens" ? old.map((c) => pickRow(c, "old")) : fresh.map((c, i) => pickRow(c, "pick", i === 0));
   const held = new Set(live.positions.map((p) => p.symbol));
 
-  const NOTE: Record<Tab, string> = {
-    picks: "Les 7 derniers stock picks, le pick du jour en premier. La jauge va du cours de publication à notre objectif.",
-    portefeuille: "Ce que nous détenons vraiment. La jauge va de notre prix de revient à l'objectif ; les quantités ne sont jamais montrées.",
-    anciens: "Tous nos anciens stock picks, gagnants comme perdants, du plus performant au moins performant.",
-  };
-  const EMPTY: Record<Tab, string> = {
-    picks: "Le prochain stock pick sera publié demain à 9 h.",
-    portefeuille: "Aucune ligne publiée pour l'instant. Les positions apparaîtront ici dès le premier achat.",
-    anciens: "Chaque nouveau pick fait sortir le plus ancien des 7 picks du moment, qui rejoint alors cette liste.",
-  };
-  const href = (o: { onglet?: string; vue?: string }) => {
+  const perfs = picks.map((c) => c.perf).filter((v) => Number.isFinite(v));
+  const avg = perfs.length ? perfs.reduce((a, b) => a + b, 0) / perfs.length : null;
+
+  const toRow = (c: PickRow, isOld: boolean, day = false): Row => ({
+    key: c.id, id: c.id, kind: "pick", created: c.createdAt, symbol: c.symbol, name: c.name, currency: c.currency, day, old: isOld,
+    sub: c.status === "closed" ? `Clôturée · publiée en ${dMonth(c.createdAt)}` : isOld ? `Publiée en ${dMonth(c.createdAt)}` : day ? "" : `Alerte d'achat · ${dShort(c.createdAt)}`,
+    entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
+    locked: !premium && !isOld,
+  });
+  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true)) : fresh.map((c, i) => toRow(c, false, i === 0));
+  const counts: Record<Tab, number> = { encours: fresh.length, anciennes: old.length };
+
+  const href = (o: { onglet?: Tab; pf?: boolean }) => {
     const q = new URLSearchParams();
-    const t = o.onglet ?? tab, v = o.vue ?? (vue === "alertes" ? "alertes" : "");
-    if (t !== "picks") q.set("onglet", t);
-    if (v) q.set("vue", v);
+    const t = o.onglet ?? tab, v = o.pf ?? pfView;
+    if (t !== "encours") q.set("onglet", t);
+    if (v) q.set("vue", "portefeuille");
     const s = q.toString();
     return s ? `?${s}` : "/stock-picks";
   };
   const recent = live.moves.filter((m) => Date.now() - m.createdAt.getTime() < 48 * 3600_000).length;
-  const mobileView = vue === "alertes" ? "al" : "op";
+  const moves = premium ? live.moves.slice(0, 30) : live.moves.slice(0, 5);
+  const week = (d: Date) => Date.now() - d.getTime() < 7 * 86400_000;
 
   return (
-    <div className="wrap sl sx">
+    <div className="wrap sa" data-m={pfView ? "pf" : "al"}>
       {premium && <AutoRefresh seconds={30} />}
-      <div className="pagehd">
-        <div>
-          <h1 className="lv-h">Stock <em className="sx-em">Picks</em> <span className="lv-live"><i />En direct</span></h1>
-          <p className="mute">Nos opportunités et la distance qui les sépare de leur objectif, à côté du fil de nos alertes d&apos;achat et de vente.</p>
-        </div>
-        {premium && <NotifyBell />}
-      </div>
 
-      <nav className="sx-switch" aria-label="Afficher">
-        <Link href={href({ vue: "" })} scroll={false} aria-current={mobileView === "op" ? "page" : undefined}>Opportunités</Link>
-        <Link href={href({ vue: "alertes" })} scroll={false} aria-current={mobileView === "al" ? "page" : undefined}>Alertes{premium && recent > 0 && <i className="sx-badge">{recent}</i>}</Link>
+      <nav className="sa-seg" aria-label="Afficher">
+        <Link href={href({ pf: false })} scroll={false} aria-current={!pfView ? "page" : undefined}>Alertes d&apos;achat <em>{fresh.length}</em></Link>
+        <Link href={href({ pf: true })} scroll={false} aria-current={pfView ? "page" : undefined}><i className="sa-dot" />Notre portefeuille{premium && recent > 0 && <b className="sa-badge">{recent}</b>}</Link>
       </nav>
 
-      <div className="sx-grid" data-m={mobileView}>
-        <section className="sx-card sx-ops">
-          <div className="sx-hd">
-            <h2>Opportunités</h2>
-            <nav className="sx-tabs" aria-label="Liste">
-              {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}</Link>)}
-            </nav>
+      <div className="sa-cols">
+        <section className="sa-colA" aria-labelledby="sa-h1">
+          <div className="sa-hd">
+            <h1 id="sa-h1">Alertes <em className="sx-em">d&apos;achat</em></h1>
+            <p>Une par jour à 9 h{avg != null && <> · <b className={tone(avg)}>{pct(avg)}</b> en moyenne depuis leur publication</>}</p>
           </div>
-          <p className="sx-note">{NOTE[tab]}</p>
-          {rows.length ? rows.map((r) => <Line key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />) : <p className="sx-empty mute">{EMPTY[tab]}</p>}
-          {!premium && tab !== "anciens" && rows.length > 0 && (
-            <div className="sx-lock"><PremiumLock compact title="Voyez les actions et nos objectifs" text="Le pick du jour et les 7 picks du moment, les actions de notre portefeuille avec leur poids et nos prix d'achat, et une alerte dès qu'un mouvement est publié." /></div>
+          <nav className="sa-chips" aria-label="Liste">
+            {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}<em>{counts[k]}</em></Link>)}
+          </nav>
+          {rows.length ? (
+            <div className="sa-list">{rows.map((r) => <Card key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />)}</div>
+          ) : <p className="sa-empty">{tab === "anciennes" ? "Chaque nouvelle alerte fait sortir la plus ancienne des 7 alertes en cours, qui rejoint alors cette liste." : "La prochaine alerte sera publiée demain à 9 h."}</p>}
+          {!premium && tab === "encours" && rows.length > 0 && (
+            <div className="sa-lock"><PremiumLock compact title="Découvre quelles actions se cachent derrière" text="Chaque alerte dès sa publication, son analyse, son objectif, et nos achats et ventes en direct, avec une notification sur ton téléphone." /></div>
           )}
         </section>
 
-        <section className="sx-card sx-feed">
-          <div className="sx-hd">
-            <h2>Alertes</h2>
-            <small className="mute">achats et ventes de notre portefeuille</small>
+        <section className="sa-feed" aria-labelledby="sa-pf">
+          <div className="sa-fhd">
+            <div><h2 id="sa-pf">Notre <em className="sx-em">portefeuille</em></h2><p className="sa-sub">Nos vrais achats et ventes, en direct.</p></div>
+            <span className="sa-live"><i />En direct</span>
           </div>
-          {!premium ? (
-            <>
-              {live.moves.length > 0 && <ol className="sx-alerts">{live.moves.slice(0, 5).map((m) => <Alert key={m.id} m={m} advisor={false} locked />)}</ol>}
-              <div className="sx-lock"><PremiumLock compact title="Nos alertes d'achat et de vente" text="Chaque achat et chaque vente de notre portefeuille, au moment où nous le faisons, avec une notification sur votre téléphone." /></div>
-            </>
-          ) : live.moves.length ? (
-            <ol className="sx-alerts">
-              {live.moves.slice(0, 30).map((m) => <Alert key={m.id} m={m} advisor={advisor} />)}
+          {moves.length ? (
+            <ol className="sa-mvs">
+              {moves.map((m, i) => (
+                <Move key={m.id} m={m} advisor={advisor} locked={!premium}
+                  label={i === 0 ? (week(m.createdAt) ? "Cette semaine" : "Plus tôt") : week(moves[i - 1].createdAt) && !week(m.createdAt) ? "Plus tôt" : undefined} />
+              ))}
             </ol>
-          ) : <p className="sx-empty mute">Nos alertes d&apos;achat et de vente s&apos;afficheront ici, au moment où nous les passons.</p>}
-          {advisor && <div className="sx-foot"><Link href="/admin/notre-portefeuille" className="mute sm">Gérer comme un portefeuille →</Link></div>}
+          ) : <p className="sa-empty">Nos achats et ventes s&apos;afficheront ici, au moment où nous les passons.</p>}
+          {premium && <div className="sa-push"><span><b>Alertes sur mon téléphone</b><small>Une notification à chaque achat ou vente</small></span><NotifyBell /></div>}
+          {advisor && <div className="sa-more"><Link href="/admin/notre-portefeuille">Gérer comme un portefeuille →</Link></div>}
         </section>
       </div>
 
       {advisor && (
         <div className="sx-admin">
           <section className="panel">
-            <div className="phd"><h2>Publier une alerte</h2><span className="mute sm">Achat ou vente sur notre portefeuille, avec notification aux membres</span></div>
+            <div className="phd"><h2>Publier un mouvement</h2><span className="mute sm">Achat ou vente sur notre portefeuille, avec notification aux membres</span></div>
             <LiveTradeForm />
           </section>
           <section className="panel">
-            <h2>Publier un stock pick</h2><p className="mute sm">Le pick du jour est choisi automatiquement chaque matin à 9 h. Vous pouvez aussi publier le vôtre, avec votre thèse et votre objectif.</p><CallForm />
+            <h2>Publier une alerte d&apos;achat</h2><p className="mute sm">L&apos;alerte du jour est choisie automatiquement chaque matin à 9 h. Vous pouvez aussi publier la vôtre, avec votre thèse et votre objectif.</p><CallForm />
           </section>
         </div>
       )}
 
-      <p className="note">Performance des stock picks depuis le cours du jour de publication ; performance du portefeuille depuis l&apos;achat, sur notre prix de revient. Les objectifs sont nos propres estimations, pas une garantie. Hors frais et dividendes. Tous nos anciens stock picks sont listés, gagnants comme perdants. Ces informations portent sur nos propres choix et ne constituent pas un conseil en investissement personnalisé. Les performances passées ne préjugent pas des performances futures ; investir en Bourse comporte un risque de perte en capital.</p>
+      <p className="note sa-note">Performance des alertes depuis le cours du jour de publication ; performance du portefeuille depuis l&apos;achat, sur notre prix de revient. Les objectifs sont nos propres estimations, pas une garantie. Hors frais et dividendes. Toutes nos anciennes alertes sont listées, gagnantes comme perdantes. Ces informations portent sur nos propres choix et ne constituent pas un conseil en investissement personnalisé. Les performances passées ne préjugent pas des performances futures ; investir en Bourse comporte un risque de perte en capital.</p>
+
+      {!premium && <Link className="sa-stk" href="/abonnement">Débloquer les noms · {euro(PREMIUM.daily)} / jour<i aria-hidden="true">→</i></Link>}
     </div>
   );
 }
 
-/** Objectifs posés par l'admin sur les lignes du portefeuille (app_settings pftarget:SYM). */
-async function lineTargets() {
-  const db = await getDb();
-  const rows = await db.select().from(schema.appSettings).where(like(schema.appSettings.key, "pftarget:%")).catch(() => []);
-  return rows.map((r) => [r.key.slice(9), Number(r.value)] as const).filter(([, v]) => v > 0);
-}
-
-/** Admin : petit formulaire en ligne pour corriger le prix d'achat et l'objectif (pick ou ligne du portefeuille). */
+/** Admin : petit formulaire en ligne pour corriger le prix d'entrée et l'objectif d'une alerte. */
 function EditNumbers({ r }: { r: Row }) {
-  const pf = r.kind === "pf";
   const fmt = (v?: number | null) => (v == null ? "" : String(Math.round(v * 100) / 100));
-  return <EditNumbersForm action={pf ? editLiveNumbers.bind(null, r.symbol) : editPickNumbers.bind(null, r.id!)} name={r.name} pf={pf} currency={r.currency}
-    price={fmt(r.entry)} target={fmt(r.target)} more={pf ? undefined : `/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
+  return <EditNumbersForm action={editPickNumbers.bind(null, r.id)} name={r.name} pf={false} currency={r.currency}
+    price={fmt(r.entry)} target={fmt(r.target)} more={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
 }
 
-/** Jauge prix d'entrée → cours → objectif. Sous le prix d'entrée, le curseur reste au départ. */
+/** Jauge prix d'entrée → objectif, avec le « % du chemin ». Compte gratuit : les prix ne sont pas envoyés. */
 function Gauge({ r }: { r: Row }) {
-  const cur = (v: number) => money(v, r.currency);
-  if (r.target == null || !(r.target > r.entry)) {
-    return <div className="sx-gl"><span>{r.kind === "pf" ? "PRU" : "Entrée"} <b>{cur(r.entry)}</b></span><span>Cours <b>{Number.isFinite(r.now) ? cur(r.now) : "—"}</b></span><span>Objectif <b>{r.target != null ? cur(r.target) : "à venir"}</b></span></div>;
-  }
-  const g = Math.max(0, Math.min(1, (r.now - r.entry) / (r.target - r.entry)));
-  const below = r.now < r.entry;
+  const cur = (v: number) => (r.locked ? <b className="lv-blur" aria-hidden>000,00</b> : <b>{money(v, r.currency)}</b>);
+  const ok = r.target != null && r.target > r.entry && Number.isFinite(r.now);
+  const g = ok ? Math.max(0, Math.min(1, (r.now - r.entry) / (r.target! - r.entry))) : 0;
+  const below = ok && r.now < r.entry;
   const pos = `${(g * 100).toFixed(1)}%`;
-  const shift = below || g < 0.2 ? "-7px" : g > 0.8 ? "calc(-100% + 7px)" : "-50%";
   return (
-    <>
-      <div className="sx-gauge" role="img" aria-label={below ? "Cours sous le prix d'entrée" : `${Math.round(g * 100)} % du chemin vers l'objectif`}>
-        <b className={below ? "neg" : undefined} style={{ width: below ? "3%" : pos }} />
-        <i style={{ left: pos }} />
-        <u style={{ left: pos, transform: `translateX(${shift})` }}>{below ? (r.kind === "pf" ? "sous notre prix de revient" : "sous le prix d'entrée") : g >= 1 ? "objectif atteint" : `${Math.round(g * 100)} % du chemin`}</u>
+    <div className="sa-gz">
+      <div className="sa-tk" role="img" aria-label={!ok ? "Objectif à venir" : below ? "Cours sous le prix d'entrée" : `${Math.round(g * 100)} % du chemin vers l'objectif`}>
+        {ok && <><b className={below ? "neg" : undefined} style={{ width: below ? "3%" : pos }} /><i style={{ left: pos }} /></>}
       </div>
-      <div className="sx-gl"><span>{r.kind === "pf" ? "PRU" : "Entrée"} <b>{cur(r.entry)}</b></span><span>Cours <b>{cur(r.now)}</b></span><span>Objectif <b>{cur(r.target)}</b></span></div>
-    </>
-  );
-}
-
-function Line({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean }) {
-  const upside = r.target && Number.isFinite(r.now) && r.now > 0 ? r.target / r.now - 1 : null;
-  const goal = r.target && r.entry ? r.target / r.entry - 1 : null;
-  const period = r.kind === "pf" ? "depuis l'achat" : "depuis le pick";
-  if (r.locked) {
-    // Compte gratuit : ni nom ni cours ; l'objectif en % et la performance restent lisibles pour donner envie (Hugo 21/12).
-    return (
-      <div className="sx-row">
-        <span className="mp-as"><i className="lv-ghost-logo" style={{ width: 34, height: 34 }} /><span><b className="lv-blur" aria-hidden>Réservé</b><small className="lv-blur" aria-hidden>Action Premium</small></span></span>
-        <div className="sx-gw"><div className="sx-gl"><span>Objectif <b>{goal != null ? pct(goal, 0) : "à venir"}</b></span></div></div>
-        <div className="sx-perf">{r.perf != null ? <><b className={tone(r.perf)}>{pct(r.perf)}</b><small>{period}</small></> : <span className="mute">🔒</span>}</div>
-      </div>
-    );
-  }
-  const link = `/actions/${encodeURIComponent(r.symbol)}${r.kind === "pf" ? "" : "?onglet=analyse"}`;
-  return (
-    <div className="sx-row">
-      <div className="sx-who">
-        <Link href={link} className="mp-as">
-          <Logo symbol={r.symbol} name={r.name} src={market.logo(r.symbol)} size={34} />
-          <span>
-            <b>{r.name}</b>
-            <small>{r.day && <em className="sx-day">Pick du jour</em>}{r.kind !== "pf" && held && !r.closed && <em className="sx-held">En portefeuille</em>}{r.sub}</small>
-          </span>
-        </Link>
-        {advisor && <EditNumbers r={r} />}
-      </div>
-      <div className="sx-gw"><Gauge r={r} /></div>
-      <div className="sx-perf">
-        <b className={tone(r.perf)}>{pct(r.perf)}</b>
-        <small>{r.closed ? "clôturé" : upside == null ? period : upside <= 0 ? "objectif atteint" : `${pct(upside, 0)} restant`}</small>
+      <div className="sa-gl">
+        <span>Entrée {cur(r.entry)}</span>
+        {ok && <span className="sa-pth">{below ? "sous l'entrée" : g >= 1 ? "objectif atteint" : `${Math.round(g * 100)} % du chemin`}</span>}
+        <span className="sa-gobj">Objectif {r.target != null ? cur(r.target) : <b>bientôt</b>}</span>
       </div>
     </div>
   );
 }
 
-function Alert({ m, advisor, locked }: { m: LiveMove; advisor: boolean; locked?: boolean }) {
+function Card({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean }) {
+  const goal = r.target && r.entry ? r.target / r.entry - 1 : null;
+  const left = r.target && Number.isFinite(r.now) && r.now > 0 ? r.target / r.now - 1 : null;
+  const sub = <small>{r.day && <em className="sa-new">Nouveau</em>}{!r.locked && held && !r.closed && !r.old && <em className="sa-held">En portefeuille</em>}{r.day ? (dShort(r.created) === dShort(new Date()) ? "Aujourd'hui" : dShort(r.created)) : held && !r.locked && !r.old ? r.sub.replace("Alerte d'achat · ", "") : r.sub}</small>;
+  const who = r.locked ? (
+    <span className="sa-who"><img src="/brand/mk-logo.png" alt="" width={42} height={42} className="sa-mk" /><span><b className="lv-blur" aria-hidden>Réservé</b><span className="dx-sr">Alerte réservée aux membres Premium</span>{sub}</span></span>
+  ) : (
+    <Link href={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse`} className="sa-who">
+      <Logo symbol={r.symbol} name={r.name} src={market.logo(r.symbol)} size={42} />
+      <span><b>{r.name}</b>{sub}</span>
+    </Link>
+  );
+  return (
+    <article className={`sa-card${r.day ? " day" : ""}`}>
+      <div className="sa-row">{who}{r.perf != null && Number.isFinite(r.perf) && <span className={`sa-gn ${tone(r.perf)}`}>{pct(r.perf)}</span>}</div>
+      {!r.old && <Gauge r={r} />}
+      <div className="sa-ft">
+        {r.old ? <span>{r.closed ? "Clôturée" : "Depuis la publication"}</span> : <span>Objectif <b>{goal != null ? pct(goal) : "bientôt"}</b></span>}
+        {!r.old && <span>Potentiel restant <b>{left == null ? "—" : left <= 0 ? "atteint" : pct(left, 0)}</b></span>}
+      </div>
+      {advisor && <div className="sa-adm"><EditNumbers r={r} /></div>}
+    </article>
+  );
+}
+
+function Move({ m, advisor, locked, label }: { m: LiveMove; advisor: boolean; locked?: boolean; label?: string }) {
   const buy = m.side === "buy";
   const fresh = Date.now() - m.createdAt.getTime() < 48 * 3600_000;
   const detail = `${m.kind}${m.weightAfter != null && m.kind !== "Vente totale" && m.kind !== "Vente" ? ` · ${pct(m.weightAfter, 0, false)} du portefeuille` : ""}`;
-  const pnl = m.pnl != null && (
-    <div className="sx-pnl"><b className={tone(m.pnl)}>{pct(m.pnl)}</b><small>{m.realized ? "réalisé" : "depuis l'achat"}</small></div>
-  );
-  const head = <div className="sx-at"><span className={`sx-tag ${buy ? "buy" : "sell"}`}>{buy ? "Achat" : "Vente"}</span><time dateTime={m.createdAt.toISOString()}>{at(m.createdAt)}</time></div>;
-  if (locked) {
-    // Compte gratuit : nom, logo, prix et commentaire ne partent pas ; seuls le type, la date et le P&L restent lisibles.
-    return (
-      <li className={fresh ? "new" : undefined}>
-        <i className="lv-ghost-logo" style={{ width: 34, height: 34 }} />
-        <div>{head}<b className="lv-blur" aria-hidden>Action Premium</b><p>{m.kind}</p></div>
-        {pnl || <span />}
-      </li>
-    );
-  }
   return (
-    <li className={fresh ? "new" : undefined}>
-      <Link href={`/actions/${encodeURIComponent(m.symbol)}`} aria-label={m.name}><Logo symbol={m.symbol} name={m.name} src={market.logo(m.symbol)} size={34} /></Link>
-      <div>
-        {head}
-        <b>{m.name}</b> <span className="mute">à {money(m.price, m.currency)}</span>
-        <p>{detail}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}{m.note ? ` · ${m.note}` : ""}</p>
-      </div>
-      <div className="sx-side">
-        {pnl}
-        {advisor && <form action={deleteLiveTrade.bind(null, m.id)}><button className="lv-del" aria-label="Supprimer ce mouvement" title="Supprimer">×</button></form>}
-      </div>
-    </li>
+    <>
+      {label && <li className="sa-lbl" aria-hidden>{label}</li>}
+      <li className={`sa-mv${fresh ? " new" : ""}`}>
+        {locked ? <img src="/brand/mk-logo.png" alt="" width={40} height={40} className="sa-mk" />
+          : <Link href={`/actions/${encodeURIComponent(m.symbol)}`} aria-label={m.name} className="sa-ml"><Logo symbol={m.symbol} name={m.name} src={market.logo(m.symbol)} size={30} /></Link>}
+        <div className="sa-mb">
+          <div className="sa-mh"><span className={buy ? "buy" : "sell"}>{buy ? "Achat" : "Vente"}</span><time dateTime={m.createdAt.toISOString()}>{at(m.createdAt)}</time></div>
+          {locked ? <b className="lv-blur" aria-hidden>Action Premium</b> : <><b>{m.name}</b> <span className="mute">à {money(m.price, m.currency)}</span></>}
+          <p>{locked ? m.kind : detail}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}{!locked && m.note ? ` · ${m.note}` : ""}</p>
+        </div>
+        <div className="sa-mr">
+          {m.pnl != null && <><span className={`sa-gn ${tone(m.pnl)}`}>{pct(m.pnl)}</span><small>{m.realized ? "réalisé" : "depuis l'achat"}</small></>}
+          {advisor && <form action={deleteLiveTrade.bind(null, m.id)}><button className="lv-del" aria-label="Supprimer ce mouvement" title="Supprimer">×</button></form>}
+        </div>
+      </li>
+    </>
   );
 }
