@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Icon } from "./Icon";
 import { NewPortfolioButton, PortfolioMenu } from "./PortfolioControls";
+import { openModal } from "@/lib/modal";
 
 const TABS = [["aujourdhui", "Aujourd'hui"], ["positions", "Positions"], ["analyse", "Analyse"]] as const;
 
@@ -20,9 +21,9 @@ export function MobileTabs({ today, positions, analysis }: { today: React.ReactN
   };
   return (
     <>
-      <div className="mh-tabs" role="tablist" aria-label="Mon portefeuille">
+      <div className="mh-bar"><div className="mh-tabs" role="tablist" aria-label="Mon portefeuille">
         {TABS.map(([k, l]) => <button key={k} type="button" role="tab" id={`mh-t-${k}`} aria-controls={`mh-p-${k}`} aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}
-      </div>
+      </div></div>
       {([["aujourdhui", today], ["positions", positions], ["analyse", analysis]] as const).map(([k, el]) => (
         <div key={k} role="tabpanel" id={`mh-p-${k}`} aria-labelledby={`mh-t-${k}`} hidden={tab !== k}>{el}</div>
       ))}
@@ -30,26 +31,25 @@ export function MobileTabs({ today, positions, analysis }: { today: React.ReactN
   );
 }
 
-/** Nom du portefeuille en haut de l'accueil : ouvre le choix, la création, le renommage et la suppression. */
-export function PortfolioPicker({ portfolios, current }: { portfolios: { id: string; name: string }[]; current?: { id: string; name: string } }) {
+/** Nom du portefeuille en haut de l'accueil : ouvre le choix (un portefeuille, ou « Total » qui les réunit), la création, le renommage et la suppression. */
+export function PortfolioPicker({ portfolios, total, current }: { portfolios: { id: string; name: string; value: string }[]; total: string; current?: { id: string; name: string } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const params = useSearchParams();
   const close = () => ref.current?.close();
-  const href = (id?: string) => {
+  const line = (id: string, name: string, value: string, on: boolean, hint?: string) => {
     const p = new URLSearchParams(params);
-    if (id) p.set("pf", id); else p.delete("pf");
-    return `/tableau-de-bord${p.size ? `?${p}` : ""}`;
+    p.set("pf", id);
+    return <Link key={id} className="ms-ln" href={`/tableau-de-bord?${p}`} onClick={close} aria-current={on ? "true" : undefined}><span>{name}{hint && <small>{hint}</small>}</span><em>{value}</em><i>{on && <Icon name="check" size={20} />}</i></Link>;
   };
-  const many = portfolios.length > 1;
   return (
     <>
-      <button type="button" className="mh-pf" onClick={() => ref.current?.showModal()}><span>{current?.name ?? "Tous mes portefeuilles"}</span><Icon name="chev" size={18} /></button>
+      <button type="button" className="mh-pf" onClick={() => openModal(ref.current)}><span>{current?.name ?? "Total"}</span><Icon name="chev" size={18} /></button>
       <dialog ref={ref} className="modal ms" aria-label="Mes portefeuilles" onClick={(e) => { if (e.target === ref.current) close(); }}>
         <div className="modal-in">
           <button type="button" className="ms-grip" onClick={close} aria-label="Fermer" />
           <h2>Mes portefeuilles</h2>
-          {many && <Link className="ms-ln" href={href()} onClick={close} aria-current={!current ? "true" : undefined}><span>Tous mes portefeuilles</span>{!current && <Icon name="check" size={20} />}</Link>}
-          {portfolios.map((p) => <Link key={p.id} className="ms-ln" href={href(many ? p.id : undefined)} onClick={close} aria-current={current?.id === p.id ? "true" : undefined}><span>{p.name}</span>{current?.id === p.id && <Icon name="check" size={20} />}</Link>)}
+          {line("total", "Total", total, !current, "Tous mes portefeuilles réunis")}
+          {portfolios.map((p) => line(p.id, p.name, p.value, current?.id === p.id))}
           <div className="ms-pf">
             <NewPortfolioButton />
             {current && <PortfolioMenu id={current.id} name={current.name} />}

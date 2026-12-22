@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef } from "react";
 import { createPortfolio, deletePortfolio, renamePortfolio, type FormState } from "@/lib/actions";
+import { openModal } from "@/lib/modal";
 
 function NameDialog({ label, title, initial, act }: { label: string; title: string; initial?: string; act: (s: FormState, fd: FormData) => Promise<FormState> }) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -33,7 +34,7 @@ export function PortfolioMenu({ id, name }: { id: string; name: string }) {
   return (
     <>
       <NameDialog label="Renommer" title="Renommer le portefeuille" initial={name} act={renamePortfolio.bind(null, id)} />
-      <button className="x" onClick={() => del.current?.showModal()}>Supprimer</button>
+      <button className="x" onClick={() => openModal(del.current)}>Supprimer</button>
       <dialog ref={del} className="dlg">
         <form action={deletePortfolio.bind(null, id)}>
           <h2 style={{ margin: 0 }}>Supprimer « {name} » ?</h2>

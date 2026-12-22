@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import type { Earning } from "@/lib/market/types";
 import { compact, money, pct, tone } from "@/lib/format";
+import { openModal } from "@/lib/modal";
 
 const fmtDate = (d: string) => (d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const WHEN: Record<string, string> = { BeforeMarket: "avant l'ouverture", AfterMarket: "après la clôture", bmo: "avant l'ouverture", amc: "après la clôture" };
@@ -21,7 +22,7 @@ export function EarningsDialog({ symbol, earnings, currency, children }: { symbo
 
   return (
     <>
-      <button type="button" className="ks-btn" onClick={() => ref.current?.showModal()}>{children}</button>
+      <button type="button" className="ks-btn" onClick={() => openModal(ref.current)}>{children}</button>
       <dialog ref={ref} className="modal ern" aria-labelledby="ern-title" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
         <div className="modal-in">
           <div className="phd"><h2 id="ern-title">Résultats trimestriels · {symbol.replace(/\.US$/, "")}</h2><button type="button" className="x" onClick={() => ref.current?.close()} aria-label="Fermer">✕</button></div>

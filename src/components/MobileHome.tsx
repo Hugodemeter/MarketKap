@@ -38,7 +38,7 @@ function Sectors({ sectors, total, count }: { sectors: [string, number][]; total
  * Accueil sur téléphone (Hugo, 22/12) : Accueil et Portefeuille réunis en une page à trois onglets.
  * L'ordinateur garde ses deux pages. `news` est rendu par la page, qui l'utilise aussi sur ordinateur.
  */
-export function MobileHome({ portfolios, current, txs, stats: s, premium, news }: { portfolios: Pf[]; current?: Pf; txs: Transaction[]; stats: Awaited<ReturnType<typeof portfolioStats>>; premium: boolean; news: React.ReactNode }) {
+export function MobileHome({ portfolios, total: all, current, txs, stats: s, premium, news }: { portfolios: (Pf & { value: string })[]; total: string; current?: Pf; txs: Transaction[]; stats: Awaited<ReturnType<typeof portfolioStats>>; premium: boolean; news: React.ReactNode }) {
   const { base, total, cost } = s;
   const rows = s.rows.map((r) => ({ ...r, name: shortName(r.name) }));
   if (!portfolios.length) return (
@@ -69,7 +69,7 @@ export function MobileHome({ portfolios, current, txs, stats: s, premium, news }
   return (
     <div className="mh only-m">
       <div className="mh-top">
-        <PortfolioPicker portfolios={portfolios} current={current} />
+        <PortfolioPicker portfolios={portfolios} total={all} current={current} />
         <AddStockDialog portfolios={addTo} className="mh-add"><Icon name="plus" size={21} /><span className="dx-sr">Ajouter une action</span></AddStockDialog>
       </div>
       <MobileTabs
@@ -91,7 +91,7 @@ export function MobileHome({ portfolios, current, txs, stats: s, premium, news }
           <Suspense fallback={<p className="mute">Chargement…</p>}><LastAlert premium={premium} /></Suspense>
           {rows.length > 0 && <><div className="mh-h"><h2>Actualités de mes actions</h2></div>{news}</>}
         </>}
-        positions={<>{sum}<MobilePositions rows={mrows} base={base} /></>}
+        positions={<>{sum}<MobilePositions rows={mrows} base={base} where={!current && portfolios.length > 1} /></>}
         analysis={<>
           {sum}
           <div className="mh-h"><h2>Répartition</h2></div>
