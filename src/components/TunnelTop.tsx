@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-const STEPS = ["Offre", "Options et paiement", "Ton compte"];
+const STEPS = ["Offre", "Paiement", "Ton compte"];
 
-/** Barre du tunnel de paiement : logo + étapes (1 Offre, 2 Options et paiement, 3 Ton compte). */
+/** Barre du tunnel de paiement : logo + étapes (1 Offre, 2 Paiement, 3 Ton compte). */
 export function TunnelTop({ step }: { step: 1 | 2 | 3 }) {
   return (
     <header className="tn-top">
