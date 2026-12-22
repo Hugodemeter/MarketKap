@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const premium = isPremium(user);
   const liveNew = await unseenLive(user, premium).catch(() => 0);
   return (
-    <html lang="fr" data-theme="light" suppressHydrationWarning>
+    <html lang="fr" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />

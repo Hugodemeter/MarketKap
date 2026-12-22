@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
 import { PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
-import { checkProgramme, normalizeCode, whopEnabled, whopWelcomePromo } from "@/lib/whop";
+import { checkProgramme, normalizeCode, whopEnabled, whopPromoRefused, whopWelcomePromo } from "@/lib/whop";
 import { frDate, monthsOf } from "@/lib/programme";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
@@ -13,48 +13,39 @@ export const metadata = { title: "Tes options" };
 
 const perks = (o: Offer) => o.perks.filter((p) => !p.startsWith("Tout ce qu"));
 
-function annual(o: Offer, badge?: string): TunnelOption {
-  const full = o.monthly * 12;
-  const pct = Math.round((1 - o.yearly / full) * 100);
+const option = (o: Offer, period: "mensuel" | "annuel"): TunnelOption => {
+  if (period === "mensuel") return { key: `${o.id}_mensuel`, offer: o.id, period, name: `${o.name} mensuel`, title: o.name, price: euro(o.monthly), suffix: "/mois", amount: euro(o.monthly), then: "Renouvelé chaque mois. Sans engagement, résiliable en un clic." };
   return {
-    key: `${o.id}_annuel`, offer: o.id, period: "annuel", name: `${o.name} Annuel`, title: `${o.name} Annuel`,
-    sub: `soit ${euro(+(o.yearly / 12).toFixed(2))} par mois, ${euro(Math.round(full - o.yearly))} économisés sur l'année`,
-    price: euro(o.yearly), suffix: " /an", amount: euro(o.yearly), old: euro(Math.round(full * 100) / 100), save: pct > 0 ? `−${pct} %` : undefined,
-    badge, perks: [`Tout ${o.name}, pendant 12 mois`, ...perks(o).slice(0, 2), "Prix bloqué un an"],
+    key: `${o.id}_annuel`, offer: o.id, period, name: `${o.name} annuel`, title: o.name,
+    price: euro(+(o.yearly / 12).toFixed(2)), suffix: "/mois", amount: euro(o.yearly), old: euro(Math.round(o.monthly * 1200) / 100),
+    then: `${euro(o.yearly)} en une fois pour 12 mois, au lieu de ${euro(Math.round(o.monthly * 1200) / 100)}.`,
   };
-}
-const monthly = (o: Offer, title: string, sub: string): TunnelOption => ({
-  key: `${o.id}_mensuel`, offer: o.id, period: "mensuel", name: `${o.name} Mensuel`, title, sub, price: euro(o.monthly), suffix: " /mois", amount: euro(o.monthly),
-});
+};
 
 /** Offre de bienvenue : premier mois remisé par le code promo Whop, puis plein tarif. */
 const welcomeMonthly = (): TunnelOption => {
   const first = euro(welcomePrice(PREMIUM));
   return {
-    ...monthly(PREMIUM, `Premium mensuel, -${WELCOME.percent} % offerts`, `Puis ${euro(PREMIUM.monthly)} par mois dès le 2e mois`),
-    price: first, suffix: " aujourd'hui", amount: first, old: euro(PREMIUM.monthly), promo: WELCOME.code,
+    ...option(PREMIUM, "mensuel"), price: first, suffix: "le 1er mois", amount: first, old: euro(PREMIUM.monthly), promo: WELCOME.code, save: `-${WELCOME.percent} %`,
     then: `Puis ${euro(PREMIUM.monthly)} par mois à partir du 2e mois, sans engagement.`,
   };
 };
 
-/** Clients du programme : Premium mensuel offert pendant l'essai Whop, puis plein tarif chaque mois. */
-const programmeMonthly = (code: string, days: number): TunnelOption => {
+/** Mois offerts par un code d'accès : essai Whop, puis plein tarif chaque mois. */
+const freeMonths = (code: string, days: number): TunnelOption => {
   const first = frDate(new Date(Date.now() + days * 86400_000));
-  const months = monthsOf(days);
   return {
-    ...monthly(PREMIUM, `Premium, ${months} mois offerts`, `Puis ${euro(PREMIUM.monthly)} par mois à partir du ${first}`),
-    price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Programme", code,
-    perks: [`Tout Premium pendant ${months} mois`, ...perks(PREMIUM).slice(0, 2), "Résiliable à tout moment avant le premier prélèvement"],
+    ...option(PREMIUM, "mensuel"), name: `Premium, ${monthsOf(days)} mois offerts`, price: euro(0), suffix: "aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), code, save: `${monthsOf(days)} mois offerts`,
     then: `Premier prélèvement le ${first} : ${euro(PREMIUM.monthly)}, puis ${euro(PREMIUM.monthly)} chaque mois. Ta carte est enregistrée aujourd'hui, sans être débitée. Tu peux résilier avant cette date sans rien payer.`,
   };
 };
 const CODE_MSG = {
-  invalide: "Ce code n'est pas valable. Vérifie-le auprès de l'équipe.",
+  invalide: "Ce code n'est pas valable.",
   deja: "Tu as déjà profité de ce code.",
   indispo: "Ce code n'est pas encore actif. Réessaie un peu plus tard.",
 };
 
-/** Étape « Options et paiement » du tunnel : l'annuel est présélectionné, le compte se crée après le paiement. */
+/** Étape « Options et paiement » du tunnel : la formule cliquée est présélectionnée, le compte se crée après le paiement. */
 export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string }> }) {
   const q = await searchParams;
   const code = normalizeCode(q.code);
@@ -77,41 +68,35 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
   }
 
   const programme = code ? await checkProgramme(code, user?.id) : null;
-  const free = programme && typeof programme !== "string" ? programmeMonthly(code, programme.days) : null;
-  const codeError = typeof programme === "string" ? CODE_MSG[programme] : null;
-  const welcome = o.id === "premium" && !!user && welcomeEligible(user);
-  const promo = welcome ? await whopWelcomePromo() : "absent";
-  const plain = monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ");
-  const options: TunnelOption[] = free ? [free] : o.id === "vip"
-    ? [annual(VIP, "Meilleure offre"), monthly(VIP, "VIP mensuel", "Ta formule de départ")]
-    : [annual(PREMIUM, "Meilleure offre"), monthly(VIP, "Passer VIP", "Premium + assistant IA et suivi personnalisé"), promo === "ok" ? welcomeMonthly() : promo === "inconnu" ? { ...plain, promo: WELCOME.code } : plain];
-  const summary = { premium: perks(PREMIUM).slice(0, 4), vip: perks(VIP).slice(0, 4) };
-  const vipOf: Record<string, string> = free ? {} : { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
-  // Un VIP annuel doit exister dans la liste pour l'interrupteur « Ajouter VIP » depuis l'annuel.
-  if (o.id === "premium" && !free) options.push({ ...annual(VIP), key: "vip_annuel", title: "VIP Annuel", sub: `${euro(VIP.yearly)} par an`, badge: undefined, hidden: true });
+  const free = programme && typeof programme !== "string" ? freeMonths(code, programme.days) : null;
+  const welcome = !!user && welcomeEligible(user);
+  // Tout autre code est un code promo Whop : appliqué par le formulaire de paiement, qui affiche le montant remisé.
+  const typed = programme === "invalide" && !(welcome && code === WELCOME.code);
+  const refused = typed && (await whopPromoRefused(code));
+  const promoCode = typed && !refused ? code : null;
+  const codeError = refused ? CODE_MSG.invalide : programme === "deja" || programme === "indispo" ? CODE_MSG[programme] : null;
+  const promo = welcome && !promoCode ? await whopWelcomePromo() : "absent";
+  const plain = option(PREMIUM, "mensuel");
+  const monthly = promo === "ok" ? welcomeMonthly() : promo === "inconnu" ? { ...plain, promo: WELCOME.code } : plain;
+  const options: TunnelOption[] = free ? [free]
+    : [monthly, option(VIP, "mensuel"), option(PREMIUM, "annuel"), option(VIP, "annuel")].map((x) => (promoCode ? { ...x, promo: promoCode } : x));
+  const summary = { premium: perks(PREMIUM).slice(0, 4), vip: ["Tout Premium", ...perks(VIP).slice(0, 3)] };
 
   return (
     <div className="tn">
       <TunnelTop step={2} />
       <div className="tn-page">
-        <div className="tn-head"><h1>Tes options</h1><span className="mute sm">Sans engagement · résiliable en un clic</span></div>
-        <Tunnel key={free ? "programme" : "offres"} options={options} initial={free ? free.key : q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
-        <div className="tn-know">
-          {!free && (
-            <form className="tn-code" action="/abonnement/choix">
-              <input type="hidden" name="offre" value="premium" />
-              <label htmlFor="tn-code">Tu es client du programme ?</label>
-              <span><input id="tn-code" name="code" defaultValue={code} placeholder="Ton code" autoComplete="off" autoCapitalize="characters" required /><button className="pill-btn dark">Appliquer</button></span>
-              {codeError && <p className="pay-err" role="alert">{codeError}</p>}
-            </form>
-          )}
-          <b>Bon à savoir</b>
-          <p>✓ Accès immédiat : {user ? "ton abonnement s'active sur ton compte dès le paiement." : free ? "tu crées ton mot de passe juste après avoir enregistré ta carte." : "tu crées ton mot de passe juste après le paiement."}</p>
-          <p>✓ Résiliation en un clic depuis tes paramètres.</p>
-          <p>✓ Paiement sécurisé : tes données de carte ne passent jamais par MarketKap.</p>
-          {!user && <p className="sm mute">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}
-        </div>
-        } />
+        <h1 className="tn-h1">Ton abonnement</h1>
+        <Tunnel key={`${code}-${o.id}-${q.periode ?? ""}`} options={options} initial={free ? free.key : `${o.id}_${asPeriod(q.periode)}`} summary={summary} save={Math.round((1 - PREMIUM.yearly / (PREMIUM.monthly * 12)) * 100)}
+          email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} code={code} codeError={codeError} promoCode={promoCode}
+          know={
+            <div className="tn-know">
+              <p>✓ Accès immédiat : {user ? "ton abonnement s'active dès le paiement." : free ? "tu crées ton mot de passe juste après avoir enregistré ta carte." : "tu crées ton mot de passe juste après le paiement."}</p>
+              <p>✓ Résiliation en un clic depuis tes paramètres.</p>
+              <p>✓ Tes données de carte ne passent jamais par MarketKap.</p>
+              {!user && <p className="sm mute">Déjà un compte ? <Link href="/connexion">Se connecter</Link></p>}
+            </div>
+          } />
       </div>
     </div>
   );

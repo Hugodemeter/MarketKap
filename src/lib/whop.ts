@@ -149,27 +149,38 @@ export async function checkProgramme(code: string, userId?: string): Promise<{ i
 }
 
 type Promo = { code?: string | null; amount_off?: number | null; promo_type?: string | null; duration?: string | null; status?: string | null; expires_at?: string | null };
-let promoCache: { at: number; state: "ok" | "absent" | "inconnu" } | null = null;
+let promoCache: { at: number; list: Promo[] | null } | null = null;
 
-/** Le code de bienvenue existe-t-il vraiment dans Whop, actif, avec la bonne remise sur un seul paiement ?
- * « inconnu » : la clé Whop n'a pas le droit de lire les codes promo. On n'annonce la remise au paiement que sur « ok ». */
-export async function whopWelcomePromo(fresh = false) {
-  if (!fresh && promoCache && Date.now() - promoCache.at < 300_000) return promoCache.state;
-  let state: "ok" | "absent" | "inconnu" = "inconnu";
+/** Codes promo actifs du compte Whop, gardés 5 minutes. null : la clé Whop n'a pas le droit de les lire (promo_code:basic:read). */
+async function activePromos(fresh = false): Promise<Promo[] | null> {
+  if (!fresh && promoCache && Date.now() - promoCache.at < 300_000) return promoCache.list;
+  let list: Promo[] | null = null;
   try {
     const account = process.env.WHOP_ACCOUNT_ID?.trim() || (await api<{ id: string }>("/accounts/me")).id;
     const { data = [] } = await api<{ data?: Promo[] }>(`/promo_codes?account_id=${encodeURIComponent(account)}&status=active&first=100`);
-    const good = data.some((p) => {
-      const off = p.amount_off ?? 0;
-      return p.code?.toUpperCase() === WELCOME.code && p.promo_type === "percentage" && Math.round(off <= 1 ? off * 100 : off) === WELCOME.percent
-        && p.duration === "once" && (!p.expires_at || new Date(p.expires_at).getTime() > Date.now());
-    });
-    state = good ? "ok" : "absent";
+    list = data.filter((p) => !p.expires_at || new Date(p.expires_at).getTime() > Date.now());
   } catch (e) {
     console.error("Whop promo", (e as Error).message);
   }
-  promoCache = { at: Date.now(), state };
-  return state;
+  promoCache = { at: Date.now(), list };
+  return list;
+}
+
+/** Le code de bienvenue existe-t-il vraiment dans Whop, actif, avec la bonne remise sur un seul paiement ?
+ * « inconnu » : codes illisibles. On n'annonce la remise au paiement que sur « ok ». */
+export async function whopWelcomePromo(fresh = false): Promise<"ok" | "absent" | "inconnu"> {
+  const list = await activePromos(fresh);
+  if (!list) return "inconnu";
+  return list.some((p) => {
+    const off = p.amount_off ?? 0;
+    return p.code?.toUpperCase() === WELCOME.code && p.promo_type === "percentage" && Math.round(off <= 1 ? off * 100 : off) === WELCOME.percent && p.duration === "once";
+  }) ? "ok" : "absent";
+}
+
+/** Code promo saisi par le client : refusé seulement si on sait qu'il n'existe pas. Sinon Whop tranche dans son formulaire. */
+export async function whopPromoRefused(code: string) {
+  const list = await activePromos();
+  return !!list && list.length < 100 && !list.some((p) => p.code?.toUpperCase() === code);
 }
 
 /** Paiement Whop intégré à l'app : crée la configuration (l'identifiant du compte voyage dans les métadonnées, recopiées sur l'abonnement)

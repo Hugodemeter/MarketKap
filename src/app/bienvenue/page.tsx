@@ -32,7 +32,7 @@ export default async function Bienvenue() {
       </header>
       <div className="wb-in">
         <h1>Bienvenue {first}.<br /><em>On t&apos;offre <span style={{ whiteSpace: "nowrap" }}>-{WELCOME.percent}&nbsp;%.</span></em></h1>
-        <p className="wb-sub">Notre cadeau pour te souhaiter la bienvenue dans Premium.</p>
+        <p className="wb-sub">Notre cadeau pour te souhaiter la bienvenue 😎</p>
         <div className="wb-grid">
           <section className="wb-offer" aria-label="Offre de bienvenue Premium">
             <div className="wb-al" aria-label="Exemple d'alerte d'achat envoyée aux membres">
