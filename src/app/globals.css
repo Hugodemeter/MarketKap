@@ -2763,5 +2763,5 @@ dialog:focus-visible{outline:none}
   .sa[data-m=al] .sa-colA,.sa[data-m=pf] .sa-feed{display:contents}
   .sa .sa-colA>.sa-hd,.sa .sa-feed>.sa-fhd{order:1}
   .sa .sa-chips{margin-top:0}
-  .sa>.sa-seg{order:2;position:static;margin:16px 0 16px;padding:0;background:none;backdrop-filter:none}
+  .sa>.sa-seg{order:2;position:sticky;top:0;z-index:20;margin:8px 0 8px;padding:calc(env(safe-area-inset-top) + 8px) 0 10px;background:#fff;box-shadow:-24px 0 0 #fff,24px 0 0 #fff}
 }
