@@ -45,7 +45,7 @@ const programmeMonthly = (code: string, days: number): TunnelOption => {
   const months = monthsOf(days);
   return {
     ...monthly(PREMIUM, `${months} MOIS OFFERTS`, ""),
-    price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Offert", code,
+    name: PREMIUM.name, price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Offert", code,
     perks: PROGRAMME_PERKS,
     // Texte de Hugo. La date et le montant du premier prélèvement sont annoncés par le formulaire Whop, juste en dessous.
     then: `Félicitations, en tant que membre Scale Investor, nous t'offrons un accès complet à notre plateforme gratuitement pendant ${months} mois !`,
