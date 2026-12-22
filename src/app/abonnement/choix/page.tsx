@@ -44,7 +44,7 @@ const PROGRAMME_PERKS = ["Accès complet", "Accès à notre communauté", "Alert
 const programmeMonthly = (code: string, days: number): TunnelOption => {
   const months = monthsOf(days);
   return {
-    ...monthly(PREMIUM, `Premium, ${months} mois offerts`, ""),
+    ...monthly(PREMIUM, `${months} MOIS OFFERTS`, ""),
     price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Offert", code,
     perks: PROGRAMME_PERKS,
     // Texte de Hugo. La date et le montant du premier prélèvement sont annoncés par le formulaire Whop, juste en dessous.
@@ -113,17 +113,16 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
   const wanted = `${o.id}_${asPeriod(q.periode)}`;
   const covered = coupon ? options.filter((x) => coupon.keys.includes(x.key)) : [];
   const initial = free ? free.key : covered.length && !covered.some((x) => x.key === wanted) ? (covered.find((x) => !x.hidden) ?? covered[0]).key : wanted;
-  const congrats = "Félicitations, vous avez accès à une offre";
-  const codeNote = free ? congrats : !coupon ? null
+  const codeNote = !coupon ? null
     : !covered.length ? `Ce code est réservé à : ${coupon.keys.map((k) => k.replace("premium_", "Premium ").replace("vip_", "VIP ")).join(", ")}.`
-    : coupon.first ? congrats : `Code ${coupon.code} transmis au paiement. S'il est valable, la remise apparaît dans le formulaire.`;
+    : coupon.first ? "Félicitations, vous avez accès à une offre" : `Code ${coupon.code} transmis au paiement. S'il est valable, la remise apparaît dans le formulaire.`;
 
   return (
     <div className="tn">
       <TunnelTop step={2} />
       <div className="tn-page">
         <div className="tn-head"><h1>{programme && typeof programme !== "string" ? `Accès offert pendant ${monthsOf(programme.days)} mois` : "Tes options"}</h1><span className="mute sm">Sans engagement · résiliable en un clic</span></div>
-        <Tunnel key={`${code}-${initial}`} options={options} initial={initial} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
+        <Tunnel key={`${code}-${initial}`} options={options} initial={initial} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={free && user ? null :
         <div className="tn-know">
           {!free && (
             <form id="code" className="tn-code" action="/abonnement/choix#code">
@@ -133,7 +132,6 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
               {codeNote && <p className="tn-code-ok" role="status">{codeNote}</p>}
             </form>
           )}
-          {free && <p className="tn-code-ok" role="status">{codeNote}</p>}
           {!user && <p className="sm mute">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}
         </div>
         } />
