@@ -23,7 +23,6 @@ import { getReport, latestBasis, type PickReport } from "@/lib/report";
 import { PickAim } from "@/components/PickAim";
 import { PickEditor } from "@/components/PickEditor";
 import { isAdvisor } from "@/lib/roles";
-import { headers } from "next/headers";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
 const TABS = [["recap", "Aperçu"], ["fondamentaux", "Finances"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
@@ -204,7 +203,6 @@ async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; 
   const stCur = st?.currency ?? currency;
   const labels = st?.labels ?? [];
   const first = views[0]?.sv;
-  const V = (await headers()).get("x-v") ?? "a";
   return (
     <>
       <FinNav view="etats" per={per} />
@@ -219,12 +217,10 @@ async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; 
             <Link href={`?onglet=fondamentaux&periode=trimestriel&vue=etats`} scroll={false} aria-current={quarterly ? "page" : undefined}>Trimestriel</Link>
           </nav>
         </div>
-        {V === "c" && st && <div className="sc-duo">{views.map(({ v }) => <StatementCharts key={v} view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />)}</div>}
         {st && views.length ? views.map(({ v, title, sv }) => (
           <div key={v} className="fin-part">
-            {V !== "c" && <StatementCharts part="main" view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}
+            <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />
             <StatementViewTable title={title} view={sv} keep={keep} />
-            {V !== "c" && <StatementCharts part="more" view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} />}
           </div>
         )) : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
       </div>
@@ -232,11 +228,11 @@ async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; 
   );
 }
 
-async function StatementCharts({ part, view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string; part?: "main" | "more" }) {
+function StatementCharts({ view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string }) {
   const { labels, ser } = chartData(view, st, { ttm, keep });
   const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
   // Barres emboîtées, du plus clair (le total) au bleu électrique (ce qui reste à la fin).
-  const V = (await headers()).get("x-v") ?? "a", [K, G1, G3, G2] = V === "b" ? ["#CBD3FF", "#A3B0FF", "#6B7DFF", "#0E2EFF"] : ["#0E2EFF", "#7F90FF", "#5B6178", "#080B18"];
+  const K = "#CBD3FF", G1 = "#A3B0FF", G2 = "#0E2EFF", G3 = "#6B7DFF";
   const common = { labels, step, full: keep == null, currency };
   const has = (s: ChartSeries[]) => s.some((x) => x.values.some((v) => v != null && v !== 0));
   const charts: { title: string; unit: "money" | "pct"; nested?: boolean; series: ChartSeries[] }[] = [];
@@ -268,7 +264,7 @@ async function StatementCharts({ part, view, st, ttm, keep, step, currency }: { 
       { name: "Free Cash Flow", color: G2, values: ser("fcf") },
     ] });
   }
-  return <>{charts.filter((c) => has(c.series)).filter((_, i) => !part || (part === "main") === (i === 0)).map((c) => <SectionChart start={V === "b" ? "bar" : "area"} key={c.title} title={c.title} unit={c.unit} nested={c.nested} series={c.series} {...common} />)}</>;
+  return <>{charts.filter((c) => has(c.series)).map((c) => <SectionChart key={c.title} title={c.title} unit={c.unit} nested={c.nested} series={c.series} {...common} />)}</>;
 }
 
 /**

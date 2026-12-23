@@ -2778,6 +2778,7 @@ dialog:focus-visible{outline:none}
 .ov-chart{display:flex}
 .mpc{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
 .mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
+.sc-plot{height:240px}
 .mpc-plot{flex:1 0 420px}
 .mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
 .sc .sc-x{font-size:13px;fill:#8A90A3;font-weight:500}
@@ -2804,7 +2805,8 @@ dialog:focus-visible{outline:none}
 .sc-lg{gap:4px 20px}.sc-lg button{min-height:36px;padding:0 4px;font-size:13.5px}
 .sc-per,.sc-lg em{display:none}
 @media (max-width:760px){
-  .mpc-plot,.sc-plot{height:340px}
+  .mpc-plot{height:340px}
+  .sc-plot{height:250px}
   .mpc-plot{flex-basis:340px}
   /* La courbe part du bord de l'écran : pas de cadre autour. */
   .rw-card.ov-chart{border:0;padding:4px 0 0;background:none}
@@ -2875,35 +2877,3 @@ dialog:focus-visible{outline:none}
 .pick-ed{display:grid;gap:14px;max-width:760px}
 /* Téléphone : le cours en haut à droite ne déborde plus de l'écran. */
 .co-px{flex:none}.co-id{min-width:0}
-
-/* Finances : graphiques compacts (Hugo 23/12) */
-.sc{margin:0 0 14px}
-.sc .sc-hd{flex-wrap:nowrap;justify-content:flex-start;gap:20px;padding:8px 16px;border-bottom:1px solid #EEF0F4}
-.sc-hd h3{font-size:16px}
-.sc-ctl{gap:2px}
-.sc-ctl button,.sc-ctl a{min-height:32px;padding:0 10px;font-size:13px;border-radius:8px;white-space:nowrap;display:inline-flex;align-items:center}
-.sc-ctl button[aria-pressed=true]{background:#EDEEF2!important;color:#080B18!important}
-.sc-ctl .sc-ic{padding:0 7px}.sc .sc-ic svg{padding:0;width:18px;height:18px}
-.sc-plot{height:250px;margin:10px 16px 0}
-.sc-grid{stroke:#EDEEF2;stroke-width:1;shape-rendering:crispEdges}.sc-base{stroke:#D6D9E0}
-.sc-line{fill:none;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
-.sc-cur{stroke:#A9AFBF;stroke-width:1;stroke-dasharray:3 3}
-.sc .sc-x{font-size:12px;font-weight:400;fill:#5B6178;font-feature-settings:"tnum"}
-.sc .sc-v{font-size:12px;font-weight:500;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
-.sc-tag{font-size:11.5px;fill:#fff}.sc-tag.b{font-weight:600;font-feature-settings:"tnum"}
-.sc-tag.k{fill:#080B18}
-.sc-lg{gap:0 18px;padding:2px 12px 6px}.sc-lg button{min-height:34px;font-size:13px}
-.sc-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}.sc-duo .sc{margin:0}
-.sc-duo .sc-plot{height:200px}
-@media (max-width:760px){
-  .finwhite .sc{margin:0 0 14px;border-width:1px;border-radius:16px}
-  .sc .sc-hd{flex-wrap:wrap;padding:12px 12px 4px;gap:4px}
-  .sc-hd h3{font-size:17px}
-  .sc-ctl{gap:2px;margin:0;width:100%}
-  .sc-ctl button,.sc-ctl a{min-height:40px;padding:0 10px;font-size:14px}.sc-ctl .sc-ic{padding:0 9px}
-  .sc-plot{order:0;height:230px;margin:10px 12px 0}.sc .sc-v{font-size:11px}
-  .sc-tip{display:grid}
-  .sc-lg{order:0;display:flex;gap:0 16px;padding:2px 12px 6px}
-  .sc-lg button,.sc-lg button.off{display:inline-flex;min-height:44px;padding:0 2px;border:0;border-radius:0;font-size:14px}
-  .sc-duo{grid-template-columns:minmax(0,1fr)}.sc-duo .sc-plot{height:180px}
-}
