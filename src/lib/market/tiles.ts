@@ -71,11 +71,11 @@ export function buildTiles(o: {
       amt("Research & Development", "rnd"), amt("Stock-Based Compensation", "sbc"),
     ] },
     { title: "Marges et rentabilité", tiles: [
-      rat("Gross Margin", "Rentabilité", "Marge brute", "pct", false), rat("EBITDA Margin", "Rentabilité", "Marge EBITDA", "pct", false), rat("Operating Margin", "Rentabilité", "Marge opérationnelle", "pct", false), rat("Profit Margin", "Rentabilité", "Marge nette", "pct", false),
-      rat("Free Cash Flow Margin", "Rentabilité", "Marge FCF", "pct", false), rat("ROE", "Rentabilité", "ROE"), rat("ROIC", "Rentabilité", "ROIC"), rat("ROA", "Rentabilité", "ROA"),
+      rat("Gross Margin", "Rentabilité", "Marge brute", "pct", false), rat("Operating Margin", "Rentabilité", "Marge opérationnelle", "pct", false), rat("Profit Margin", "Rentabilité", "Marge nette", "pct", false),
+      rat("Free Cash Flow Margin", "Rentabilité", "Marge FCF", "pct", false), rat("ROE", "Rentabilité", "ROE"), rat("ROIC", "Rentabilité", "ROIC"),
     ] },
     { title: "Valorisation", tiles: [
-      rat("Market Cap", "Valorisation", "Capitalisation", "money"), rat("PE Ratio", "Valorisation", "PER", "x"), rat("Price / Sales", "Valorisation", "Cours / ventes", "x"), rat("Price / Free Cash Flow", "Valorisation", "Cours / FCF", "x"),
+      rat("PE Ratio", "Valorisation", "PER", "x"),
       rat("EV / EBITDA", "Valorisation", "VE / EBITDA", "x"), rat("EV / Sales", "Valorisation", "VE / CA", "x"), rat("Price / Book", "Valorisation", "Cours / valeur comptable", "x"), rat("FCF Yield", "Valorisation", "Rendement FCF"),
     ] },
     { title: "Bilan", tiles: [
