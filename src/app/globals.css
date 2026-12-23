@@ -2395,7 +2395,7 @@ h3{font-weight:500;letter-spacing:-.022em}
 .dx-idx{display:flex;gap:26px;font-size:13px;color:var(--mute);white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-feature-settings:"tnum"}
 .dx-idx b{color:var(--ink);font-weight:400}.dx-idx em{font-style:normal}.dx-idx span{flex:none}
 .dx-hero h1{font-size:40px;text-align:center;margin:24px 0 0}
-.dx-find{max-width:760px;margin:18px auto 0}.dx-mid{position:relative;z-index:4;margin:28px auto -4px}
+.dx-find{max-width:760px;margin:18px auto 0}
 .dx-find .srch input{width:100%;height:58px;border:1px solid var(--line);border-radius:99px;padding:0 22px 0 52px;font-size:16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23080B18' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4'/%3E%3C/svg%3E") 20px 50% no-repeat;box-shadow:0 14px 34px -26px rgba(8,11,24,.4)}
 .dx-find .srch input:focus-visible{outline:2px solid #0E2EFF;outline-offset:1px}
 .dx-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}
@@ -2764,4 +2764,124 @@ dialog:focus-visible{outline:none}
   .sa .sa-colA>.sa-hd,.sa .sa-feed>.sa-fhd{order:1}
   .sa .sa-chips{margin-top:0}
   .sa>.sa-seg{order:2;position:sticky;top:0;z-index:20;margin:8px 0 8px;padding:calc(env(safe-area-inset-top) + 8px) 0 10px;background:#fff;box-shadow:-24px 0 0 #fff,24px 0 0 #fff}
+}
+.tn-code:last-child{border:0;margin:0;padding:0}
+.tn-code-ok{margin:8px 0 0;color:#06521C}
+.tn-p s{font-size:14px;color:#5B6178;margin-right:6px}
+.tn-p:has(s){flex:none}
+@media(max-width:860px){.tn-p s{display:block;margin:0 0 2px}}
+
+/* Paiement sur téléphone (Hugo, 23/12) : écran des offres avec barre fixe, puis écran de paiement. L'ordinateur ne change pas. */
+.tn-steps-m,.tn-mhead,.tn-bar{display:none}
+@media(max-width:860px){
+  .tn-bare:has(.tn-grid){padding:0}
+  .tn-steps{display:none}
+  .tn-steps-m{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;list-style:none;font-size:13px;color:#8a90a3}
+  .tn-steps-m li{display:flex;align-items:center;gap:7px}
+  .tn-steps-m i{font-style:normal;width:22px;height:22px;border-radius:50%;border:1px solid #D6D9E0;display:grid;place-items:center;font-size:11px}
+  .tn-steps-m .done i{background:#080B18;border-color:#080B18;color:#fff}
+  .tn-steps-m .on{color:#080B18;font-weight:500;border:1px solid #D6D9E0;border-radius:99px;padding:4px 12px 4px 4px}
+  .tn-steps-m .on i{background:#0E2EFF;border-color:#0E2EFF;color:#fff}
+  .tn-opt.hero{opacity:1}
+  .tn-grid{align-items:stretch}
+  .tn-p{flex:none}
+
+  /* Écran 1 : les offres */
+  .tn-grid:not(.paying) .tn-sum,.tn-grid:not(.paying) .tn-code{display:none}
+  .tn-grid:not(.paying) .tn-know{background:none;border:0;padding:0;margin:0;text-align:center}
+  .tn-grid:not(.paying){padding-bottom:96px}
+  .tn-grid:not(.paying) .tn-bar{display:flex;align-items:center;gap:14px;position:fixed;z-index:30;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #D6D9E0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+  .tn-bar p{margin:0;flex:none;font-size:12.5px;line-height:1.25;color:#5B6178}
+  .tn-bar b{display:block;font-size:25px;color:#080B18}
+  .tn-bar button{flex:1;height:56px;border-radius:99px;background:#080B18;color:#fff;font-size:16px;font-weight:500}
+
+  /* Écran 2 : le paiement */
+  .tn:has(.paying) .tn-top,.tn:has(.paying) .tn-head{display:none}
+  .tn-page:has(.paying){padding-top:0}
+  .paying .tn-opt,.paying .tn-login,.paying .tn-sh,.paying .tn-k,.paying .tn-sum ul,.paying .tn-add,.paying .tn-line,.paying .tn-tot,.paying .tn-then{display:none}
+  .paying .tn-mhead{display:block}
+  .tn-mhead button{display:flex;justify-content:flex-start;gap:10px;width:calc(100% + 24px);margin:0 -12px 18px;padding:8px 16px;min-height:60px;border-radius:0!important;background:#fff;border-bottom:1px solid #D6D9E0;color:#080B18;font-size:15px;font-weight:500}
+  .tn-mhead svg{width:20px;height:20px}
+  .tn-mhead h1{font-size:23px;margin:0 4px 12px}
+  .tn-mhead .tn-code-ok{margin:0 4px;font-size:14px}
+  .paying .tn-know{order:0;background:none;border:0;padding:0;margin:0}
+  .paying .tn-know:not(:has(.tn-code)){display:none}
+  .paying .tn-code{border:0;margin:4px 0 0;padding:0;scroll-margin-top:160px}
+  .tn-code input:not([type=hidden]){height:48px;background:#fff}
+  .paying .tn-sum{display:block;background:none;border:0;padding:0}
+}
+
+/* Graphiques des fiches entreprise (Hugo, 23/12) : plus hauts, textes en vraie taille, boutons faciles à toucher. */
+.ov-chart{display:flex}
+.mpc{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+.mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
+.mpc-plot{flex:1 0 420px}
+.mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
+.sc .sc-x{font-size:13px;fill:#8A90A3;font-weight:500}
+.sc .sc-v{display:inline;font-size:13px;fill:#080B18;font-weight:600;font-feature-settings:"tnum"}
+.sc-zero{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
+.sc-dim{opacity:.3}.sc g{transition:opacity .15s}
+/* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
+.mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.mpc-top .mpc-px b{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.mpc-px .up,.mpc-px .dn{font-size:19px;font-weight:600;font-feature-settings:"tnum"}
+.mpc-px small{font-size:14px;color:#5B6178}
+.mpc-per{display:flex;gap:4px}
+.mpc-per button{min-height:40px;padding:0 13px;border:0;border-radius:11px;background:none;box-shadow:none;color:#8A90A3;font-size:16px;font-weight:600}
+.mpc-per button[aria-pressed=true]{background:#EDEEF2;color:#080B18}
+.mpc-plot{margin:0 -20px -18px}
+.mpc-line{fill:none;stroke:#080B18;stroke-width:3.25;stroke-linejoin:round;stroke-linecap:round}
+.mpc-ref{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
+.mpc-cur{stroke:#C3C8D4;stroke-width:1.5}
+.mpc-dot{fill:#080B18;stroke:#fff;stroke-width:3}
+.sc{display:flex;flex-direction:column}
+.sc-plot{margin:8px 16px 0}
+.sc-hd h3{font-size:17px}
+.sc-ctl button,.sc-ctl a{min-height:36px;padding:0 11px;font-size:13.5px}
+.sc-lg{gap:4px 20px}.sc-lg button{min-height:36px;padding:0 4px;font-size:13.5px}
+.sc-per,.sc-lg em{display:none}
+@media (max-width:760px){
+  .mpc-plot,.sc-plot{height:340px}
+  .mpc-plot{flex-basis:340px}
+  /* La courbe part du bord de l'écran : pas de cadre autour. */
+  .rw-card.ov-chart{border:0;padding:4px 0 0;background:none}
+  .mpc-top .mpc-px b{font-size:38px}
+  .mpc-per{width:100%}
+  .mpc-per button{flex:1;min-height:44px;padding:0;font-size:17px}
+  .mpc-plot{margin:0 -14px}
+  /* Finances : le graphique prend toute la largeur de la carte. */
+  .finwhite .sc{margin:0 -14px 18px;border-width:1px 0 0;border-radius:0}
+  .sc-hd{padding:14px 14px 0;border-bottom:0;gap:4px}
+  .sc-hd h3{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-size:19px}
+  .sc-per{display:inline;color:#0E2EFF;font-size:15px}
+  .sc-ctl{gap:14px;margin-left:-6px}
+  .sc-ctl button,.sc-ctl a{min-height:44px;padding:0 6px;font-size:15px}
+  /* Les chiffres de la période touchée se lisent au-dessus du graphique, jamais sous le doigt. */
+  .sc-tip{display:none}
+  .sc-lg{order:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 14px 0}
+  .sc-lg button{display:grid;grid-template-columns:9px 1fr;gap:1px 8px;align-items:center;justify-items:start;min-height:56px;padding:7px 12px;border:1px solid #D6D9E0;border-radius:14px;font-size:13px;line-height:1.25;text-align:left}
+  .sc-lg button.off{border-style:dashed;color:#8A90A3}
+  .sc-lg em{display:block;grid-column:2;font-style:normal;font-size:17px;font-weight:500;font-feature-settings:"tnum"}
+  .sc-plot{order:2;margin:6px 14px 6px}
+}
+
+/* Découvrir : barre de recherche grise et bouton de filtres, fixes au défilement (Hugo 23/12) */
+.dx-find.dx-bar{--g:rgba(237,238,241,.95);position:sticky;top:16px;z-index:30;display:flex;gap:12px;max-width:760px;margin:28px auto -4px;padding:0;background:none}
+.dx-bar .srch{flex:1;min-width:0}
+.dx-bar .srch input{height:56px;border:0;border-radius:18px;padding:0 18px 0 56px;font-size:16px;font-weight:500;color:var(--ink);box-shadow:none;text-overflow:ellipsis;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23A3A9B7' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") 22px 50% no-repeat}
+.dx-bar .srch input:focus-visible{outline:0;box-shadow:inset 0 0 0 1.5px #A3A9B7}
+.dx-bar .srch .sug{right:-68px;border:1px solid #E4E6EC;border-radius:22px;box-shadow:0 24px 50px -20px rgba(8,11,24,.35)}
+.dx-bar .srch input::placeholder{color:#A3A9B7;opacity:1}
+.dx-bar .dx-fbtn{flex:none;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:18px;background:var(--g);color:#A3A9B7;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.dx-bar .dx-fbtn:hover,.dx-bar .dx-fbtn[aria-expanded=true]{color:#080B18}
+.dx-bar .dx-fbtn:focus-visible{outline:2px solid #0E2EFF;outline-offset:1px}
+.dx-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:41;width:min(340px,100%);display:grid;gap:4px;padding:14px;border:1px solid #E4E6EC;border-radius:22px;background:#fff;box-shadow:0 24px 50px -20px rgba(8,11,24,.35)}
+.dx-pop label{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding-left:6px;font-size:15px;color:var(--ink)}
+.dx-pop select{width:190px;height:44px;border:0;border-radius:12px;background-color:#F3F4F7;padding:0 12px;font-size:16px;color:var(--ink)}
+.dx-pop label+label{margin-top:4px}
+.dx-pop button{height:48px;margin-top:8px;border:0;border-radius:99px;background:#080B18;color:#fff;font-size:15px;font-weight:500}
+@media (max-width:760px){
+  .dx-find.dx-bar{top:calc(8px + env(safe-area-inset-top));margin:18px 0 0;gap:10px}
+  .dx-bar .srch input{padding-left:50px;background-position:19px 50%}
+  .dx-pop{width:100%}.dx-bar .srch .sug{right:-66px}
 }

@@ -231,40 +231,40 @@ async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; 
 function StatementCharts({ view, st, ttm, keep, step, currency }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string }) {
   const { labels, ser } = chartData(view, st, { ttm, keep });
   const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
-  // Charte MarketKap : bleu électrique, encre, puis bleus clairs.
-  const K = "#0E2EFF", G1 = "#080B18", G2 = "#7D8BFF", G3 = "#C3CCFF";
+  // Barres emboîtées, du plus clair (le total) au bleu électrique (ce qui reste à la fin).
+  const K = "#CBD3FF", G1 = "#A3B0FF", G2 = "#0E2EFF", G3 = "#6B7DFF";
   const common = { labels, step, full: keep == null, currency };
   const has = (s: ChartSeries[]) => s.some((x) => x.values.some((v) => v != null && v !== 0));
-  const charts: { title: string; unit: "money" | "pct"; kind: "area" | "line" | "bars"; series: ChartSeries[] }[] = [];
+  const charts: { title: string; unit: "money" | "pct"; nested?: boolean; series: ChartSeries[] }[] = [];
   if (view === "resultat") {
     const rev = ser("revenue");
-    charts.push({ title: "Revenue & Profits", unit: "money", kind: "area", series: [
+    charts.push({ title: "Revenue & Profits", unit: "money", nested: true, series: [
       { name: "Revenue", color: K, values: rev },
       { name: "Gross Profit", color: G1, values: ser("grossProfit"), on: false },
       { name: "Operating Income", color: G3, values: ser("operatingIncome"), on: false },
       { name: "Net Income", color: G2, values: ser("netIncome") },
     ] });
-    charts.push({ title: "Margins", unit: "pct", kind: "line", series: [
+    charts.push({ title: "Margins", unit: "pct", nested: true, series: [
       { name: "Gross Margin", color: K, values: ratio(ser("grossProfit"), rev) },
-      { name: "Operating Margin", color: G1, values: ratio(ser("operatingIncome"), rev) },
+      { name: "Operating Margin", color: G3, values: ratio(ser("operatingIncome"), rev) },
       { name: "Profit Margin", color: G2, values: ratio(ser("netIncome"), rev) },
     ] });
   } else if (view === "bilan") {
     const cash = ser("cash").map((c, i) => (c == null ? null : c + (ser("shortInvest")[i] ?? 0)));
     const debt = ser("totalDebt");
-    charts.push({ title: "Cash & Debt", unit: "money", kind: "bars", series: [
-      { name: "Cash & Short-Term Investments", color: K, values: cash },
-      { name: "Total Debt", color: G2, values: debt },
+    charts.push({ title: "Cash & Debt", unit: "money", series: [
+      { name: "Cash & Short-Term Investments", color: G2, values: cash },
+      { name: "Total Debt", color: K, values: debt },
       { name: "Net Cash", color: G3, values: cash.map((c, i) => (c != null && debt[i] != null ? c - debt[i]! : null)), on: false },
     ] });
   } else {
-    charts.push({ title: "Cash Flow & Capex", unit: "money", kind: "bars", series: [
+    charts.push({ title: "Cash Flow & Capex", unit: "money", nested: true, series: [
       { name: "Operating Cash Flow", color: K, values: ser("ocf") },
       { name: "Capex", color: "#dc2626", values: ser("capex").map((v) => (v == null ? null : -Math.abs(v))) },
       { name: "Free Cash Flow", color: G2, values: ser("fcf") },
     ] });
   }
-  return <>{charts.filter((c) => has(c.series)).map((c) => <SectionChart key={c.title} title={c.title} unit={c.unit} kind={c.kind} series={c.series} {...common} />)}</>;
+  return <>{charts.filter((c) => has(c.series)).map((c) => <SectionChart key={c.title} title={c.title} unit={c.unit} nested={c.nested} series={c.series} {...common} />)}</>;
 }
 
 /**

@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { asPeriod, baseUrl, findOffer, subscribed, welcomeEligible } from "@/lib/billing";
 import { PREMIUM, VIP, WELCOME, euro, welcomePrice, type Offer } from "@/lib/offers";
-import { checkProgramme, normalizeCode, whopEnabled, whopWelcomePromo } from "@/lib/whop";
-import { frDate, monthsOf } from "@/lib/programme";
+import { checkProgramme, normalizeCode, whopEnabled, whopPromo, whopWelcomePromo } from "@/lib/whop";
+import { monthsOf } from "@/lib/programme";
 import { PeriodChoice } from "@/components/PeriodChoice";
 import { Tunnel, type TunnelOption } from "@/components/Tunnel";
 import { TunnelTop } from "@/components/TunnelTop";
@@ -32,30 +32,33 @@ const welcomeMonthly = (): TunnelOption => {
   const first = euro(welcomePrice(PREMIUM));
   return {
     ...monthly(PREMIUM, `Premium mensuel, -${WELCOME.percent} % offerts`, `Puis ${euro(PREMIUM.monthly)} par mois dès le 2e mois`),
-    price: first, suffix: " aujourd'hui", amount: first, old: euro(PREMIUM.monthly), promo: WELCOME.code,
+    price: first, suffix: " aujourd'hui", amount: first, old: euro(PREMIUM.monthly), was: euro(PREMIUM.monthly), promo: WELCOME.code,
     then: `Puis ${euro(PREMIUM.monthly)} par mois à partir du 2e mois, sans engagement.`,
   };
 };
 
+/** Avantages affichés aux clients du programme (textes de Hugo). */
+const PROGRAMME_PERKS = ["Accès complet", "Accès à notre communauté", "Alertes d'opportunités chaque jour", "Alertes sur nos achats et ventes en temps réel"];
+
 /** Clients du programme : Premium mensuel offert pendant l'essai Whop, puis plein tarif chaque mois. */
 const programmeMonthly = (code: string, days: number): TunnelOption => {
-  const first = frDate(new Date(Date.now() + days * 86400_000));
   const months = monthsOf(days);
   return {
-    ...monthly(PREMIUM, `Premium, ${months} mois offerts`, `Puis ${euro(PREMIUM.monthly)} par mois à partir du ${first}`),
-    price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Programme", code,
-    perks: [`Tout Premium pendant ${months} mois`, ...perks(PREMIUM).slice(0, 2), "Résiliable à tout moment avant le premier prélèvement"],
-    then: `Premier prélèvement le ${first} : ${euro(PREMIUM.monthly)}, puis ${euro(PREMIUM.monthly)} chaque mois. Ta carte est enregistrée aujourd'hui, sans être débitée. Tu peux résilier avant cette date sans rien payer.`,
+    ...monthly(PREMIUM, `${months} MOIS OFFERTS`, ""),
+    name: PREMIUM.name, price: euro(0), suffix: " aujourd'hui", amount: euro(0), old: euro(PREMIUM.monthly), badge: "Offert", code,
+    perks: PROGRAMME_PERKS,
+    // Texte de Hugo. La date et le montant du premier prélèvement sont annoncés par le formulaire Whop, juste en dessous.
+    then: `Félicitations, en tant que membre Scale Investor, nous t'offrons un accès complet à notre plateforme gratuitement pendant ${months} mois !`,
   };
 };
 const CODE_MSG = {
-  invalide: "Ce code n'est pas valable. Vérifie-le auprès de l'équipe.",
+  invalide: "Ce code n'existe pas ou n'est plus valable.",
   deja: "Tu as déjà profité de ce code.",
   indispo: "Ce code n'est pas encore actif. Réessaie un peu plus tard.",
 };
 
-/** Étape « Options et paiement » du tunnel : l'annuel est présélectionné, le compte se crée après le paiement. */
-export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string }> }) {
+/** Étape « Options et paiement » du tunnel : la page s'ouvre sur le prix cliqué (mensuel si rien n'est précisé), le compte se crée après le paiement. */
+export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string; etape?: string }> }) {
   const q = await searchParams;
   const code = normalizeCode(q.code);
   const o = findOffer(q.offre) ?? (code ? PREMIUM : undefined);
@@ -78,7 +81,9 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
 
   const programme = code ? await checkProgramme(code, user?.id) : null;
   const free = programme && typeof programme !== "string" ? programmeMonthly(code, programme.days) : null;
-  const codeError = typeof programme === "string" ? CODE_MSG[programme] : null;
+  // Pas un code du programme : c'est peut-être un code promo Whop, à passer au formulaire de paiement.
+  const coupon = programme === "invalide" ? await whopPromo(code) : null;
+  const codeError = typeof programme === "string" && !coupon ? CODE_MSG[programme] : null;
   const welcome = o.id === "premium" && !!user && welcomeEligible(user);
   const promo = welcome ? await whopWelcomePromo() : "absent";
   const plain = monthly(PREMIUM, "Rester sur Premium mensuel", "Ta formule de départ");
@@ -89,27 +94,45 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
   const vipOf: Record<string, string> = free ? {} : { premium_mensuel: "vip_mensuel", premium_annuel: "vip_annuel" };
   // Un VIP annuel doit exister dans la liste pour l'interrupteur « Ajouter VIP » depuis l'annuel.
   if (o.id === "premium" && !free) options.push({ ...annual(VIP), key: "vip_annuel", title: "VIP Annuel", sub: `${euro(VIP.yearly)} par an`, badge: undefined, hidden: true });
+  const amounts: Record<string, number> = { premium_mensuel: PREMIUM.monthly, premium_annuel: PREMIUM.yearly, vip_mensuel: VIP.monthly, vip_annuel: VIP.yearly };
+  if (coupon) options.forEach((x, i) => {
+    // Le code de bienvenue déjà appliqué d'office s'affiche déjà avec sa remise.
+    if (!coupon.keys.includes(x.key) || (x.old && x.promo?.toUpperCase() === coupon.code)) return;
+    // Un code tapé remplace l'offre de bienvenue : on repart du prix normal.
+    const base = x.promo ? plain : x;
+    if (!coupon.first) { options[i] = { ...base, promo: coupon.code }; return; }
+    const full = euro(amounts[x.key]), first = euro(coupon.first(amounts[x.key])), n = coupon.times;
+    const year = x.period === "annuel", each = year ? "an" : "mois";
+    const next = !n ? "" : n === 1 ? `Puis ${full} par ${each} dès ${year ? "la 2e année" : "le 2e mois"}` : `Pendant ${n} ${year ? "ans" : "mois"}, puis ${full} par ${each}`;
+    options[i] = {
+      ...base, promo: coupon.code, price: first, amount: first, was: full, old: full, save: coupon.label,
+      sub: next || base.sub, suffix: n === 1 ? (year ? " la 1re année" : " le 1er mois") : base.suffix,
+      then: next ? `${next}, sans engagement.` : undefined,
+    };
+  });
+  const wanted = `${o.id}_${asPeriod(q.periode)}`;
+  const covered = coupon ? options.filter((x) => coupon.keys.includes(x.key)) : [];
+  const initial = free ? free.key : covered.length && !covered.some((x) => x.key === wanted) ? (covered.find((x) => !x.hidden) ?? covered[0]).key : wanted;
+  const codeNote = !coupon ? null
+    : !covered.length ? `Ce code est réservé à : ${coupon.keys.map((k) => k.replace("premium_", "Premium ").replace("vip_", "VIP ")).join(", ")}.`
+    : coupon.first ? "Félicitations, vous avez accès à une offre" : `Code ${coupon.code} transmis au paiement. S'il est valable, la remise apparaît dans le formulaire.`;
 
   return (
     <div className="tn">
       <TunnelTop step={2} />
       <div className="tn-page">
-        <div className="tn-head"><h1>Tes options</h1><span className="mute sm">Sans engagement · résiliable en un clic</span></div>
-        <Tunnel key={free ? "programme" : "offres"} options={options} initial={free ? free.key : q.periode === "mensuel" ? `${o.id}_mensuel` : `${o.id}_annuel`} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={
+        <div className="tn-head"><h1>{programme && typeof programme !== "string" ? `Accès offert pendant ${monthsOf(programme.days)} mois` : "Tes options"}</h1>{!free && <span className="mute sm">Sans engagement · résiliable en un clic</span>}</div>
+        <Tunnel key={`${code}-${initial}`} options={options} initial={initial} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" pay={q.etape === "paiement"} know={free && user ? null :
         <div className="tn-know">
           {!free && (
-            <form className="tn-code" action="/abonnement/choix">
-              <input type="hidden" name="offre" value="premium" />
-              <label htmlFor="tn-code">Tu es client du programme ?</label>
+            <form id="code" className="tn-code" action="/abonnement/choix#code">
+              <label htmlFor="tn-code">Tu as un code ? Applique-le ici</label>
               <span><input id="tn-code" name="code" defaultValue={code} placeholder="Ton code" autoComplete="off" autoCapitalize="characters" required /><button className="pill-btn dark">Appliquer</button></span>
               {codeError && <p className="pay-err" role="alert">{codeError}</p>}
+              {codeNote && <p className="tn-code-ok" role="status">{codeNote}</p>}
             </form>
           )}
-          <b>Bon à savoir</b>
-          <p>✓ Accès immédiat : {user ? "ton abonnement s'active sur ton compte dès le paiement." : free ? "tu crées ton mot de passe juste après avoir enregistré ta carte." : "tu crées ton mot de passe juste après le paiement."}</p>
-          <p>✓ Résiliation en un clic depuis tes paramètres.</p>
-          <p>✓ Paiement sécurisé : tes données de carte ne passent jamais par MarketKap.</p>
-          {!user && <p className="sm mute">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}
+          {!user && <p className="sm mute tn-login">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}
         </div>
         } />
       </div>
