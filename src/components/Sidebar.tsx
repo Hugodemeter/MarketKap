@@ -13,8 +13,11 @@ const LINKS: [string, string, string, boolean][] = [
   ["/ask-luke", "Ask Luke", "chat", true],
 ];
 
-/** Absents du menu sur téléphone, toujours visibles sur ordinateur : Portefeuilles y est réuni avec l'accueil, Ask Luke est masqué pour le moment (Hugo, 22/12). */
-const DESKTOP_ONLY = ["/portefeuilles", "/ask-luke"];
+/** Masqués du menu pour le moment, partout (Hugo, 22/12). La page reste accessible par son adresse : vider la liste pour remettre l'entrée. */
+const HIDDEN = ["/ask-luke"];
+
+/** Absents du menu sur téléphone, toujours visibles sur ordinateur : Portefeuilles y est réuni avec l'accueil. */
+const DESKTOP_ONLY = ["/portefeuilles"];
 
 export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: boolean; initials?: string; admin?: boolean; liveNew?: number }) {
   const path = usePathname();
@@ -22,7 +25,7 @@ export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: 
     <nav className="side" aria-label="Navigation principale">
       <Link className="brand" href={loggedIn ? "/tableau-de-bord" : "/"} aria-label="MarketKap, accueil"><img src="/brand/mk-logo.png" alt="" width={46} height={46} /></Link>
       <ul>
-        {LINKS.filter(([, , , auth]) => loggedIn || !auth).map(([href, label, icon]) => (
+        {LINKS.filter(([href, , , auth]) => !HIDDEN.includes(href) && (loggedIn || !auth)).map(([href, label, icon]) => (
           <li key={href} className={DESKTOP_ONLY.includes(href) ? "no-m" : undefined}>
             <Link href={href} aria-current={path.startsWith(href) ? "page" : undefined} title={label} aria-label={href === "/stock-picks" && liveNew > 0 ? `${label}, ${liveNew} nouveau${liveNew > 1 ? "x" : ""} mouvement${liveNew > 1 ? "s" : ""}` : label}>
               <Icon name={icon} size={22} /><IconFull name={icon} size={22} /><span>{label}</span>
