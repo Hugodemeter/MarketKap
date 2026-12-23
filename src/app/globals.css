@@ -462,14 +462,7 @@ table.stack tbody tr:hover{background:#fafbfc}
 .rw-news a:hover{text-decoration:underline;text-underline-offset:3px}
 .rw-news small,.rw-sm{font-size:12px;color:#8f8f8f}
 .rw-q{margin:0 0 8px;font-size:13px;color:#424242;border-left:2px solid var(--acc);padding-left:10px}
-.mpc{display:grid;gap:8px}
-.mpc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.mpc-top b{font-size:20px;font-weight:500;letter-spacing:-.02em}
-.mpc-top .up,.mpc-top .dn{font-size:13px}
-.mpc svg{width:100%;height:auto;display:block;overflow:visible;cursor:crosshair}
-.mpc .grid{stroke:#f0f1f4;stroke-width:1;shape-rendering:crispEdges}
-.mpc .zero{stroke:#cdcdcd;stroke-width:1;stroke-dasharray:3 3}
-.mpc .tick{fill:#a0a0a0;font-size:10.5px}
+.mpc svg{display:block;overflow:visible;cursor:crosshair}
 .fw-seg.sm button{background:none;border:0;padding:5px 11px;border-radius:999px;font:inherit;font-size:12px;color:#616161;cursor:pointer;min-height:0}
 .fw-seg.sm button[aria-pressed=true]{background:#fff;color:#16181d;box-shadow:0 1px 3px #0000001f}
 @media(max-width:1000px){.rw-top,.rw-3,.rw-2{grid-template-columns:minmax(0,1fr)}}
@@ -508,7 +501,6 @@ table.stack tbody tr:hover{background:#fafbfc}
   .tabs a,.tabs button{white-space:nowrap;flex:0 0 auto}
   .rw-card,.finwhite:not(.recapw){padding:14px 14px}
   .fw-top{margin-bottom:14px}
-  .mpc-top{flex-direction:column;align-items:flex-start}
   .fw-seg.sm{width:100%;justify-content:space-between}
   .fg-card{padding:12px 12px 6px}
   /* Tableau de bord */
@@ -1093,7 +1085,7 @@ button.mp-pl{border:0;font:inherit;font-size:12.5px;cursor:pointer;font-feature-
 .co-add:hover{text-decoration:underline;text-underline-offset:3px}
 .co-tabs{margin:16px 0 18px!important}
 .ov{display:grid;gap:14px}
-.ov-1,.ov-2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:14px;align-items:start}
+.ov-1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:14px;align-items:start}
 .ov-1{align-items:stretch}
 .ov-stats{padding:6px 20px!important;display:flex;flex-direction:column;justify-content:space-between}
 .ks{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid #f1f2f5;font-size:14px}
@@ -1145,7 +1137,7 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .ern-note{font-size:12px;color:#a3a3a3;margin:12px 0 0}
 @media(max-width:760px){
   .co-top{align-items:flex-start;gap:10px}.co-id h1{font-size:18px}.co-sub{font-size:12px}.co-p{font-size:20px;white-space:nowrap}
-  .ov-1,.ov-2{grid-template-columns:minmax(0,1fr)}
+  .ov-1{grid-template-columns:minmax(0,1fr)}
   .nwl .nw img{width:84px;height:56px}.nwl .nw p{font-size:14px}
   .ern-k{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ern-k b{font-size:15px}.ern-k div{padding:10px}
   .ern-bars i{width:7px}
@@ -2751,36 +2743,27 @@ dialog:focus-visible{outline:none}
 }
 .adm-url input{width:360px!important;text-transform:none}
 
-/* Graphiques des fiches entreprise (Hugo, 23/12) : plus hauts, textes en vraie taille, boutons faciles à toucher. */
-.ov-chart{display:flex}
-.mpc{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
-.mpc-plot{position:relative;height:420px;min-width:0}
-.mpc-plot{flex:1 0 420px}
-.mpc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
-/* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
-.mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
-.mpc-top .mpc-px b{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
-.mpc-px .up,.mpc-px .dn{font-size:19px;font-weight:600;font-feature-settings:"tnum"}
-.mpc-px small{font-size:14px;color:#5B6178}
-.mpc-per{display:flex;gap:4px}
-.mpc-per button{min-height:40px;padding:0 13px;border:0;border-radius:11px;background:none;box-shadow:none;color:#8A90A3;font-size:16px;font-weight:600}
-.mpc-per button[aria-pressed=true]{background:#EDEEF2;color:#080B18}
-.mpc-plot{margin:0 -20px -18px}
-.mpc-line{fill:none;stroke:#080B18;stroke-width:3.25;stroke-linejoin:round;stroke-linecap:round}
-.mpc-ref{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
-.mpc-cur{stroke:#C3C8D4;stroke-width:1.5}
+/* Courbe de cours de l'Aperçu (Hugo, 24/12) : même style que la carte de valeur de l'accueil, trait noir. */
+.mpc{display:flex;flex-direction:column;min-width:0}
+.mpc .bal-v{font-size:clamp(28px,2.8vw,36px)}
+.mpc-plot{position:relative;height:130px;margin-top:14px;min-width:0}
+.mpc-plot svg{position:absolute;inset:0;width:100%;height:100%}
+.mpc-line{fill:none;stroke:#080B18;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.mpc-cur{stroke:#D6D9E0;stroke-width:1}
 .mpc-dot{fill:#080B18;stroke:#fff;stroke-width:3}
+.mpc-tp{display:none}
+.ov-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ov-main .ov-news{flex:1}
 @media (max-width:760px){
-  .mpc-plot{height:340px}
-  .mpc-plot{flex-basis:340px}
-  /* La courbe part du bord de l'écran : pas de cadre autour. */
   .rw-card.ov-chart{border:0;padding:4px 0 0;background:none}
-  .mpc-top .mpc-px b{font-size:38px}
-  .mpc-per{width:100%}
-  .mpc-per button{flex:1;min-height:44px;padding:0;font-size:17px}
-  .mpc-plot{margin:0 -14px}
-  /* Finances : le graphique prend toute la largeur de la carte. */
-  /* Les chiffres de la période touchée se lisent au-dessus du graphique, jamais sous le doigt. */
+  .mpc-plot{height:120px;order:1}
+  /* Le prix est déjà juste au-dessus, dans l'en-tête : ici, seulement la variation (et le prix lu sous le doigt). */
+  .mpc .bal-l,.mpc .bal-v{display:none}.mpc-tp{display:inline}.mpc .bal-ch{margin-top:6px;font-size:16px}
+  .mpc .bal-hd{order:2;margin-top:8px}.mpc .seg{display:flex;width:100%;background:none;padding:0}
+  .mpc .seg button{flex:1;min-height:44px;padding:0;font-size:15px;color:#5B6178}
+  /* Une seule colonne : courbe, objectif, chiffres, position, actualités, profil. */
+  .ov-main,.ov-side{display:contents}
+  .ov-1>*>*{order:3}.ov-1 .ov-chart{order:0}.ov-1 .aim{order:1}.ov-1 .ov-stats{order:2}.ov-1 .ov-news{order:4}.ov-1 .rw-prof{order:5}
 }
 
 /* Découvrir : barre de recherche grise et bouton de filtres, fixes au défilement (Hugo 23/12) */
@@ -2813,7 +2796,6 @@ dialog:focus-visible{outline:none}
 
 /* « Ce qu'on vise » en haut à droite de l'Aperçu d'un stock pick (Hugo, 23/12). */
 .ov-side{display:flex;flex-direction:column;gap:14px;min-width:0}
-.ov-side .ov-stats{flex:1}
 .aim{display:grid;gap:12px}
 .aim .rw-hd h3{margin:0;font-size:15px;color:#080B18}
 .aim-pf{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:#5B6178}
