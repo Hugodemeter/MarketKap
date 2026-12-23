@@ -156,7 +156,7 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
 function EditNumbers({ r }: { r: Row }) {
   const fmt = (v?: number | null) => (v == null ? "" : String(Math.round(v * 100) / 100));
   return <EditNumbersForm action={editPickNumbers.bind(null, r.id)} name={r.name} pf={false} currency={r.currency}
-    price={fmt(r.entry)} target={fmt(r.target)} more={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
+    price={fmt(r.entry)} target={fmt(r.target)} more={`/actions/${encodeURIComponent(r.symbol)}?onglet=modifier#modifier`} />;
 }
 
 /** Jauge prix d'entrée → objectif, avec le « % du chemin ». Compte gratuit : les prix ne sont pas envoyés. */
@@ -187,7 +187,7 @@ function Card({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean })
   const who = r.locked ? (
     <span className="sa-who"><img src="/brand/mk-logo.png" alt="" width={42} height={42} className="sa-mk" /><span><b className="lv-blur" aria-hidden>Réservé</b><span className="dx-sr">Alerte réservée aux membres Premium</span>{sub}</span></span>
   ) : (
-    <Link href={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse`} className="sa-who">
+    <Link href={`/actions/${encodeURIComponent(r.symbol)}`} className="sa-who">
       <Logo symbol={r.symbol} name={r.name} src={market.logo(r.symbol)} size={42} />
       <span><b>{r.name}</b>{sub}</span>
     </Link>

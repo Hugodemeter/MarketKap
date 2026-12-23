@@ -19,13 +19,13 @@ import { finnhubForecast } from "@/lib/market/finnhub";
 import { AddStockDialog } from "@/components/AddStockDialog";
 import { Logo } from "@/components/Logo";
 import { freshIds } from "@/lib/picks";
-import { generateReport, getReport, latestBasis, type PickReport } from "@/lib/report";
-import { after } from "next/server";
-import { OurAnalysis } from "@/components/OurAnalysis";
+import { getReport, latestBasis, type PickReport } from "@/lib/report";
+import { PickAim } from "@/components/PickAim";
+import { PickEditor } from "@/components/PickEditor";
 import { isAdvisor } from "@/lib/roles";
 import { MiniPriceChart } from "@/components/MiniPriceChart";
 
-const TABS = [["analyse", "Notre analyse"], ["recap", "Aperçu"], ["fondamentaux", "Finances"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
+const TABS = [["recap", "Aperçu"], ["fondamentaux", "Finances"], ["forecast", "Forecast"], ["actualites", "Actualités"]] as const;
 type P = { params: Promise<{ symbol: string }>; searchParams: Promise<{ onglet?: string; periode?: string; vue?: string }> };
 
 // Rédaction par l'IA : laisser jusqu'à 5 minutes.
@@ -62,7 +62,7 @@ export default async function StockPage({ params, searchParams }: P) {
       db.select().from(schema.calls).where(eq(schema.calls.symbol, symbol)).orderBy(desc(schema.calls.createdAt)),
     ]);
     // Compte gratuit : les 7 stock picks les plus récents (jour et semaine) sont réservés à Premium,
-    // y compris l'existence même de l'onglet « Notre analyse » (sinon il trahirait le pick).
+    // y compris l'existence même de la carte « Ce qu'on vise » (sinon elle trahirait le pick).
     if (!isPremium(user)) { const f = await freshIds(); calls = calls.filter((c) => !f.has(c.id)); }
   }
   // Position du client sur cette valeur (affichée sous le graphique).
@@ -74,16 +74,16 @@ export default async function StockPage({ params, searchParams }: P) {
   }
   const posCard = mine && <MyPositionCard p={mine} />;
   const pick = calls[0] ?? null;
-  const shownTab = tab === "analyse" && !pick ? "recap" : tab;
-  // Note de recherche du pick ; jamais rédigée : rédaction en arrière-plan, visible à la visite suivante.
+  // Conseiller seulement : modification du pick, ouverte depuis « Ce qu'on vise ». Les anciens liens ?onglet=analyse mènent à l'Aperçu.
+  const editing = onglet === "modifier" && !!pick && isAdvisor(user);
+  const shownTab = editing ? null : tab;
   let report: PickReport | null = null, newResults: string | null = null;
-  if (pick && shownTab === "analyse") {
+  if (editing) {
     report = await getReport(pick.id).catch(() => null);
-    if (!report && pick.status === "open") after(() => generateReport(pick.id).then(() => {}, () => {}));
-    // Conseiller : de nouveaux résultats ont été publiés depuis la rédaction ? On propose de régénérer.
-    if (report?.basis && isAdvisor(user)) { const b = await latestBasis(symbol).catch(() => null); if (b && b !== report.basis) newResults = b; }
+    // De nouveaux résultats ont été publiés depuis la rédaction ? On propose de régénérer.
+    if (report?.basis) { const b = await latestBasis(symbol).catch(() => null); if (b && b !== report.basis) newResults = b; }
   }
-  const news = tab === "actualites" || shownTab === "recap" ? await market.news(symbol).catch(() => []) : [];
+  const news = shownTab === "actualites" || shownTab === "recap" ? await market.news(symbol).catch(() => []) : [];
   const sub = [symbol.replace(/\.US$/, ""), profile.exchange, cur, profile.industry || profile.sector].filter(Boolean).join(" · ");
 
   return (
@@ -106,15 +106,15 @@ export default async function StockPage({ params, searchParams }: P) {
       <section className="band" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <nav className="tabs co-tabs" aria-label="Analyse">
-            {TABS.filter(([k]) => k !== "analyse" || pick).map(([k, l]) => <Link key={k} className={`btn${k === "analyse" ? " oa-tab" : ""}`} href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{k === "analyse" ? <>✦ {l}</> : l}</Link>)}
+            {TABS.map(([k, l]) => <Link key={k} className="btn" href={`?onglet=${k}`} aria-current={k === shownTab ? "page" : undefined} scroll={false}>{l}</Link>)}
           </nav>
-          {shownTab === "analyse" && pick && <OurAnalysis pick={pick} quote={quote} profile={profile} fin={fin} advisor={isAdvisor(user)} report={report} newResults={newResults} />}
-          {tab === "fondamentaux" && (finView === "ratios"
+          {editing && <PickEditor pick={pick} report={report} newResults={newResults} />}
+          {shownTab === "fondamentaux" && (finView === "ratios"
             ? <><FinNav view="ratios" per={quarterly ? "trimestriel" : "annuel"} /><RatiosTab symbol={symbol} quote={quote} currency={cur} keep={isPremium(user) ? undefined : 5} /></>
             : <FinData symbol={symbol} quarterly={quarterly} currency={cur} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />)}
-          {tab === "forecast" && <ForecastTab symbol={symbol} name={profile.name} price={quote.price} currency={cur} />}
-          {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} calls={calls} currency={cur} position={posCard} />}
-          {tab === "actualites" && (
+          {shownTab === "forecast" && <ForecastTab symbol={symbol} name={profile.name} price={quote.price} currency={cur} />}
+          {shownTab === "recap" && <Recap symbol={symbol} quote={quote} profile={profile} fin={fin} news={news} currency={cur} position={posCard} aim={pick && <PickAim pick={pick} price={quote.price} edit={isAdvisor(user)} />} />}
+          {shownTab === "actualites" && (
             <div className="grid2">
               <div className="rw-card">
                 <h3>Actualités</h3>
@@ -330,8 +330,8 @@ function MyPositionCard({ p }: { p: MyPosition }) {
   );
 }
 
-async function Recap({ symbol, quote, profile, fin, news, calls, currency, position }: {
-  symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; calls: (typeof schema.calls.$inferSelect)[]; currency: string; position?: React.ReactNode;
+async function Recap({ symbol, quote, profile, fin, news, currency, position, aim }: {
+  symbol: string; quote: Quote; profile: Profile; fin: AnnualFinancials[]; news: NewsItem[]; currency: string; position?: React.ReactNode; aim?: React.ReactNode;
 }) {
   const [bars, qs, ks, ttmSt] = await Promise.all([
     market.history(symbol, 10).catch(() => [] as Bar[]),
@@ -384,9 +384,12 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
     <div className="ov">
       <div className="ov-1">
         <div className="rw-card ov-chart"><MiniPriceChart bars={bars} currency={currency} /></div>
-        <div className="rw-card ov-stats">
-          {stats.map(([k, v]) => <div key={k} className="ks"><span>{k}</span><b>{v}</b></div>)}
-          <div className="ks"><span>Résultats (earnings)</span><b><EarningsDialog symbol={symbol} earnings={earnings} currency={currency}>{nextLabel} ›</EarningsDialog></b></div>
+        <div className="ov-side">
+          {aim}
+          <div className="rw-card ov-stats">
+            {stats.map(([k, v]) => <div key={k} className="ks"><span>{k}</span><b>{v}</b></div>)}
+            <div className="ks"><span>Résultats (earnings)</span><b><EarningsDialog symbol={symbol} earnings={earnings} currency={currency}>{nextLabel} ›</EarningsDialog></b></div>
+          </div>
         </div>
       </div>
       {position}
@@ -404,18 +407,6 @@ async function Recap({ symbol, quote, profile, fin, news, calls, currency, posit
           </dl>
         </div>
       </div>
-      {calls.length > 0 && (
-        <div className="rw-card">
-          <div className="rw-hd"><h3>Notre stock pick</h3><Link href="?onglet=analyse" scroll={false}>Lire notre analyse</Link></div>
-          {calls.slice(0, 1).map((c) => (
-            <div key={c.id}>
-              <p style={{ margin: "0 0 6px", fontWeight: 500 }}>{c.title}</p>
-              <p className="rw-q">{c.thesis}</p>
-              <small className="rw-sm">Publié le {c.createdAt.toLocaleDateString("fr-FR")} à {money(c.entryPrice, c.currency)} · objectif {c.targetPrice ? money(c.targetPrice, c.currency) : "—"} · performance <b className={tone(price / c.entryPrice - 1)}>{pct(price / c.entryPrice - 1)}</b></small>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

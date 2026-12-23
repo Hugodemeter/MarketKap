@@ -234,7 +234,7 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
     pickYear: fd.get("pickYear") ? PICK_YEAR : null,
     source: "manual", analysis: await liveAnalysis(p.data.symbol).catch(() => null),
   }).returning({ id: schema.calls.id });
-  // Rédaction de la note après la réponse : recherche web + rédaction (2 à 4 min), visible dans « Notre analyse ».
+  // Rédaction de la note après la réponse : recherche web + rédaction (2 à 4 min).
   after(async () => {
     await generateReport(row.id, p.data.thesis || undefined).catch(() => "error");
     revalidatePath(`/actions/${encodeURIComponent(p.data.symbol)}`);
@@ -258,7 +258,7 @@ export async function setPickTarget(id: string, fd: FormData) {
   revalidatePath("/stock-picks", "layout");
 }
 
-/** Rédaction de l'onglet « Notre analyse » par le conseiller : thèse, avis, risques, opportunités, objectif de cours. */
+/** Modification d'un stock pick par le conseiller : thèse, avis, risques, opportunités, objectif de cours. */
 export async function savePickAnalysis(id: string, fd: FormData) {
   await requireAdvisor();
   const t = (k: string) => { const v = String(fd.get(k) ?? "").trim(); return v ? v.slice(0, 6000) : null; };
