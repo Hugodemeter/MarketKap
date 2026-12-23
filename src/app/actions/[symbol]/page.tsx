@@ -232,10 +232,10 @@ async function FinData({ symbol, quarterly, currency, keep }: { symbol: string; 
 /** Tous les chiffres et ratios en petits graphiques, une case par indicateur. */
 async function FinCharts({ symbol, quote, quarterly, currency, keep }: { symbol: string; quote: Quote; quarterly: boolean; currency: string; keep?: number }) {
   const S = (p: "annual" | "quarter" | "ttm") => (market.statements ? market.statements(symbol, p).catch(() => null) : Promise.resolve(null));
-  const [annual, q, ttm, bars] = await Promise.all([S("annual"), S("quarter"), S("ttm"), market.history(symbol, 30).catch(() => [] as Bar[])]);
+  const [annual, q, ttm, bars, ks] = await Promise.all([S("annual"), S("quarter"), S("ttm"), market.history(symbol, 30).catch(() => [] as Bar[]), market.keyStats ? market.keyStats(symbol).catch(() => null) : null]);
   const { rate } = await reportRate([annual, q, ttm], currency);
   const { labels, groups } = buildTiles({
-    annual, q, ttm, quarterly, currency, keep, price: quote.price,
+    annual, q, ttm, quarterly, currency, keep, price: quote.price, forwardPE: ks?.forwardPE, peg: ks?.peg,
     conv: rate ? { annual: convertStatements(annual, rate, currency), q: convertStatements(q, rate, currency), ttm: convertStatements(ttm, rate, currency) } : null,
     pricesAt: (st) => (st.ends ? endPrices(st.ends, bars) : labelPrices(st.labels, bars, st === q)),
   });

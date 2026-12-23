@@ -413,7 +413,7 @@ table.stack tbody tr:hover{background:#fafbfc}
 .fg-chart{position:relative}
 .fg-chart svg{width:100%;height:auto;display:block;overflow:visible}
 .fg-chart .grid{stroke:#eef0f3;stroke-width:1;shape-rendering:crispEdges}
-.fg-chart .zero{stroke:#cdcdcd;stroke-width:1;shape-rendering:crispEdges}
+.fg-chart .zero{stroke:#cdcdcd;stroke-width:1;shape-rendering:crispEdges}.fg-chart .mark{stroke:#8A90A3;stroke-dasharray:3 4}
 .fg-chart .tick,.fg-chart .xl{fill:#a0a0a0;font-size:9.5px;font-family:inherit}
 .fg-chart g{transition:opacity .12s}
 .fg-chart g.dim rect{opacity:.35}

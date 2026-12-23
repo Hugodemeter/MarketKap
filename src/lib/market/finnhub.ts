@@ -30,12 +30,12 @@ export async function finnhubStats(symbol: string): Promise<FhStats | null> {
   // Finnhub gratuit : actions américaines (symbole sans suffixe).
   if (!(process.env.FINNHUB_API_KEY ?? process.env.FINHUB_API) || !symbol.endsWith(".US")) return null;
   const sym = symbol.slice(0, -3).replace(/-/g, ".");
-  const ck = `fh2:${sym}`;
+  const ck = `fh3:${sym}`;
   const hit = await get(ck).catch(() => null);
   if (hit) { const v = JSON.parse(hit) as FhStats; if (Date.now() - Date.parse(v.at) < TTL) return v; }
   const m = await finnhubMetric(sym);
   if (!m) return hit ? (JSON.parse(hit) as FhStats) : null;
-  const v: FhStats = { forwardPE: n(m.forwardPE), peg: null /* pegTTM de Finnhub = PEG historique (1,18 pour Vertiv), pas le PEG prévisionnel de référence (0,49) : non affiché */, targetPrice: null, at: new Date().toISOString() };
+  const v: FhStats = { forwardPE: n(m.forwardPE), peg: n(m.forwardPEG) /* PEG prévisionnel, absent pour certaines valeurs. pegTTM = PEG historique : jamais affiché. */, targetPrice: null, at: new Date().toISOString() };
   await put(ck, JSON.stringify(v)).catch(() => {});
   return v;
 }

@@ -40,17 +40,18 @@ function Tip({ x, W, title, children }: { x: number; W: number; title: string; c
 function Bars({ t, labels, big }: { t: Tile; labels: string[]; big?: boolean }) {
   const [box, { w: W, h: H }] = useSize<HTMLDivElement>();
   const n = labels.length, vals = t.series.flatMap((s) => s.values.filter((v): v is number => v != null));
-  const tk = ticks(Math.min(0, ...vals), Math.max(0, ...vals), big ? 5 : 4), lo = tk[0], hi = tk[tk.length - 1];
+  const tk = ticks(Math.min(0, ...vals), Math.max(0, t.mark ?? 0, ...vals), big ? 5 : 4), lo = tk[0], hi = tk[tk.length - 1];
   const names = tk.map((v) => fmtTick(t.kind, v)), L = Math.max(...names.map((s) => s.length)) * (big ? 7 : 6.2) + 10, T = 10, B = 24;
   const slot = Math.max((W - L) / Math.max(n, 1), 1), X = (i: number) => L + slot * (i + 0.5);
   const Y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (H - T - B);
-  const k = t.series.length, bw = Math.max(1.5, Math.min((slot * 0.68) / k, big ? 44 : 22));
+  const k = t.series.length, bw = Math.max(1.5, Math.min((slot * 0.68) / k, big ? 44 : 22) * (n < 3 ? 1.6 : 1));
   const wide = Math.max(...labels.map((l) => l.length)) * (big ? 7.2 : 6.6) + 18, every = Math.max(1, Math.ceil(wide / slot));
   const [hov, on] = useTrack((x) => Math.max(0, Math.min(n - 1, Math.floor((x - L) / slot))));
   return (
     <div className="fg-chart" ref={box} {...on}>
       {W > 0 && <svg width={W} height={H} role="img" aria-label={t.title}>
         {tk.map((v, i) => <g key={v}><line x1={L} x2={W} y1={Y(v)} y2={Y(v)} className={v === 0 ? "zero" : "grid"} /><text x={L - 8} y={Y(v) + 4} textAnchor="end" className="tick">{names[i]}</text></g>)}
+        {t.mark != null && <line x1={L} x2={W} y1={Y(t.mark)} y2={Y(t.mark)} className="mark" />}
         {labels.map((l, i) => (
           <g key={i} className={hov != null && hov !== i ? "dim" : undefined}>
             {t.series.map((s, j) => {
@@ -112,7 +113,7 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
   }, [open]);
 
   const ttm = labels.at(-1) === "TTM" ? 1 : 0, keep = range ? Math.min(labels.length, range * step + ttm) : labels.length;
-  const cut = (t: Tile): Tile => ({ ...t, series: t.series.map((s) => ({ ...s, values: s.values.slice(-keep) })) });
+  const cut = (t: Tile): Tile => (t.labels ? t : { ...t, series: t.series.map((s) => ({ ...s, values: s.values.slice(-keep) })) });
   const L = labels.slice(-keep);
   const end = prices.at(-1)?.[0] ?? "", start = range ? `${Number(end.slice(0, 4)) - range}${end.slice(4)}` : "";
   const P = prices.filter((p) => p[0] >= start), perf = P.length > 1 ? P[P.length - 1][1] / P[0][1] - 1 : null;
@@ -126,9 +127,9 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
     if (!it.tile) return <p className="fg-last">{money(P[P.length - 1][1], currency)}{perf != null && <small className={perf >= 0 ? "up" : "dn"}>{pct(perf, 0)}</small>}</p>;
     if (it.tile.series.length > 1) return <p className="fg-leg">{it.tile.series.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name}</span>)}</p>;
     const v = it.tile.series[0].values, i = v.findLastIndex((x) => x != null);
-    return <p className="fg-last">{fmtV(it.tile.kind, v[i], it.tile.currency)}<small>{L[i]}</small></p>;
+    return <p className="fg-last">{fmtV(it.tile.kind, v[i], it.tile.currency)}<small>{(it.tile.labels ?? L)[i]}</small></p>;
   };
-  const chart = (it: Item, big?: boolean) => (it.tile ? <Bars t={it.tile} labels={L} big={big} /> : <Price data={P} currency={currency} big={big} />);
+  const chart = (it: Item, big?: boolean) => (it.tile ? <Bars t={it.tile} labels={it.tile.labels ?? L} big={big} /> : <Price data={P} currency={currency} big={big} />);
 
   let k = -1;
   return (
@@ -179,7 +180,7 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
             {C.tile && (
               <div className="fg-table" ref={(el) => { if (el) el.scrollLeft = el.scrollWidth; }}>
                 <table>
-                  <thead><tr><th />{L.map((l) => <th key={l}>{l}</th>)}</tr></thead>
+                  <thead><tr><th />{(C.tile.labels ?? L).map((l) => <th key={l}>{l}</th>)}</tr></thead>
                   <tbody>{C.tile.series.map((s) => <tr key={s.name}><th>{s.name}</th>{s.values.map((v, i) => <td key={i}>{fmtV(C.tile!.kind, v, C.tile!.currency)}</td>)}</tr>)}</tbody>
                 </table>
               </div>

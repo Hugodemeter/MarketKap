@@ -7,7 +7,7 @@ import type { Bar, StatementLine, Statements } from "./types";
  * Tout vient des comptes publiés et du cours de bourse ; une donnée absente ne donne pas de case.
  */
 export type TileKind = "money" | "ps" | "shares" | "pct" | "x";
-export type Tile = { title: string; kind: TileKind; currency: string; note?: string; series: { name: string; color: string; values: (number | null)[] }[] };
+export type Tile = { title: string; kind: TileKind; currency: string; note?: string; /** Étiquettes propres à la case (prévisions) : la durée choisie ne s'y applique pas. */ labels?: string[]; /** Repère en pointillés. */ mark?: number; series: { name: string; color: string; values: (number | null)[] }[] };
 export type TileGroup = { title: string; tiles: Tile[] };
 
 type S = (number | null)[];
@@ -27,6 +27,7 @@ export function buildTiles(o: {
   annual: Statements | null; q: Statements | null; ttm: Statements | null; quarterly: boolean;
   /** Mêmes états, convertis dans la devise de cotation : seuls les ratios de valorisation en dépendent. Null si le taux est introuvable. */
   conv: { annual: Statements | null; q: Statements | null; ttm: Statements | null } | null;
+  /** Estimations d'analystes, reprises telles quelles du fournisseur. */ forwardPE?: number | null; peg?: number | null;
   pricesAt: (st: Statements) => S; price: number; currency: string; /** Compte gratuit : nombre de périodes envoyées. */ keep?: number;
 }): { labels: string[]; groups: TileGroup[] } {
   const st = o.quarterly ? o.q : o.annual;
@@ -61,6 +62,11 @@ export function buildTiles(o: {
   const ni = get("netIncome"), sh = get(shares).map((v, i) => v ?? get("sharesOut")[i]), epsB = get("epsBasic");
   const eps = get("epsDiluted").map((v, i) => v ?? epsB[i] ?? (ni[i] != null && sh[i] ? ni[i]! / sh[i]! : null));
 
+  // Prévisions : une seule valeur connue, celle du jour. Le Forward PE est comparé au PER des 12 derniers mois.
+  const peNow = o.conv?.ttm ? row(ratioHistory(o.conv.ttm, [o.price]), "Valorisation", "PER")?.[0] ?? null : null;
+  const fwd = (title: string, now: [string, number | null] | null, v: number | null | undefined, mark?: number): Tile[] => (isNum(v) && v > 0
+    ? [{ title, kind: "x", currency: o.currency, mark, labels: [...(now && isNum(now[1]) ? [now[0]] : []), "Forward"], series: [{ name: now ? "PE Ratio" : title, color: RATIO, values: [...(now && isNum(now[1]) ? [now[1]] : []), v] }] }] : []);
+
   const groups: TileGroup[] = [
     { title: "Croissance et bénéfices", tiles: [
       amt("Revenue", "revenue"), rat("Revenue Growth", "Croissance", "Chiffre d'affaires", "pct", false), amt("Gross Profit", "grossProfit"), amt("EBITDA", "ebitda"),
@@ -75,7 +81,7 @@ export function buildTiles(o: {
       rat("Free Cash Flow Margin", "Rentabilité", "Marge FCF", "pct", false), rat("ROE", "Rentabilité", "ROE"), rat("ROIC", "Rentabilité", "ROIC"),
     ] },
     { title: "Valorisation", tiles: [
-      rat("PE Ratio", "Valorisation", "PER", "x"),
+      rat("PE Ratio", "Valorisation", "PER", "x"), ...fwd("Forward PE", ["TTM", peNow], o.forwardPE), ...fwd("PEG Ratio", null, o.peg, 1),
       rat("EV / EBITDA", "Valorisation", "VE / EBITDA", "x"), rat("EV / Sales", "Valorisation", "VE / CA", "x"), rat("Price / Book", "Valorisation", "Cours / valeur comptable", "x"), rat("FCF Yield", "Valorisation", "Rendement FCF"),
     ] },
     { title: "Bilan", tiles: [
@@ -89,7 +95,7 @@ export function buildTiles(o: {
     ] },
   ];
   const full = (t: Tile) => ({ ...t, series: t.series.map((s) => ({ ...s, values: s.values.map((v) => (isNum(v) ? v : null)) })).filter((s) => s.values.some((v) => v)) });
-  return { labels, groups: groups.map((g) => ({ ...g, tiles: g.tiles.map(full).filter((t) => t.series.some((s) => s.values.filter(isNum).length > 1)) })).filter((g) => g.tiles.length) };
+  return { labels, groups: groups.map((g) => ({ ...g, tiles: g.tiles.map(full).filter((t) => t.labels || t.series.some((s) => s.values.filter(isNum).length > 1)) })).filter((g) => g.tiles.length) };
 }
 
 /** Cours allégé pour la case « Price » : la dernière séance de chaque semaine. */
