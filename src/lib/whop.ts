@@ -138,6 +138,10 @@ export async function whopProgramme(fresh = false) {
   await whopPlans(fresh);
   return programmePlan;
 }
+/** Lien d'accès au Discord (page de l'app Discord dans Whop), choisi dans /admin ; sinon la variable COMMUNITY_DISCORD_URL. */
+const DISCORD_KEY = "community:discord";
+export const communityDiscordUrl = async () => (await read(DISCORD_KEY)) || process.env.COMMUNITY_DISCORD_URL || "";
+export const saveCommunityDiscordUrl = (url: string) => write(DISCORD_KEY, url);
 /** Nombre de comptes qui ont profité des mois offerts. */
 export const programmeCount = async () =>
   (await (await getDb()).select({ key: schema.appSettings.key }).from(schema.appSettings).where(like(schema.appSettings.key, "programme:client:%"))).length;

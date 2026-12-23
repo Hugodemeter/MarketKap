@@ -18,7 +18,7 @@ import { liveAnalysis } from "./picks";
 import { generateReport, isReportTitle, reportTitle, restoreReport, saveReport } from "./report";
 import { normalizePhone } from "./phone";
 import { cookies } from "next/headers";
-import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef, normalizeCode, saveProgrammeCode } from "./whop";
+import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef, normalizeCode, saveCommunityDiscordUrl, saveProgrammeCode } from "./whop";
 
 export type FormState = { error?: string; ok?: boolean; needPrice?: boolean } | undefined;
 
@@ -454,6 +454,17 @@ export async function setProgrammeCode(_: FormState, fd: FormData): Promise<Form
   if (code && !/^[A-Z0-9-]{6,30}$/.test(code)) return { error: "6 à 30 lettres, chiffres ou tirets, sans espace ni accent." };
   await saveProgrammeCode(code);
   revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Lien du bouton « Rejoindre sur Discord » de la page Communauté ; vide = bouton remplacé par « bientôt ». */
+export async function setDiscordUrl(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdvisor();
+  const url = String(fd.get("url") ?? "").trim();
+  if (url && !/^https:\/\/[^\s]+$/.test(url)) return { error: "Colle un lien complet qui commence par https://" };
+  await saveCommunityDiscordUrl(url);
+  revalidatePath("/admin");
+  revalidatePath("/communaute");
   return { ok: true };
 }
 
