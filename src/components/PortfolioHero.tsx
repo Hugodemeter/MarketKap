@@ -13,7 +13,7 @@ function since(code: string) {
 }
 
 /** Courbe lissée (Catmull-Rom → Bézier) passant par les points. */
-function smooth(p: [number, number][]) {
+export function smooth(p: [number, number][]) {
   if (p.length < 2) return "";
   let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
   for (let i = 0; i < p.length - 1; i++) {
