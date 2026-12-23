@@ -13,8 +13,9 @@ import { isPremium, requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 import { Ratios } from "@/components/Ratios";
 import { StatementViewTable, RatioHistory } from "@/components/StatementTable";
-import { buildView, chartData } from "@/lib/market/view";
-import { SectionChart, type ChartSeries } from "@/components/SectionChart";
+import { buildView } from "@/lib/market/view";
+import { FinGrid } from "@/components/FinGrid";
+import { buildTiles, priceSeries } from "@/lib/market/tiles";
 import { EarningsDialog } from "@/components/EarningsDialog";
 import { Forecast } from "@/components/Forecast";
 import { finnhubForecast } from "@/lib/market/finnhub";
@@ -115,6 +116,7 @@ export default async function StockPage({ params, searchParams }: P) {
           {editing && <PickEditor pick={pick} report={report} newResults={newResults} />}
           {shownTab === "fondamentaux" && (finView === "ratios"
             ? <><FinNav view="ratios" per={quarterly ? "trimestriel" : "annuel"} /><RatiosTab symbol={symbol} quote={quote} fx={fx} keep={isPremium(user) ? undefined : 5} /></>
+            : finView !== "etats" ? <FinCharts symbol={symbol} quote={quote} quarterly={quarterly} fx={fx} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />
             : <FinData symbol={symbol} quarterly={quarterly} fx={fx} keep={isPremium(user) ? undefined : quarterly ? 20 : 5} />)}
           {shownTab === "forecast" && <ForecastTab symbol={symbol} name={profile.name} price={uq.price} currency={cur} fx={fx} />}
           {shownTab === "recap" && <Recap symbol={symbol} quote={quote} fx={fx} profile={profile} fin={fin} news={news} position={posCard} aim={pick && <PickAim pick={pick} price={quote.price} rate={fx?.now} edit={isAdvisor(user)} />} />}
@@ -173,8 +175,8 @@ function NewsList({ items, max = 12 }: { items: NewsItem[]; max?: number }) {
   );
 }
 
-// Sous-onglets de Finances (Hugo, 20/12) : les trois états sur une seule page, puis les ratios.
-const VIEWS = [["etats", "États financiers"], ["ratios", "Ratios"]] as const;
+// Sous-onglets de Finances (Hugo, 23/12) : tous les chiffres en petits graphiques, puis les états et les ratios en tableaux.
+const VIEWS = [["graphiques", "Graphiques"], ["etats", "États financiers"], ["ratios", "Ratios"]] as const;
 const STATEMENTS = [["resultat", "Income Statement"], ["bilan", "Balance Sheet"], ["flux", "Cash Flow Statement"]] as const;
 
 function FinNav({ view, per }: { view: (typeof VIEWS)[number][0]; per: string }) {
@@ -214,7 +216,6 @@ async function FinData({ symbol, quarterly, fx: quoteFx, keep }: { symbol: strin
         </div>
         {st && views.length ? views.map(({ v, title, sv }) => (
           <div key={v} className="fin-part">
-            <StatementCharts view={v} st={st} ttm={ttm} keep={keep} step={quarterly ? 4 : 1} currency={stCur} fx={fx} />
             <StatementViewTable title={title} view={sv} keep={keep} />
           </div>
         )) : <p className="fw-empty">États financiers détaillés indisponibles pour cette valeur.</p>}
@@ -223,51 +224,43 @@ async function FinData({ symbol, quarterly, fx: quoteFx, keep }: { symbol: strin
   );
 }
 
-function StatementCharts({ view, st, ttm, keep, step, currency, fx }: { view: "resultat" | "bilan" | "flux"; st: Statements; ttm: Statements | null; keep?: number; step: number; currency: string; fx: UsdRates | null }) {
-  const { labels, ends, ser } = chartData(view, st, { ttm, keep });
-  const ratio = (a: (number | null)[], b: (number | null)[]) => a.map((x, i) => (x != null && b[i] ? x / b[i]! : null));
-  // Barres emboîtées, du plus clair (le total) au bleu électrique (ce qui reste à la fin).
-  const K = "#CBD3FF", G1 = "#A3B0FF", G2 = "#0E2EFF", G3 = "#6B7DFF";
-  const common = { labels, step, full: keep == null, currency };
-  const has = (s: ChartSeries[]) => s.some((x) => x.values.some((v) => v != null && v !== 0));
-  const charts: { title: string; unit: "money" | "pct"; nested?: boolean; series: ChartSeries[] }[] = [];
-  if (view === "resultat") {
-    const rev = ser("revenue");
-    charts.push({ title: "Revenue & Profits", unit: "money", nested: true, series: [
-      { name: "Revenue", color: K, values: rev },
-      { name: "Gross Profit", color: G1, values: ser("grossProfit"), on: false },
-      { name: "Operating Income", color: G3, values: ser("operatingIncome"), on: false },
-      { name: "Net Income", color: G2, values: ser("netIncome") },
-    ] });
-    charts.push({ title: "Margins", unit: "pct", nested: true, series: [
-      { name: "Gross Margin", color: K, values: ratio(ser("grossProfit"), rev) },
-      { name: "Operating Margin", color: G3, values: ratio(ser("operatingIncome"), rev) },
-      { name: "Profit Margin", color: G2, values: ratio(ser("netIncome"), rev) },
-    ] });
-  } else if (view === "bilan") {
-    const cash = ser("cash").map((c, i) => (c == null ? null : c + (ser("shortInvest")[i] ?? 0)));
-    const debt = ser("totalDebt");
-    charts.push({ title: "Cash & Debt", unit: "money", series: [
-      { name: "Cash & Short-Term Investments", color: G2, values: cash },
-      { name: "Total Debt", color: K, values: debt },
-      { name: "Net Cash", color: G3, values: cash.map((c, i) => (c != null && debt[i] != null ? c - debt[i]! : null)), on: false },
-    ] });
-  } else {
-    charts.push({ title: "Cash Flow & Capex", unit: "money", nested: true, series: [
-      { name: "Operating Cash Flow", color: K, values: ser("ocf") },
-      { name: "Capex", color: "#dc2626", values: ser("capex").map((v) => (v == null ? null : -Math.abs(v))) },
-      { name: "Free Cash Flow", color: G2, values: ser("fcf") },
-    ] });
-  }
-  const rates = fx && fx.from !== "USD" ? periodRates(ends, labels, fx, step === 4 ? 3 : 12, view === "bilan") : null;
-  if (rates) for (const c of charts) if (c.unit === "money") c.series = c.series.map((s) => ({ ...s, values: usdValues(s.values, rates) }));
-  return <>{charts.filter((c) => has(c.series)).map((c) => <SectionChart key={c.title} title={c.title} unit={c.unit} nested={c.nested} series={c.series} {...common} />)}</>;
+/** Tous les chiffres et ratios en petits graphiques, une case par indicateur. */
+async function FinCharts({ symbol, quote, quarterly, fx, keep }: { symbol: string; quote: Quote; quarterly: boolean; fx: UsdRates | null; keep?: number }) {
+  const S = (p: "annual" | "quarter" | "ttm") => (market.statements ? market.statements(symbol, p).catch(() => null) : Promise.resolve(null));
+  const [annual, q, ttm, bars, ks] = await Promise.all([S("annual"), S("quarter"), S("ttm"), market.history(symbol, 30).catch(() => [] as Bar[]), market.keyStats ? market.keyStats(symbol).catch(() => null) : null]);
+  const { from, rep, pricesAt, price } = await reportPricing([annual, q, ttm], quote, fx, bars);
+  const { labels, groups } = buildTiles({
+    annual, q, ttm, quarterly, currency: rep ? "USD" : from, keep, price, pricesAt, forwardPE: ks?.forwardPE, peg: ks?.peg,
+    toUsd: (values, ends, months) => (rep ? usdValues(values, periodRates(ends, ends, rep, months, !months)) : values),
+  });
+  const years = keep == null ? undefined : 5;
+  const prices = priceSeries(usdBars(years ? bars.filter((b) => b.time >= `${new Date().getFullYear() - years}${new Date().toISOString().slice(4, 10)}`) : bars, fx));
+  return (
+    <>
+      <FinNav view="graphiques" per={quarterly ? "trimestriel" : "annuel"} />
+      {groups.length || prices.length > 1
+        ? <FinGrid key={quarterly ? "q" : "a"} groups={groups} labels={labels} prices={prices} currency={fx ? "USD" : quote.currency} step={quarterly ? 4 : 1} full={keep == null} />
+        : <p className="fw-empty">Chiffres indisponibles pour cette valeur.</p>}
+    </>
+  );
 }
 
-/** Taux en dollars de la devise des comptes (Shell publie en dollars, cote en livres). null si le taux est introuvable. */
-async function reportRates(symbol: string, quoteFx: UsdRates | null) {
-  const st = market.statements ? await market.statements(symbol, "annual").catch(() => null) : null;
-  return st?.currency ? usdRates(st.currency, 30) : quoteFx;
+/**
+ * Cours ramené dans la devise des comptes (Shell publie en dollars, cote en livres) : les ratios se calculent dans cette devise,
+ * au taux de la date de clôture, puis au taux du jour pour le dernier. Taux introuvable : pas de cours, donc pas de ratio faux.
+ */
+async function reportPricing(sts: (Statements | null)[], quote: Quote, fx: UsdRates | null, bars: Bar[]) {
+  const from = sts.find((x) => x?.currency)?.currency ?? quote.currency, same = from === quote.currency;
+  const rep = same ? fx : await usdRates(from, 30);
+  const pricesAt = (st: Statements) => {
+    const ends = st.ends ?? st.labels.map(labelEnd);
+    return endPrices(ends, bars).map((p, i) => {
+      if (p == null || same) return p;
+      const a = fx && rateAt(fx, ends[i]), b = rep && rateAt(rep, ends[i]);
+      return a && b ? (p * a) / b : null;
+    });
+  };
+  return { from, same, rep, pricesAt, price: same ? quote.price : fx && rep ? (quote.price * fx.now) / rep.now : null };
 }
 
 async function RatiosTab({ symbol, quote, fx, keep }: { symbol: string; quote: Quote; fx: UsdRates | null; keep?: number }) {
@@ -277,10 +270,9 @@ async function RatiosTab({ symbol, quote, fx, keep }: { symbol: string; quote: Q
     market.history(symbol, 30).catch(() => [] as Bar[]),
     market.keyStats ? market.keyStats(symbol).catch(() => null) : null,
   ]);
-  const from = [st, q, ttm].find((x) => x?.currency)?.currency ?? quote.currency;
-  const rep = from === quote.currency ? fx : await usdRates(from, 30);
+  const { from, same, rep, pricesAt } = await reportPricing([st, q, ttm], quote, fx, bars);
   // Sans taux de change : ratios affichés seulement si les comptes et le cours sont dans la même devise.
-  const same = from === quote.currency, usd = !!rep && !!fx;
+  const usd = !!rep && !!fx;
   if (!usd && !same) return <p className="panel">Ratios indisponibles pour cette valeur.</p>;
   const cur = usd ? "USD" : quote.currency;
   const flat = (x: Statements | null) => (usd ? usdStatementsFlat(x, rep) : x);
@@ -288,12 +280,7 @@ async function RatiosTab({ symbol, quote, fx, keep }: { symbol: string; quote: Q
   const groups = currentRatios({ ttm: flat(ttm), q: flat(q), annual: flat(st), quote: usd ? usdQuote(quote, fx) : quote, forwardPE: ks?.forwardPE, peg: ks?.peg });
   // Exercices passés : ratios calculés dans la devise des comptes (cours ramené dans cette devise au taux de la clôture), puis montants en dollars.
   const ends = st ? st.ends ?? st.labels.map(labelEnd) : [];
-  const prices = endPrices(ends, bars).map((p, i) => {
-    if (p == null || same) return p;
-    const a = rateAt(fx!, ends[i]), b = rateAt(rep!, ends[i]);
-    return a && b ? (p * a) / b : null;
-  });
-  const hist = (st ? ratioHistory(st, prices) : []).map((t) => (usd ? { ...t, rows: t.rows.map((r) => (r.kind === "money" ? { ...r, values: usdValues(r.values, periodRates(ends, st!.labels, rep, 12, !r.flow)) } : r)) } : t));
+  const hist = (st ? ratioHistory(st, pricesAt(st)) : []).map((t) => (usd ? { ...t, rows: t.rows.map((r) => (r.kind === "money" ? { ...r, values: usdValues(r.values, periodRates(ends, st!.labels, rep, 12, !r.flow)) } : r)) } : t));
   if (!groups.length && !hist.length) return <p className="panel">Ratios indisponibles pour cette valeur.</p>;
   return (
     <div className="finwhite">

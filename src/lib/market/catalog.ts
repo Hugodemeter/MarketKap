@@ -4,7 +4,7 @@ import { demoProvider } from "./demo";
 import { cikOf, secData } from "./sec";
 import { yahooKeyStats, yahooNews } from "./yahoo";
 import { yahooFundamentals, yahooShares } from "./yfund";
-import { lastColumn, ttmFrom } from "./statements";
+import { adjustSplits, lastColumn, ttmFrom, type Split } from "./statements";
 import { finnhubStats } from "./finnhub";
 import { SCREEN_UNIVERSE } from "@/lib/discover";
 import { ACTIVITE, PAYS, shortName } from "./labels";
@@ -88,6 +88,19 @@ async function chart(symbol: string, range: string, interval: string, revalidate
 /** Devise réelle du cours, en unité entière (GBp → GBP) ; elle diffère parfois de celle du référentiel (lignes en dollars à Londres). */
 const CENTS: Record<string, string> = { GBp: "GBP", GBX: "GBP", ZAc: "ZAR", ILA: "ILS" };
 const quoted = (c: Chart, r: Entry) => { const x = String(c.meta.currency ?? ""); return CENTS[x] ?? (/^[A-Z]{3}$/.test(x) ? x : r[3]); };
+
+/** Divisions d'actions passées (même source publique que les cours) ; liste vide si elle ne répond pas. */
+async function splitsOf(symbol: string): Promise<Split[]> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo(symbol))}?range=max&interval=1mo&events=split`;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MarketKap/1.0)", Accept: "application/json" }, next: { revalidate: 86400 }, signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return [];
+    const ev = (await res.json())?.chart?.result?.[0]?.events?.splits ?? {};
+    return Object.values(ev as Record<string, { date: number; numerator: number; denominator: number }>).map((s) => ({ date: new Date(s.date * 1000).toISOString().slice(0, 10), ratio: s.numerator / s.denominator }));
+  } catch {
+    return [];
+  }
+}
 
 const isDemo = (s: string) => !s.includes(".");
 
@@ -218,13 +231,14 @@ export const catalogProvider: MarketProvider = {
     if (!r || r[4] === "ETF") return null;
     const c = await cik(r), d = c ? await secData(c) : null;
     if (d) {
-      if (period !== "ttm") return period === "quarter" ? d.st.quarter : d.st.annual;
+      const splits = await splitsOf(symbol), quarter = adjustSplits(d.st.quarter, splits), annual = adjustSplits(d.st.annual, splits);
+      if (period !== "ttm") return period === "quarter" ? quarter : annual;
       // 12 mois glissants : 4 derniers trimestres SEC, sinon série « trailing » de Yahoo, sinon dernier exercice.
-      const t = ttmFrom(d.st.quarter);
-      const lastQ = d.st.quarter.ends?.at(-1) ?? "", lastA = d.st.annual.ends?.at(-1) ?? "";
+      const t = ttmFrom(quarter);
+      const lastQ = quarter.ends?.at(-1) ?? "", lastA = annual.ends?.at(-1) ?? "";
       if (t && lastQ >= lastA) return t;
       const y = (await yahooFundamentals(yahoo(symbol), "ttm"))?.st;
-      return y ?? lastColumn(d.st.annual);
+      return y ?? lastColumn(annual);
     }
     const y = await yahooFundamentals(yahoo(symbol), period === "quarter" ? "quarter" : period === "ttm" ? "ttm" : "annual");
     if (y || period !== "ttm") return y?.st ?? null;

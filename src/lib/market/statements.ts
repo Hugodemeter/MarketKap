@@ -111,8 +111,10 @@ function derive(get: Get): Get {
       else if (k === "fcf") s = combine(get("ocf"), get("capex"), (a, b) => a - Math.abs(b));
       else if (k === "leases") {
         // Total publié de chaque type de loyer, sinon somme de ses parts courante et non courante.
-        const op = has(get("leaseOp")) ? get("leaseOp") : sum([get("leaseCur"), get("leaseLong")]);
-        const fi = has(get("leaseFin")) ? get("leaseFin") : sum([get("finLeaseCur"), get("finLeaseLong")]);
+        // Période par période : le total n'est souvent publié qu'en fin d'exercice, ses parts tous les trimestres.
+        const fill = (a?: Series, b?: Series) => (has(a) ? a!.map((v, i) => v ?? b?.[i] ?? null) : b);
+        const op = fill(get("leaseOp"), sum([get("leaseCur"), get("leaseLong")]));
+        const fi = fill(get("leaseFin"), sum([get("finLeaseCur"), get("finLeaseLong")]));
         s = sum([op, fi]);
       }
       else if (k === "totalDebt") s = sum([g("shortDebt"), g("longDebt"), g("leases")]);
@@ -199,4 +201,41 @@ export function convertStatements(st: Statements | null, rate: number, to?: stri
   if (!st || rate === 1) return st;
   const m = (ls: StatementLine[]) => ls.map((l) => (l.kind === "shares" ? l : { ...l, values: l.values.map((v) => (v == null ? v : v * rate)) }));
   return { ...st, currency: to ?? st.currency, prev: convertStatements(st.prev ?? null, rate, to), income: m(st.income), balance: m(st.balance), cashflow: m(st.cashflow) };
+}
+
+/** Division (ou regroupement) d'actions : jour d'effet et facteur (10 pour une division par 10). */
+export type Split = { date: string; ratio: number };
+
+/**
+ * Ramène nombres d'actions et BPA au nombre d'actions d'aujourd'hui. Les comptes déposés à la SEC gardent le BPA de l'époque
+ * (Nvidia 2018 : 6,63 $ avant deux divisions), alors que les cours de bourse sont, eux, déjà ajustés.
+ * Certaines années sont déjà retraitées par l'entreprise : on remonte donc du plus récent au plus ancien, et on retient
+ * le facteur, parmi les divisions postérieures à la période, qui prolonge le mieux le nombre d'actions suivant.
+ */
+export function adjustSplits(st: Statements, splits: Split[]): Statements {
+  const n = st.labels.length, ends = st.ends;
+  const list = splits.filter((s) => s.ratio > 0 && s.ratio !== 1 && Number.isFinite(s.ratio)).sort((a, b) => b.date.localeCompare(a.date));
+  if (!ends || !list.some((s) => s.date > (ends[0] ?? ""))) return st;
+  const ni = line(st, "netIncome"), epsD = line(st, "epsDiluted"), epsB = line(st, "epsBasic");
+  const SH = ["sharesDiluted", "sharesBasic", "sharesOut"], shares = SH.map((k) => line(st, k));
+  const implied = (e: Series, i: number) => (ni[i] != null && e[i] ? Math.abs(ni[i]! / e[i]!) : null);
+  const fS = SH.map(() => Array<number>(n).fill(1)), fE = [Array<number>(n).fill(1), Array<number>(n).fill(1)];
+  let ref: number | null = null;
+  for (let i = n - 1; i >= 0; i--) {
+    const c = [1];
+    for (const s of list) if (s.date > ends[i]) c.push(c[c.length - 1] * s.ratio);
+    const pick = (v: number | null) => (v == null || v <= 0 || ref == null ? 1 : c.reduce((a, b) => (Math.abs(Math.log((v * b) / ref!)) < Math.abs(Math.log((v * a) / ref!)) ? b : a)));
+    const sh = shares.map((x) => x[i]), im = [implied(epsD, i), implied(epsB, i)];
+    sh.forEach((v, k) => { fS[k][i] = pick(v); });
+    im.forEach((v, k) => { fE[k][i] = pick(v); });
+    const next = sh.map((v, k) => (v != null && v > 0 ? v * fS[k][i] : null)).find((v) => v != null) ?? im.map((v, k) => (v == null ? null : v * fE[k][i])).find((v) => v != null);
+    if (next != null) ref = next;
+  }
+  const by = (v: Series, f: number[], up: boolean) => v.map((x, i) => (x == null ? x : up ? x * f[i] : x / f[i]));
+  const fix = (ls: StatementLine[]) => ls.map((l) => {
+    const k = SH.indexOf(l.key);
+    if (k >= 0) return { ...l, values: by(l.values, fS[k], true) };
+    return l.key === "epsDiluted" || l.key === "epsBasic" ? { ...l, values: by(l.values, fE[l.key === "epsDiluted" ? 0 : 1], false) } : l;
+  });
+  return { ...st, income: fix(st.income), balance: fix(st.balance) };
 }

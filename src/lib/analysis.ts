@@ -160,12 +160,12 @@ export function finCharts(f: AnnualFinancials[], prices: (number | null)[], quar
   ].filter((c) => c.series.length && c.series.some((s) => s.values.some((y) => y != null && y !== 0))) as FinChart[];
 }
 
-/** Ratios historiques, exercice par exercice, calculés sur les états complets et le cours de fin d'exercice. */
+/** Ratios historiques, exercice par exercice, calculés sur les états complets et le cours de fin d'exercice. `step` : périodes par an (4 en trimestriel). */
 /** `flow` : montant de la période (converti au taux moyen), sinon montant à la date de clôture. */
 export type RatioRow = { label: string; kind: "x" | "pct" | "days" | "money"; flow?: boolean; values: (number | null)[] };
 export type RatioTable = { title: string; rows: RatioRow[] };
 
-export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTable[] {
+export function ratioHistory(st: Statements, prices: (number | null)[], step = 1): RatioTable[] {
   const n = st.labels.length;
   const L = (k: string) => line(st, k);
   const rev = L("revenue"), gp = L("grossProfit"), op = L("operatingIncome"), ni = L("netIncome"), ebitda = L("ebitda"), intE = L("interestExpense"), tax = L("incomeTax"), pre = L("pretax");
@@ -186,8 +186,8 @@ export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTa
   const debt = (i: number) => v(td, i) ?? ((v(sd, i) ?? 0) + (v(ld, i) ?? 0) || null);
   const netDebt = (i: number) => (debt(i) ?? 0) - (v(cash, i) ?? 0) - (v(sti, i) ?? 0);
   const ev = (i: number) => (mcap(i) == null ? null : mcap(i)! + netDebt(i));
-  const avg = (a: (number | null)[], i: number) => (i > 0 && a[i] != null && a[i - 1] != null ? (a[i]! + a[i - 1]!) / 2 : v(a, i));
-  const yoy = (a: (number | null)[]) => S((i) => (i > 0 && a[i - 1] != null && a[i - 1]! > 0 && a[i] != null ? a[i]! / a[i - 1]! - 1 : null));
+  const avg = (a: (number | null)[], i: number) => (i >= step && a[i] != null && a[i - step] != null ? (a[i]! + a[i - step]!) / 2 : v(a, i));
+  const yoy = (a: (number | null)[]) => S((i) => (i >= step && a[i - step] != null && a[i - step]! > 0 && a[i] != null ? a[i]! / a[i - step]! - 1 : null));
   const taxRate = (i: number) => { const t = pos(v(tax, i), v(pre, i)); return t != null && t >= 0 && t < 0.5 ? t : 0.21; };
   const dps = (i: number) => (divs[i] != null && shares(i) ? Math.abs(divs[i]!) / shares(i)! : null);
   const fcfps = (i: number) => (fcf[i] != null && shares(i) ? fcf[i]! / shares(i)! : null);
@@ -229,7 +229,7 @@ export function ratioHistory(st: Statements, prices: (number | null)[]): RatioTa
       { label: "BPA dilué", kind: "pct", values: yoy(eps) },
       { label: "Free cash flow", kind: "pct", values: yoy(fcf) },
       { label: "Dividende par action", kind: "pct", values: yoy(S(dps)) },
-      { label: "Nombre d'actions", kind: "pct", values: S((i) => (i > 0 && shares(i) && shares(i - 1) ? shares(i)! / shares(i - 1)! - 1 : null)) },
+      { label: "Nombre d'actions", kind: "pct", values: S((i) => (i >= step && shares(i) && shares(i - step) ? shares(i)! / shares(i - step)! - 1 : null)) },
     ] },
     { title: "Solidité financière", rows: [
       { label: "Liquidité générale (actif / passif courant)", kind: "x", values: S((i) => pos(v(ca, i), v(cl, i))) },

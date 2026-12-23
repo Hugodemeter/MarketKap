@@ -413,7 +413,7 @@ table.stack tbody tr:hover{background:#fafbfc}
 .fg-chart{position:relative}
 .fg-chart svg{width:100%;height:auto;display:block;overflow:visible}
 .fg-chart .grid{stroke:#eef0f3;stroke-width:1;shape-rendering:crispEdges}
-.fg-chart .zero{stroke:#cdcdcd;stroke-width:1;shape-rendering:crispEdges}
+.fg-chart .zero{stroke:#cdcdcd;stroke-width:1;shape-rendering:crispEdges}.fg-chart .mark{stroke:#8A90A3;stroke-dasharray:3 4}
 .fg-chart .tick,.fg-chart .xl{fill:#a0a0a0;font-size:9.5px;font-family:inherit}
 .fg-chart g{transition:opacity .12s}
 .fg-chart g.dim rect{opacity:.35}
@@ -1274,23 +1274,6 @@ dialog.ern .modal-in{width:min(780px,calc(100vw - 32px));max-height:90vh;overflo
 .st-t td.st-lock a:hover{color:#0a0a0a}
 .st-lockline{font-size:12.5px;color:#737373;margin:0 0 10px}.st-lockline a{color:#0a0a0a}
 /* Graphique au-dessus des tableaux Finances / Ratios */
-.sc{border:1px solid #e8e8e8;border-radius:14px;margin:0 0 14px;background:#fff}
-.sc-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #f2f2f2}
-.sc-hd h3{margin:0;font-size:15px;font-weight:500}
-.sc-ctl{display:flex;align-items:center;gap:2px}
-.sc-ctl button,.sc-ctl a{font:inherit;font-size:12px;border:0;background:none;color:#737373;border-radius:8px;padding:5px 9px;cursor:pointer;text-decoration:none}
-.sc-ctl button[aria-pressed=true]{background:#f1f1f1;color:#0a0a0a}
-.sc-ctl a{color:#a3a3a3}.sc-ctl a:hover{color:#0a0a0a}
-.sc-sep{width:1px;height:16px;background:#e8e8e8;margin:0 6px}
-.sc svg{display:block;width:100%;height:auto;padding:4px 8px 0}
-.sc-ax{font-size:11px;fill:#a3a3a3}.sc-x{font-size:11.5px;fill:#737373}.sc-v{font-size:10.5px;fill:#525252}
-.sc-lg{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:6px 12px 14px}
-.sc-lg button{font:inherit;font-size:12.5px;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#0a0a0a;padding:2px}
-.sc-lg button.off{color:#b5b5b5}.sc-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}.sc-lg button.off i{background:#e5e5e5!important}
-@media (max-width:640px){.sc-ax,.sc-x{font-size:20px}.sc-v{display:none}}
-.sc-plot{position:relative;cursor:crosshair}
-.sc-tip{position:absolute;top:8px;width:max-content;max-width:calc(100vw - 48px);background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:12px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 10px 30px -10px #0004;font-feature-settings:"tnum"}
-.sc-tip b{font-weight:500}.sc-tip span{display:flex;align-items:center;gap:6px;color:#525252}.sc-tip i{width:8px;height:8px;border-radius:50%;display:inline-block}.sc-tip em{font-style:normal;color:#0a0a0a;margin-left:auto;padding-left:14px}
 .pf-sub{font-size:15px;font-weight:500;margin:22px 0 10px;padding-top:18px;border-top:1px solid #f0f0f0}
 .mp-t td.mp-x{text-align:right;white-space:nowrap}
 .legal{max-width:760px;margin:0 auto;padding:32px 20px 48px;line-height:1.6}
@@ -1381,7 +1364,7 @@ dialog.rs .modal-in{width:min(620px,94vw);max-height:86vh;overflow:auto}
 .co-tabs + .fin-views{margin:0 0 14px}
 .fin-part + .fin-part{margin-top:36px;padding-top:28px;border-top:1px solid #eceef2}
 /* Glisser le doigt sur un graphique affiche les valeurs (Hugo, 20/12) */
-.sc-plot,.mpc svg,.ph-svg,.bal-cv svg{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.mpc svg,.ph-svg,.bal-cv svg{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 /* Stock Picks : un seul indicateur, sous les mini-cartes sur ordinateur, tout en haut sur téléphone (Hugo, 20/12) */
 .sp-page{display:flex;flex-direction:column}.sp-page>*{min-width:0}
 .sp-kpi{grid-template-columns:minmax(0,360px);margin:16px 0}
@@ -1750,7 +1733,7 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Inter,system-ui,sans-serif;font-weight:70
 
 /* Finances des fiches actions à la charte (Hugo 21/12 « applique l'ADN sur toute la partie finance ») */
 .finwhite{border-color:#D6D9E0;box-shadow:0 30px 60px -45px rgba(14,46,255,.35);color:#080B18}
-.fw-top h2,.st-card h3,.sc-hd h3,.fin .ratios-h,.finwhite h3{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#080B18}
+.fw-top h2,.st-card h3,.fin .ratios-h,.finwhite h3{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#080B18}
 .fw-top h2{font-size:22px}
 .fw-top p,.fw-empty{color:#5B6178}
 .fw-seg{background:#fff;border-color:#D6D9E0}
@@ -1767,12 +1750,6 @@ h2,.phd h2,.mp-hd h2,.dp-h{font-family:Inter,system-ui,sans-serif;font-weight:70
 .st-t tr.strong th{box-shadow:inset 3px 0 0 #0E2EFF}
 .st-t tbody tr:hover th,.st-t tbody tr:hover td{background:#F5F7FF}
 .st-t td.st-lock a:hover,.st-lockline a{color:#0E2EFF}
-.sc{border-color:#D6D9E0}
-.sc-hd{border-bottom-color:#EEF0F4}
-.sc-ctl button[aria-pressed=true]{background:none!important;color:#0E2EFF!important;font-weight:600}
-.sc-ctl a:hover{color:#0E2EFF}
-.sc-lg button{color:#080B18}
-.sc-ax{fill:#8A90A3}.sc-x{fill:#5B6178}.sc-v{fill:#2A2F45}
 .ratios>div{border-color:#D6D9E0;background:#fff}
 .ratios b{font-family:Inter,system-ui,sans-serif;font-weight:700;color:#080B18}
 
@@ -1896,7 +1873,7 @@ h1,.lh h1,.lh-hero h1,.tn-head h1,.tn-card h1{font-weight:400!important;letter-s
 .lh h1{line-height:.98}
 h2,.lh h2{font-weight:380!important;letter-spacing:-.042em!important;line-height:1.05;text-wrap:balance}
 h3{font-weight:500;letter-spacing:-.022em}
-.phd h2,.mp-hd h2,.dp-h,.fw-top h2,.st-card h3,.sc-hd h3,.fin .ratios-h,.finwhite h3,.osheet h2{font-weight:500!important;letter-spacing:-.022em!important}
+.phd h2,.mp-hd h2,.dp-h,.fw-top h2,.st-card h3,.fin .ratios-h,.finwhite h3,.osheet h2{font-weight:500!important;letter-spacing:-.022em!important}
 .lh em,.lh-em,.srh-grad{font-weight:inherit!important}
 .bal-v,.ph-v,.big,.k-v,.kpi b,.kpi strong,.mp-v,.tc-v,.lh-price,.lh-tile b,.pay-price,.tn-p,.ratios b,.pay-sum b{font-weight:400!important;letter-spacing:-.035em}
 .trend .rank{font-weight:300}
@@ -2777,13 +2754,9 @@ dialog:focus-visible{outline:none}
 /* Graphiques des fiches entreprise (Hugo, 23/12) : plus hauts, textes en vraie taille, boutons faciles à toucher. */
 .ov-chart{display:flex}
 .mpc{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
-.mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
+.mpc-plot{position:relative;height:420px;min-width:0}
 .mpc-plot{flex:1 0 420px}
-.mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
-.sc .sc-x{font-size:13px;fill:#8A90A3;font-weight:500}
-.sc .sc-v{display:inline;font-size:13px;fill:#080B18;font-weight:600;font-feature-settings:"tnum"}
-.sc-zero{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
-.sc-dim{opacity:.3}.sc g{transition:opacity .15s}
+.mpc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
 /* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
 .mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
 .mpc-top .mpc-px b{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
@@ -2797,14 +2770,8 @@ dialog:focus-visible{outline:none}
 .mpc-ref{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
 .mpc-cur{stroke:#C3C8D4;stroke-width:1.5}
 .mpc-dot{fill:#080B18;stroke:#fff;stroke-width:3}
-.sc{display:flex;flex-direction:column}
-.sc-plot{margin:8px 16px 0}
-.sc-hd h3{font-size:17px}
-.sc-ctl button,.sc-ctl a{min-height:36px;padding:0 11px;font-size:13.5px}
-.sc-lg{gap:4px 20px}.sc-lg button{min-height:36px;padding:0 4px;font-size:13.5px}
-.sc-per,.sc-lg em{display:none}
 @media (max-width:760px){
-  .mpc-plot,.sc-plot{height:340px}
+  .mpc-plot{height:340px}
   .mpc-plot{flex-basis:340px}
   /* La courbe part du bord de l'écran : pas de cadre autour. */
   .rw-card.ov-chart{border:0;padding:4px 0 0;background:none}
@@ -2813,19 +2780,7 @@ dialog:focus-visible{outline:none}
   .mpc-per button{flex:1;min-height:44px;padding:0;font-size:17px}
   .mpc-plot{margin:0 -14px}
   /* Finances : le graphique prend toute la largeur de la carte. */
-  .finwhite .sc{margin:0 -14px 18px;border-width:1px 0 0;border-radius:0}
-  .sc-hd{padding:14px 14px 0;border-bottom:0;gap:4px}
-  .sc-hd h3{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-size:19px}
-  .sc-per{display:inline;color:#0E2EFF;font-size:15px}
-  .sc-ctl{gap:14px;margin-left:-6px}
-  .sc-ctl button,.sc-ctl a{min-height:44px;padding:0 6px;font-size:15px}
   /* Les chiffres de la période touchée se lisent au-dessus du graphique, jamais sous le doigt. */
-  .sc-tip{display:none}
-  .sc-lg{order:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 14px 0}
-  .sc-lg button{display:grid;grid-template-columns:9px 1fr;gap:1px 8px;align-items:center;justify-items:start;min-height:56px;padding:7px 12px;border:1px solid #D6D9E0;border-radius:14px;font-size:13px;line-height:1.25;text-align:left}
-  .sc-lg button.off{border-style:dashed;color:#8A90A3}
-  .sc-lg em{display:block;grid-column:2;font-style:normal;font-size:17px;font-weight:500;font-feature-settings:"tnum"}
-  .sc-plot{order:2;margin:6px 14px 6px}
 }
 
 /* Découvrir : barre de recherche grise et bouton de filtres, fixes au défilement (Hugo 23/12) */
@@ -2875,3 +2830,42 @@ dialog:focus-visible{outline:none}
 .pick-ed{display:grid;gap:14px;max-width:760px}
 /* Téléphone : le cours en haut à droite ne déborde plus de l'écran. */
 .co-px{flex:none}.co-id{min-width:0}
+
+/* Finances : tous les chiffres en petits graphiques (Hugo, 23/12). */
+.fg-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.fg-rg{display:flex;gap:4px}
+.fg-rg button,.fg-rg a{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:none;box-shadow:none;color:#5B6178;font:inherit;font-size:14px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center}
+.fg-rg button[aria-pressed=true]{color:#0E2EFF;font-weight:600}
+.fg-sec{margin-top:26px}
+.fg-sec>h2{margin:0 0 12px;font-size:18px;font-weight:500;letter-spacing:-.022em;color:#080B18}
+.fg{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fg-card{padding:14px 14px 8px;border-color:#D6D9E0;min-width:0}
+.fg-card:hover{border-color:#B9BECB;box-shadow:none}
+.fg-card header{margin-bottom:4px}
+.fg-card h3{font-size:14px;color:#5B6178;font-weight:500}
+.fg-card h3 small,.fg-in h2 small{margin-left:6px;font-size:12px;font-weight:400;color:#8A90A3}
+.fg-last{font-size:19px;font-weight:500;letter-spacing:-.02em;color:#080B18;margin:2px 0 0;font-feature-settings:"tnum"}
+.fg-last small{margin-left:7px;font-size:12px;font-weight:500;letter-spacing:0;color:#8A90A3}
+.fg-last small.up{color:#16a34a}.fg-last small.dn{color:#dc2626}
+.fg-leg{margin:6px 0 0;min-height:21px;align-items:center;font-size:12.5px;color:#080B18}
+.fg-x{flex:none;width:36px;height:36px;margin:-7px -8px 0 0;color:#5B6178}
+.fg-chart{height:168px;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.fg-chart svg{position:absolute;inset:0;width:100%;height:100%}
+.fg-chart .tick{fill:#5B6178;font-size:11px;font-feature-settings:"tnum"}
+.fg-chart .grid{stroke:#EDEEF2}.fg-chart .zero{stroke:#C9CDD8}
+.fg-tip,.fg-in .fg-tip{top:4px;transform:none;pointer-events:none;border-color:#D6D9E0;z-index:3;white-space:nowrap}
+.fg-in .fg-chart{height:380px}.fg-in .fg-chart .tick{font-size:12.5px}
+.fg-nav button{min-width:40px;height:40px;font-size:17px}
+@media (max-width:1280px){.fg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1000px){.fg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .fg{grid-template-columns:minmax(0,1fr);gap:10px}
+  .fg-card{padding:14px 14px 8px;border-radius:18px}
+  .fg-card h3{font-size:15px}.fg-last{font-size:22px}.fg-last small{font-size:13px}
+  .fg-x{width:44px;height:44px;margin:-10px -10px 0 0}
+  .fg-chart{height:190px}.fg-chart .tick{font-size:12px}
+  .fg-rg button,.fg-rg a{min-height:44px;padding:0 9px;font-size:15px}
+  .fg-in>header{flex-direction:row}.fg-nav{width:auto}.fg-in .fg-chart{height:46dvh}
+}
+.fg-more{display:flex;align-items:center;margin:28px auto 0;min-height:44px;padding:0 18px;border:1px solid #D6D9E0;border-radius:999px;background:#fff;color:#080B18;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.fg-more:hover{border-color:#0E2EFF;color:#0E2EFF}
