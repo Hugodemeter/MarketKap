@@ -45,7 +45,7 @@ function Bars({ t, labels, big }: { t: Tile; labels: string[]; big?: boolean }) 
   const slot = Math.max((W - L) / Math.max(n, 1), 1), X = (i: number) => L + slot * (i + 0.5);
   const Y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (H - T - B);
   const k = t.series.length, bw = Math.max(1.5, Math.min((slot * 0.68) / k, big ? 44 : 22));
-  const wide = Math.max(...labels.map((l) => l.length)) * (big ? 7.2 : 6.6) + 10, every = Math.max(1, Math.ceil(wide / slot));
+  const wide = Math.max(...labels.map((l) => l.length)) * (big ? 7.2 : 6.6) + 18, every = Math.max(1, Math.ceil(wide / slot));
   const [hov, on] = useTrack((x) => Math.max(0, Math.min(n - 1, Math.floor((x - L) / slot))));
   return (
     <div className="fg-chart" ref={box} {...on}>
@@ -59,7 +59,7 @@ function Bars({ t, labels, big }: { t: Tile; labels: string[]; big?: boolean }) 
               const y = Math.min(Y(v), Y(0)), h = Math.max(Math.abs(Y(v) - Y(0)), v ? 1 : 0);
               return <rect key={s.name} x={X(i) - (bw * k) / 2 + j * bw} width={Math.max(bw - (k > 1 ? 1 : 0), 1)} y={y} height={h} rx={Math.min(3, bw / 4, h / 2)} fill={s.color} />;
             })}
-            {(n - 1 - i) % every === 0 && X(i) - wide / 2 > L - 14 && <text x={Math.min(X(i), W - wide / 2 + 5)} y={H - 6} textAnchor="middle" className="tick">{l}</text>}
+            {(n - 1 - i) % every === 0 && X(i) - wide / 2 > L - 14 && <text x={Math.min(X(i), W - wide / 2 + 9)} y={H - 6} textAnchor="middle" className="tick">{l}</text>}
           </g>
         ))}
       </svg>}

@@ -236,7 +236,7 @@ async function FinCharts({ symbol, quote, quarterly, currency, keep }: { symbol:
   const { rate } = await reportRate([annual, q, ttm], currency);
   const { labels, groups } = buildTiles({
     annual, q, ttm, quarterly, currency, keep, price: quote.price,
-    conv: rate ? { annual: convertStatements(annual, rate, currency), q: convertStatements(q, rate, currency) } : null,
+    conv: rate ? { annual: convertStatements(annual, rate, currency), q: convertStatements(q, rate, currency), ttm: convertStatements(ttm, rate, currency) } : null,
     pricesAt: (st) => (st.ends ? endPrices(st.ends, bars) : labelPrices(st.labels, bars, st === q)),
   });
   const years = keep == null ? undefined : 5;

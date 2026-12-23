@@ -26,7 +26,7 @@ function rolling(q: Statements): Statements {
 export function buildTiles(o: {
   annual: Statements | null; q: Statements | null; ttm: Statements | null; quarterly: boolean;
   /** Mêmes états, convertis dans la devise de cotation : seuls les ratios de valorisation en dépendent. Null si le taux est introuvable. */
-  conv: { annual: Statements | null; q: Statements | null } | null;
+  conv: { annual: Statements | null; q: Statements | null; ttm: Statements | null } | null;
   pricesAt: (st: Statements) => S; price: number; currency: string; /** Compte gratuit : nombre de périodes envoyées. */ keep?: number;
 }): { labels: string[]; groups: TileGroup[] } {
   const st = o.quarterly ? o.q : o.annual;
@@ -41,7 +41,9 @@ export function buildTiles(o: {
   const base = o.quarterly ? o.conv?.q ?? st : o.conv?.annual ?? st;
   const own = ratioHistory(base, o.conv ? o.pricesAt(base) : base.labels.map(() => null), o.quarterly ? 4 : 1);
   const q = o.conv ? o.conv.q : o.q, roll = q && q.labels.length >= 4 ? rolling(q) : null;
-  const year = roll ? ratioHistory(roll, o.conv ? (o.quarterly ? o.pricesAt(roll) : [...o.pricesAt(roll).slice(0, -1), o.price]) : roll.labels.map(() => null), 4) : [];
+  const year = roll ? ratioHistory(roll, o.conv ? (o.quarterly ? o.pricesAt(roll) : [...o.pricesAt(roll).slice(0, -1), o.price]) : roll.labels.map(() => null), 4)
+    // Pas de trimestres (beaucoup de sociétés européennes) : les 12 derniers mois publiés donnent la dernière valeur.
+    : o.ttm ? ratioHistory(o.conv?.ttm ?? o.ttm, [o.conv ? o.price : null]) : [];
   const row = (t: RatioTable[], table: string, label: string): S | null => t.find((x) => x.title.startsWith(table))?.rows.find((r) => r.label.startsWith(label))?.values ?? null;
   /** `y` : en trimestriel, valeur prise sur les 12 derniers mois (un PER sur un seul trimestre n'a pas de sens). */
   const ratio = (table: string, label: string, y: boolean): S => {
