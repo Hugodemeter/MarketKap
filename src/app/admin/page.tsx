@@ -6,9 +6,10 @@ import { isAdvisor } from "@/lib/roles";
 import { getDb, schema } from "@/db";
 import { repickWeekly, setPremiumGrant, setScaleMember } from "@/lib/actions";
 import { ProgrammeCodeForm } from "@/components/ProgrammeCodeForm";
+import { DiscordUrlForm } from "@/components/DiscordUrlForm";
 import { baseUrl } from "@/lib/billing";
 import { monthsOf } from "@/lib/programme";
-import { programmeCode, programmeCount, whopEnabled, whopProgramme } from "@/lib/whop";
+import { communityDiscordUrl, programmeCode, programmeCount, whopEnabled, whopProgramme } from "@/lib/whop";
 import { Kpi } from "@/components/Viz";
 
 export const metadata = { title: "Admin" };
@@ -31,13 +32,13 @@ export default async function Admin({ searchParams }: P) {
   if (!isAdvisor(me)) notFound();
   const { q = "", f = "tous" } = await searchParams;
   const db = await getDb();
-  const [users, [pick], code, used, plan, base] = await Promise.all([
+  const [users, [pick], code, used, plan, base, discord] = await Promise.all([
     db.select({
       id: schema.users.id, name: schema.users.name, email: schema.users.email, phone: schema.users.phone, createdAt: schema.users.createdAt,
       subStatus: schema.users.subStatus, currentPeriodEnd: schema.users.currentPeriodEnd, premiumGranted: schema.users.premiumGranted, scaleMember: schema.users.scaleMember, stripeCustomerId: schema.users.stripeCustomerId,
     }).from(schema.users).orderBy(desc(schema.users.createdAt)),
     db.select().from(schema.weeklyPicks).orderBy(desc(schema.weeklyPicks.pickedAt)).limit(1),
-    programmeCode(), programmeCount(), whopEnabled() ? whopProgramme(true) : null, baseUrl(),
+    programmeCode(), programmeCount(), whopEnabled() ? whopProgramme(true) : null, baseUrl(), communityDiscordUrl(),
   ]);
   const kind = (u: (typeof users)[number]) => (isAdvisor(u as never) ? "admin" : u.subStatus === "trialing" ? "essai" : u.subStatus && ACTIVE.has(u.subStatus) ? "paye" : u.premiumGranted ? "offert" : "gratuit");
   const counts = { paye: 0, essai: 0, offert: 0, gratuit: 0, admin: 0 };
@@ -71,6 +72,13 @@ export default async function Admin({ searchParams }: P) {
           <b>{plan?.state === "ok" ? `${monthsOf(plan.days)} mois offerts` : "Lien Whop à régler"}</b>
           <small className="mute">{plan ? PLAN_MSG[plan.state] : "Whop n'est pas configuré."} {used} client{used > 1 ? "s" : ""} en {used > 1 ? "ont" : "a"} profité.</small></div>
         <ProgrammeCodeForm code={code ?? ""} link={code && plan?.state === "ok" ? `${base}/abonnement/choix?code=${encodeURIComponent(code)}` : null} />
+      </section>
+
+      <section className="panel adm-pick">
+        <div><span className="mute sm">Lien du bouton « Rejoindre sur Discord » (page Communauté)</span>
+          <b>{discord ? "Bouton actif pour les abonnés" : "Pas de lien : les abonnés voient « bientôt »"}</b>
+          <small className="mute">Colle l&apos;adresse de l&apos;app Discord de ton whop. Whop donne l&apos;accès aux abonnés et sort ceux qui résilient.</small></div>
+        <DiscordUrlForm url={discord} />
       </section>
 
       <section className="panel">

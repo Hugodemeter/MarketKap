@@ -2810,6 +2810,7 @@ dialog:focus-visible{outline:none}
   .tn-code input:not([type=hidden]){height:48px;background:#fff}
   .paying .tn-sum{display:block;background:none;border:0;padding:0}
 }
+.adm-url input{width:360px!important;text-transform:none}
 
 /* Graphiques des fiches entreprise (Hugo, 23/12) : plus hauts, textes en vraie taille, boutons faciles à toucher. */
 .ov-chart{display:flex}
