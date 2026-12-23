@@ -2811,6 +2811,60 @@ dialog:focus-visible{outline:none}
   .paying .tn-sum{display:block;background:none;border:0;padding:0}
 }
 
+/* Graphiques des fiches entreprise (Hugo, 23/12) : plus hauts, textes en vraie taille, boutons faciles à toucher. */
+.ov-chart{display:flex}
+.mpc{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+.mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
+.mpc-plot{flex:1 0 420px}
+.mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
+.sc .sc-x{font-size:13px;fill:#8A90A3;font-weight:500}
+.sc .sc-v{display:inline;font-size:13px;fill:#080B18;font-weight:600;font-feature-settings:"tnum"}
+.sc-zero{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
+.sc-dim{opacity:.3}.sc g{transition:opacity .15s}
+/* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
+.mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.mpc-top .mpc-px b{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.mpc-px .up,.mpc-px .dn{font-size:19px;font-weight:600;font-feature-settings:"tnum"}
+.mpc-px small{font-size:14px;color:#5B6178}
+.mpc-per{display:flex;gap:4px}
+.mpc-per button{min-height:40px;padding:0 13px;border:0;border-radius:11px;background:none;box-shadow:none;color:#8A90A3;font-size:16px;font-weight:600}
+.mpc-per button[aria-pressed=true]{background:#EDEEF2;color:#080B18}
+.mpc-plot{margin:0 -20px -18px}
+.mpc-line{fill:none;stroke:#080B18;stroke-width:3.25;stroke-linejoin:round;stroke-linecap:round}
+.mpc-ref{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
+.mpc-cur{stroke:#C3C8D4;stroke-width:1.5}
+.mpc-dot{fill:#080B18;stroke:#fff;stroke-width:3}
+.sc{display:flex;flex-direction:column}
+.sc-plot{margin:8px 16px 0}
+.sc-hd h3{font-size:17px}
+.sc-ctl button,.sc-ctl a{min-height:36px;padding:0 11px;font-size:13.5px}
+.sc-lg{gap:4px 20px}.sc-lg button{min-height:36px;padding:0 4px;font-size:13.5px}
+.sc-per,.sc-lg em{display:none}
+@media (max-width:760px){
+  .mpc-plot,.sc-plot{height:340px}
+  .mpc-plot{flex-basis:340px}
+  /* La courbe part du bord de l'écran : pas de cadre autour. */
+  .rw-card.ov-chart{border:0;padding:4px 0 0;background:none}
+  .mpc-top .mpc-px b{font-size:38px}
+  .mpc-per{width:100%}
+  .mpc-per button{flex:1;min-height:44px;padding:0;font-size:17px}
+  .mpc-plot{margin:0 -14px}
+  /* Finances : le graphique prend toute la largeur de la carte. */
+  .finwhite .sc{margin:0 -14px 18px;border-width:1px 0 0;border-radius:0}
+  .sc-hd{padding:14px 14px 0;border-bottom:0;gap:4px}
+  .sc-hd h3{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-size:19px}
+  .sc-per{display:inline;color:#0E2EFF;font-size:15px}
+  .sc-ctl{gap:14px;margin-left:-6px}
+  .sc-ctl button,.sc-ctl a{min-height:44px;padding:0 6px;font-size:15px}
+  /* Les chiffres de la période touchée se lisent au-dessus du graphique, jamais sous le doigt. */
+  .sc-tip{display:none}
+  .sc-lg{order:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 14px 0}
+  .sc-lg button{display:grid;grid-template-columns:9px 1fr;gap:1px 8px;align-items:center;justify-items:start;min-height:56px;padding:7px 12px;border:1px solid #D6D9E0;border-radius:14px;font-size:13px;line-height:1.25;text-align:left}
+  .sc-lg button.off{border-style:dashed;color:#8A90A3}
+  .sc-lg em{display:block;grid-column:2;font-style:normal;font-size:17px;font-weight:500;font-feature-settings:"tnum"}
+  .sc-plot{order:2;margin:6px 14px 6px}
+}
+
 /* Découvrir : barre de recherche grise et bouton de filtres, fixes au défilement (Hugo 23/12) */
 .dx-find.dx-bar{--g:rgba(237,238,241,.95);position:sticky;top:16px;z-index:30;display:flex;gap:12px;max-width:760px;margin:28px auto -4px;padding:0;background:none}
 .dx-bar .srch{flex:1;min-width:0}
