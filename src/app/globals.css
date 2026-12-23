@@ -2817,7 +2817,10 @@ dialog:focus-visible{outline:none}
 .mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
 .mpc-plot{flex:1 0 420px}
 .mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
-.sc .sc-ax,.sc .sc-x,.sc .sc-v{font-size:12px;fill:#5B6178}
+.sc .sc-x{font-size:13px;fill:#8A90A3;font-weight:500}
+.sc .sc-v{display:inline;font-size:13px;fill:#080B18;font-weight:600;font-feature-settings:"tnum"}
+.sc-zero{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
+.sc-dim{opacity:.3}.sc g{transition:opacity .15s}
 /* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
 .mpc.is-up{--c:var(--up)}.mpc.is-dn{--c:var(--dn)}
 .mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}

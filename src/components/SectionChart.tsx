@@ -29,6 +29,12 @@ function ticks(lo: number, hi: number) {
   return out;
 }
 
+/** Barre au bout arrondi (en haut si positive, en bas si négative). */
+function bar(x: number, w: number, y0: number, y1: number) {
+  const r = Math.min(w / 2, 9, Math.abs(y1 - y0)), d = y1 <= y0 ? 1 : -1;
+  return `M${x},${y0}V${y1 + d * r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + d * r}V${y0}Z`;
+}
+
 export function SectionChart({ title, labels, series, unit, kind = "line", step, full, currency }: {
   title: string; labels: string[]; series: ChartSeries[]; unit: "money" | "pct"; kind?: Kind;
   /** Périodes par an (1 en annuel, 4 en trimestriel). */ step: number; /** false = compte gratuit (5 ans seulement). */ full: boolean; currency: string;
@@ -48,14 +54,13 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
   const vals = S.flatMap((s) => s.values.filter((v): v is number => v != null));
   const tk = vals.length ? ticks(Math.min(0, ...vals), Math.max(0, ...vals)) : [0, 1];
   const lo = tk[0], hi = tk.at(-1)!;
-  // Dessin en pixels écran ; marges au plus juste pour laisser la place aux données.
-  const isBar = type === "bars", pt = 24, pb = 32;
-  const side = isBar ? 0 : 26, axis = Math.max(...tk.map((v) => fmt(v, unit).length)) * 7 + 10, pl = side, pr = axis + side;
+  // Dessin en pixels écran, sans grille ni axe : les montants sont écrits sur le graphique ou lus au doigt.
+  const isBar = type === "bars", pt = 30, pb = 34, pl = isBar ? 0 : 30, pr = pl;
   const n = L.length, bw = (W - pl - pr) / Math.max(n, 1);
   const X = (i: number) => (isBar || n === 1 ? pl + bw * i + bw / 2 : pl + (i * (W - pl - pr)) / (n - 1));
   const Y = (v: number) => pt + ((hi - v) / (hi - lo || 1)) * (H - pt - pb);
   const every = Math.max(1, Math.ceil(60 / Math.max(bw, 1))); // un libellé tous les 60 px au plus serré
-  const showVals = W >= 640 && bw >= 60;
+  const showVals = bw >= 54, wide = W >= 640;
   // Période lue : celle du doigt ou de la souris, sinon la plus récente.
   const cur = hov ?? n - 1;
 
@@ -82,15 +87,20 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
       </div>
       <div className="sc-plot" ref={box} onPointerDown={track} onPointerMove={track} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}>
       {W > 0 && <svg width={W} height={H} role="img" aria-label={`${title}, en ${unit === "pct" ? "pourcentage" : currency}`}>
-        {isBar && hov != null && <rect x={pl + bw * hov} width={bw} y={pt} height={H - pt - pb} fill="#F3F5FA" />}
-        {tk.map((v) => <g key={v}><line x1={0} x2={W - axis} y1={Y(v)} y2={Y(v)} stroke={v === 0 && lo < 0 ? "#d4d4d4" : "#f0f0f0"} /><text x={W - axis + 8} y={Y(v) + 4} className="sc-ax">{fmt(v, unit)}</text></g>)}
-        {L.map((l, i) => (n - 1 - i) % every === 0 && <text key={i} x={X(i)} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}
+        <line x1={0} x2={W} y1={Y(0)} y2={Y(0)} className="sc-zero" />
+        {L.map((l, i) => (n - 1 - i) % every === 0 && <text key={i} x={Math.max(26, Math.min(W - 26, X(i)))} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}
         {isBar
-          ? L.map((_, i) => S.map((s, j) => {
-              const v = s.values[i]; if (v == null) return null;
-              const w = (bw * 0.72) / S.length, x = X(i) - bw * 0.36 + j * w;
-              return <rect key={`${i}-${j}`} x={x + 1} width={Math.max(w - 2, 1)} y={Y(Math.max(v, 0))} height={Math.abs(Y(v) - Y(0))} rx={2} fill={s.color}><title>{`${s.name} ${L[i]} : ${fmt(v, unit)}`}</title></rect>;
-            }))
+          ? L.map((l, i) => {
+              const gap = Math.min(4, bw * 0.05), mid = S.length > 2;
+              const w = Math.min((bw * 0.74) / S.length, 60), x0 = X(i) - (w * S.length) / 2;
+              const v0 = S[0]?.values[i], top = Math.min(...S.map((s) => Y(Math.max(s.values[i] ?? 0, 0))));
+              return (
+                <g key={i} className={hov != null && hov !== i ? "sc-dim" : undefined}>
+                  {S.map((s, j) => s.values[i] != null && <path key={s.name} d={bar(x0 + j * w + gap / 2, Math.max(w - gap, 1), Y(0), Y(s.values[i]!))} fill={s.color} />)}
+                  {showVals && v0 != null && <text x={mid ? X(i) : x0 + w / 2} y={(mid ? top : Y(Math.max(v0, 0))) - 9} className="sc-v" textAnchor="middle">{fmt(v0, unit)}</text>}
+                </g>
+              );
+            })
           : S.map((s, j) => {
               const pts = s.values.map((v, i) => (v == null ? null : [X(i), Y(v)] as const));
               const seg = pts.filter((p): p is readonly [number, number] => !!p);
@@ -99,16 +109,15 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
               const last = seg.at(-1)!;
               return (
                 <g key={s.name}>
-                  {type === "area" && <polygon points={`${seg[0][0]},${Y(0)} ${d} ${last[0]},${Y(0)}`} fill={s.color} opacity={0.06} />}
-                  <polyline points={d} fill="none" stroke={s.color} strokeWidth={1.75} />
-                  <circle cx={last[0]} cy={last[1]} r={2.5} fill={s.color} />
-                  {showVals && j < 2 && s.values.map((v, i) => v != null && <text key={i} x={X(i)} y={Y(v) - 8} className="sc-v" textAnchor="middle">{fmt(v, unit)}</text>)}
+                  <polyline points={d} fill="none" stroke={s.color} strokeWidth={3.25} strokeLinejoin="round" strokeLinecap="round" />
+                  {hov == null && <circle cx={last[0]} cy={last[1]} r={5} fill={s.color} />}
+                  {showVals && j < (wide ? 2 : 1) && s.values.map((v, i) => v != null && <text key={i} x={X(i)} y={Y(v) - 13} className="sc-v" textAnchor="middle">{fmt(v, unit)}</text>)}
                   {s.values.map((v, i) => v != null && <circle key={`h${i}`} cx={X(i)} cy={Y(v)} r={8} fill="transparent"><title>{`${s.name} ${L[i]} : ${fmt(v, unit)}`}</title></circle>)}
                 </g>
               );
             })}
-        {hov != null && !isBar && <line x1={X(hov)} x2={X(hov)} y1={pt} y2={H - pb} stroke="#d4d4d4" strokeDasharray="3 3" />}
-        {hov != null && !isBar && S.map((s) => s.values[hov] != null && <circle key={s.name} cx={X(hov)} cy={Y(s.values[hov]!)} r={5} fill="#fff" stroke={s.color} strokeWidth={2} />)}
+        {hov != null && !isBar && <line x1={X(hov)} x2={X(hov)} y1={pt} y2={H - pb} stroke="#C3C8D4" strokeWidth={1.5} />}
+        {hov != null && !isBar && S.map((s) => s.values[hov] != null && <circle key={s.name} cx={X(hov)} cy={Y(s.values[hov]!)} r={8} fill={s.color} stroke="#fff" strokeWidth={3} />)}
       </svg>}
       {hov != null && S.length > 0 && (
         <div className="sc-tip" style={{ left: `${(X(hov) / W) * 100}%`, transform: `translateX(${X(hov) > W * 0.6 ? "calc(-100% - 10px)" : X(hov) < W * 0.25 ? "10px" : "-50%"})` }}>
@@ -118,7 +127,7 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
       )}
       </div>
       <div className="sc-lg">
-        {series.map((s, i) => (
+        {series.map((s, i) => s.values.some((v) => v != null) && (
           <button key={s.name} type="button" className={on[i] ? "" : "off"} aria-pressed={on[i]} onClick={() => setOn((o) => o.map((x, k) => (k === i ? !x : x)))}>
             <i style={{ background: s.color }} />{s.name}<em>{s.values[from + cur] == null ? "—" : fmt(s.values[from + cur]!, unit)}</em>
           </button>
