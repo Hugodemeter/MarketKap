@@ -84,7 +84,7 @@ export function Tunnel({ options, initial, summary, vipOf, email, returnUrl, cha
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
           Retour aux offres
         </button>
-        <h1>Paiement</h1>
+        <h1>Plus qu&apos;une étape !</h1>
         {/* Pas de prix ici : le formulaire Whop l'affiche déjà en haut (Hugo, 23/12). */}
         {cur.then && cur.code && <p className="tn-code-ok">{cur.then}</p>}
       </div>
