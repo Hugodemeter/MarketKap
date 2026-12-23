@@ -67,7 +67,7 @@ export function buildTiles(o: {
       amt("Operating Income", "operatingIncome"), amt("Net Income", "netIncome"), { title: "EPS", kind: "ps", currency: cur, series: [{ name: "EPS", color: AMOUNT, values: eps }] },
     ] },
     { title: "Trésorerie", tiles: [
-      amt("Operating Cash Flow", "ocf"), amt("Free Cash Flow", "fcf"), rat("FCF Per Share", "Rémunération", "FCF par action", "ps"), amt("Capital Expenditures", "capex", "money", true),
+      amt("Operating Cash Flow", "ocf"), amt("Free Cash Flow", "fcf"), amt("CAPEX", "capex", "money", true),
       amt("Research & Development", "rnd"), amt("Stock-Based Compensation", "sbc"),
     ] },
     { title: "Marges et rentabilité", tiles: [
