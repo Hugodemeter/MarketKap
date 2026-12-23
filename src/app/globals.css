@@ -2770,3 +2770,43 @@ dialog:focus-visible{outline:none}
 .tn-p s{font-size:14px;color:#5B6178;margin-right:6px}
 .tn-p:has(s){flex:none}
 @media(max-width:860px){.tn-p s{display:block;margin:0 0 2px}}
+
+/* Paiement sur téléphone (Hugo, 23/12) : écran des offres avec barre fixe, puis écran de paiement. L'ordinateur ne change pas. */
+.tn-steps-m,.tn-mhead,.tn-bar{display:none}
+@media(max-width:860px){
+  .tn-bare:has(.tn-grid){padding:0}
+  .tn-steps{display:none}
+  .tn-steps-m{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;list-style:none;font-size:13px;color:#8a90a3}
+  .tn-steps-m li{display:flex;align-items:center;gap:7px}
+  .tn-steps-m i{font-style:normal;width:22px;height:22px;border-radius:50%;border:1px solid #D6D9E0;display:grid;place-items:center;font-size:11px}
+  .tn-steps-m .done i{background:#080B18;border-color:#080B18;color:#fff}
+  .tn-steps-m .on{color:#080B18;font-weight:500;border:1px solid #D6D9E0;border-radius:99px;padding:4px 12px 4px 4px}
+  .tn-steps-m .on i{background:#0E2EFF;border-color:#0E2EFF;color:#fff}
+  .tn-opt.hero{opacity:1}
+  .tn-grid{align-items:stretch}
+  .tn-p{flex:none}
+
+  /* Écran 1 : les offres */
+  .tn-grid:not(.paying) .tn-sum,.tn-grid:not(.paying) .tn-code{display:none}
+  .tn-grid:not(.paying) .tn-know{background:none;border:0;padding:0;margin:0;text-align:center}
+  .tn-grid:not(.paying){padding-bottom:96px}
+  .tn-grid:not(.paying) .tn-bar{display:flex;align-items:center;gap:14px;position:fixed;z-index:30;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #D6D9E0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+  .tn-bar p{margin:0;flex:none;font-size:12.5px;line-height:1.25;color:#5B6178}
+  .tn-bar b{display:block;font-size:25px;color:#080B18}
+  .tn-bar button{flex:1;height:56px;border-radius:99px;background:#080B18;color:#fff;font-size:16px;font-weight:500}
+
+  /* Écran 2 : le paiement */
+  .tn:has(.paying) .tn-top,.tn:has(.paying) .tn-head{display:none}
+  .tn-page:has(.paying){padding-top:0}
+  .paying .tn-opt,.paying .tn-login,.paying .tn-sh,.paying .tn-k,.paying .tn-sum ul,.paying .tn-add,.paying .tn-line,.paying .tn-tot,.paying .tn-then{display:none}
+  .paying .tn-mhead{display:block}
+  .tn-mhead button{display:flex;justify-content:flex-start;gap:10px;width:calc(100% + 24px);margin:0 -12px 18px;padding:8px 16px;min-height:60px;border-radius:0!important;background:#fff;border-bottom:1px solid #D6D9E0;color:#080B18;font-size:15px;font-weight:500}
+  .tn-mhead svg{width:20px;height:20px}
+  .tn-mhead h1{font-size:23px;margin:0 4px 12px}
+  .tn-mhead .tn-code-ok{margin:0 4px;font-size:14px}
+  .paying .tn-know{order:0;background:none;border:0;padding:0;margin:0}
+  .paying .tn-know:not(:has(.tn-code)){display:none}
+  .paying .tn-code{border:0;margin:4px 0 0;padding:0;scroll-margin-top:160px}
+  .tn-code input:not([type=hidden]){height:48px;background:#fff}
+  .paying .tn-sum{display:block;background:none;border:0;padding:0}
+}

@@ -58,7 +58,7 @@ const CODE_MSG = {
 };
 
 /** Étape « Options et paiement » du tunnel : la page s'ouvre sur le prix cliqué (mensuel si rien n'est précisé), le compte se crée après le paiement. */
-export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string }> }) {
+export default async function Choix({ searchParams }: { searchParams: Promise<{ offre?: string; periode?: string; code?: string; etape?: string }> }) {
   const q = await searchParams;
   const code = normalizeCode(q.code);
   const o = findOffer(q.offre) ?? (code ? PREMIUM : undefined);
@@ -122,7 +122,7 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
       <TunnelTop step={2} />
       <div className="tn-page">
         <div className="tn-head"><h1>{programme && typeof programme !== "string" ? `Accès offert pendant ${monthsOf(programme.days)} mois` : "Tes options"}</h1>{!free && <span className="mute sm">Sans engagement · résiliable en un clic</span>}</div>
-        <Tunnel key={`${code}-${initial}`} options={options} initial={initial} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" know={free && user ? null :
+        <Tunnel key={`${code}-${initial}`} options={options} initial={initial} summary={summary} vipOf={vipOf} email={user?.email} returnUrl={`${await baseUrl()}/abonnement/compte`} change="/#offres" pay={q.etape === "paiement"} know={free && user ? null :
         <div className="tn-know">
           {!free && (
             <form id="code" className="tn-code" action="/abonnement/choix#code">
@@ -132,7 +132,7 @@ export default async function Choix({ searchParams }: { searchParams: Promise<{ 
               {codeNote && <p className="tn-code-ok" role="status">{codeNote}</p>}
             </form>
           )}
-          {!user && <p className="sm mute">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}
+          {!user && <p className="sm mute tn-login">Déjà un compte ? <Link href={`/connexion`}>Se connecter</Link></p>}
         </div>
         } />
       </div>
