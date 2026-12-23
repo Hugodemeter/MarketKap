@@ -2851,3 +2851,7 @@ dialog:focus-visible{outline:none}
 }
 .fg-more{display:flex;align-items:center;margin:28px auto 0;min-height:44px;padding:0 18px;border:1px solid #D6D9E0;border-radius:999px;background:#fff;color:#080B18;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
 .fg-more:hover{border-color:#0E2EFF;color:#0E2EFF}
+/* Notre portefeuille : petit « Voir tout » sous les 3 derniers mouvements (Hugo 23/12) */
+.sa-allsm{display:inline-flex;align-items:center;gap:6px;margin:12px 6px 0;font-size:14px;font-weight:500;color:var(--sa-ink);text-decoration:none}
+.sa-allsm em{font-style:normal;color:var(--mute);font-weight:400}
+.sa-allsm:hover{color:#0E2EFF}
