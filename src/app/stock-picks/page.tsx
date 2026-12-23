@@ -25,7 +25,7 @@ export const metadata = { title: "Alertes" };
  * « Notre portefeuille » (achats et ventes réels, avec leur P&L). Sur mobile, un sélecteur collé en haut affiche
  * l'une ou l'autre colonne (?vue=portefeuille ; l'ancien ?vue=alertes des notifications y mène aussi).
  */
-const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"]] as const;
+const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"], ["toutes", "Toutes"]] as const;
 type Tab = (typeof TABS)[number][0];
 type Row = {
   key: string; symbol: string; name: string; currency: string; sub: string; day?: boolean; old?: boolean;
@@ -49,7 +49,7 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
   const advisor = isAdvisor(user), premium = isPremium(user);
   const { onglet, vue } = await searchParams;
   // Anciennes adresses : ?onglet=anciens, ?onglet=portefeuille (ex-Notre portefeuille), ?vue=alertes (notifications).
-  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : "encours";
+  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : onglet === "toutes" ? "toutes" : "encours";
   const pfView = vue === "portefeuille" || vue === "alertes" || onglet === "portefeuille";
 
   const [picks, live] = await Promise.all([allPicks(), livePortfolio()]);
@@ -67,8 +67,12 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
     entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
     locked: !premium && !isOld,
   });
-  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true)) : fresh.map((c, i) => toRow(c, false, i === 0));
-  const counts: Record<Tab, number> = { encours: fresh.length, anciennes: old.length };
+  const current = fresh.map((c, i) => toRow(c, false, i === 0));
+  // « Voir tout » (Hugo 23/12) : les alertes en cours, puis toutes les anciennes, de la plus récente à la plus ancienne.
+  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true))
+    : tab === "toutes" ? [...current, ...[...old].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map((c) => toRow(c, true))]
+    : current;
+  const counts: Record<Tab, number> = { encours: fresh.length, anciennes: old.length, toutes: picks.length };
 
   const href = (o: { onglet?: Tab; pf?: boolean }) => {
     const q = new URLSearchParams();
@@ -103,7 +107,10 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
           {rows.length ? (
             <div className="sa-list">{rows.map((r) => <Card key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />)}</div>
           ) : <p className="sa-empty">{tab === "anciennes" ? "Chaque nouvelle alerte fait sortir la plus ancienne des 7 alertes en cours, qui rejoint alors cette liste." : "La prochaine alerte sera publiée demain à 9 h."}</p>}
-          {!premium && tab === "encours" && rows.length > 0 && (
+          {tab !== "toutes" && picks.length > rows.length && (
+            <Link className="sa-all" href={href({ onglet: "toutes" })} scroll={false}>Voir toutes les alertes <em>{picks.length}</em><i aria-hidden="true">→</i></Link>
+          )}
+          {!premium && tab !== "anciennes" && rows.length > 0 && (
             <div className="sa-lock"><PremiumLock compact title="Découvre quelles actions se cachent derrière" text="Chaque alerte dès sa publication, son analyse, son objectif, et nos achats et ventes en direct, avec une notification sur ton téléphone." /></div>
           )}
         </section>

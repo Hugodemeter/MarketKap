@@ -2886,3 +2886,8 @@ dialog:focus-visible{outline:none}
   .dx-bar .srch input{padding-left:50px;background-position:19px 50%}
   .dx-pop{width:100%}.dx-bar .srch .sug{right:-66px}
 }
+/* Alertes : bouton « Voir toutes les alertes » sous les cartes (Hugo 23/12) */
+.sa-all{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;min-height:52px;border:1px solid #D6D9E0;border-radius:99px;background:#fff;color:var(--sa-ink);font-size:15px;font-weight:500;text-decoration:none}
+.sa-all em{font-style:normal;color:var(--mute);font-weight:400}
+.sa-all i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--sa-ink);color:#fff;display:grid;place-items:center}
+.sa-all:hover{border-color:#0E2EFF}
