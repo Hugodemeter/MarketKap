@@ -2817,10 +2817,21 @@ dialog:focus-visible{outline:none}
 .mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
 .mpc-plot{flex:1 0 420px}
 .mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
-.mpc .tick,.sc .sc-ax,.sc .sc-x,.sc .sc-v{font-size:12px;fill:#5B6178}
-.mpc-top b{font-size:24px}
-.mpc-top .up,.mpc-top .dn,.mpc-top .fg-tl{font-size:14px}
-.mpc .fw-seg.sm button{min-height:36px;padding:0 14px;font-size:13.5px}
+.sc .sc-ax,.sc .sc-x,.sc .sc-v{font-size:12px;fill:#5B6178}
+/* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
+.mpc.is-up{--c:var(--up)}.mpc.is-dn{--c:var(--dn)}
+.mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.mpc-top .mpc-px b{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.mpc-px .up,.mpc-px .dn{font-size:19px;font-weight:600;font-feature-settings:"tnum"}
+.mpc-px small{font-size:14px;color:#5B6178}
+.mpc-per{display:flex;gap:4px}
+.mpc-per button{min-height:40px;padding:0 13px;border:0;border-radius:11px;background:none;box-shadow:none;color:#8A90A3;font-size:16px;font-weight:600}
+.mpc-per button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c)}
+.mpc-plot{margin:0 -20px -18px}
+.mpc-line{fill:none;stroke:var(--c);stroke-width:3.25;stroke-linejoin:round;stroke-linecap:round}
+.mpc-ref{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
+.mpc-cur{stroke:#C3C8D4;stroke-width:1.5}
+.mpc-dot{fill:var(--c);stroke:#fff;stroke-width:3}
 .sc{display:flex;flex-direction:column}
 .sc-plot{margin:8px 16px 0}
 .sc-hd h3{font-size:17px}
@@ -2830,7 +2841,12 @@ dialog:focus-visible{outline:none}
 @media (max-width:760px){
   .mpc-plot,.sc-plot{height:340px}
   .mpc-plot{flex-basis:340px}
-  .mpc .fw-seg.sm button{flex:1;min-height:44px;padding:0;font-size:15px}
+  /* La courbe part du bord de l'écran : pas de cadre autour. */
+  .rw-card.ov-chart{border:0;padding:4px 0 0;background:none}
+  .mpc-top .mpc-px b{font-size:38px}
+  .mpc-per{width:100%}
+  .mpc-per button{flex:1;min-height:44px;padding:0;font-size:17px}
+  .mpc-plot{margin:0 -14px}
   /* Finances : le graphique prend toute la largeur de la carte. */
   .finwhite .sc{margin:0 -14px 18px;border-width:1px 0 0;border-radius:0}
   .sc-hd{padding:14px 14px 0;border-bottom:0;gap:4px}
