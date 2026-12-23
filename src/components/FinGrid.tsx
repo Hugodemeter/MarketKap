@@ -8,6 +8,9 @@ import { useSize } from "./chartTools";
 
 type Item = { title: string; note?: string; tile?: Tile };
 type Range = 5 | 10 | 0;
+/** L'essentiel, montré d'office avec le cours : 12 cases. Les suivantes comblent une donnée absente (PEG, dividende…). */
+const MAIN = ["Revenue", "EBITDA", "Net Income", "Free Cash Flow", "EPS", "Cash & Debt", "Dividends", "Operating Margin", "PE Ratio", "Forward PE", "PEG Ratio",
+  "ROIC", "FCF Yield", "Gross Margin", "Profit Margin", "Shares Outstanding", "EV / EBITDA"];
 
 const fmtV = (k: TileKind, v: number | null | undefined, cur: string) =>
   v == null ? "—" : k === "pct" ? pct(v, 1, false) : k === "ps" ? money(v, cur) : k === "x" ? num(v, Math.abs(v) < 10 ? 2 : 1) : k === "shares" ? compact(v) : compact(v, cur);
@@ -103,6 +106,7 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
   /** Périodes par an (1 en annuel, 4 en trimestriel). */ step: number; /** false = compte gratuit (5 ans seulement). */ full: boolean;
 }) {
   const [range, setRange] = useState<Range>(full && step === 1 ? 10 : 5);
+  const [more, setMore] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -118,8 +122,11 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
   const end = prices.at(-1)?.[0] ?? "", start = range ? `${Number(end.slice(0, 4)) - range}${end.slice(4)}` : "";
   const P = prices.filter((p) => p[0] >= start), perf = P.length > 1 ? P[P.length - 1][1] / P[0][1] - 1 : null;
 
-  const sections: { title: string; items: Item[] }[] = groups.map((g) => ({ title: g.title, items: g.tiles.map((t) => ({ title: t.title, note: t.note, tile: cut(t) })).filter((t) => t.tile.series.some((s) => s.values.some((v) => v))) })).filter((g) => g.items.length);
-  if (P.length > 1) { if (!sections.length) sections.push({ title: "Cours", items: [] }); sections[0].items.unshift({ title: "Price" }); }
+  const every: { title: string; items: Item[] }[] = groups.map((g) => ({ title: g.title, items: g.tiles.map((t) => ({ title: t.title, note: t.note, tile: cut(t) })).filter((t) => t.tile.series.some((s) => s.values.some((v) => v))) })).filter((g) => g.items.length);
+  const flat = every.flatMap((g) => g.items), price: Item[] = P.length > 1 ? [{ title: "Price" }] : [];
+  const top = [...price, ...MAIN.flatMap((t) => flat.filter((x) => x.title === t))].slice(0, 12);
+  const rest = every.map((g) => ({ ...g, items: g.items.filter((x) => !top.includes(x)) })).filter((g) => g.items.length), extra = rest.reduce((a, g) => a + g.items.length, 0);
+  const sections = [{ title: "", items: top }, ...(more ? rest : [])];
   const all = sections.flatMap((s) => s.items), go = (d: number) => setOpen((o) => (o == null ? o : (o + d + all.length) % all.length));
   const C = open != null ? all[open] : null;
 
@@ -147,7 +154,7 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
       </div>
       {sections.map((s) => (
         <section key={s.title} className="fg-sec">
-          <h2>{s.title}</h2>
+          {s.title && <h2>{s.title}</h2>}
           <div className="fg">
             {s.items.map((it) => { const id = ++k; return (
               <article className="fg-card" key={it.title}>
@@ -163,6 +170,8 @@ export function FinGrid({ groups, labels, prices, currency, step, full }: {
           </div>
         </section>
       ))}
+
+      {extra > 0 && <button type="button" className="fg-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Voir moins" : "Voir tous les graphiques"}</button>}
 
       <dialog ref={dlg} className="fg-modal" onClose={() => setOpen(null)} onClick={(e) => e.target === e.currentTarget && setOpen(null)}
         onKeyDown={(e) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}>

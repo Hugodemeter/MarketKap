@@ -2912,3 +2912,5 @@ dialog:focus-visible{outline:none}
   .fg-rg button,.fg-rg a{min-height:44px;padding:0 9px;font-size:15px}
   .fg-in>header{flex-direction:row}.fg-nav{width:auto}.fg-in .fg-chart{height:46dvh}
 }
+.fg-more{display:flex;align-items:center;margin:28px auto 0;min-height:44px;padding:0 18px;border:1px solid #D6D9E0;border-radius:999px;background:#fff;color:#080B18;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.fg-more:hover{border-color:#0E2EFF;color:#0E2EFF}

@@ -90,7 +90,7 @@ export function buildTiles(o: {
       rat("Debt / Equity", "Solidité", "Dette / capitaux propres", "x"), rat("Net Debt / EBITDA", "Solidité", "Dette nette / EBITDA", "x"), rat("Current Ratio", "Solidité", "Liquidité générale", "x"), rat("Debt / Assets", "Solidité", "Dette / actif"),
     ] },
     { title: "Actionnaires", tiles: [
-      rat("Dividend Per Share", "Rémunération", "Dividende par action", "ps"), rat("Dividend Yield", "Valorisation", "Rendement du dividende"), rat("Payout Ratio", "Rémunération", "Taux de distribution"), amt("Dividends Paid", "dividends", "money", true),
+      rat("Dividends", "Rémunération", "Dividende par action", "ps"), rat("Dividend Yield", "Valorisation", "Rendement du dividende"), rat("Payout Ratio", "Rémunération", "Taux de distribution"), amt("Dividends Paid", "dividends", "money", true),
       amt("Share Buybacks", "buybacks", "money", true), rat("Shareholder Yield", "Rémunération", "Rendement actionnaire"), amt("Shares Outstanding", shares, "shares"), rat("Book Value Per Share", "Rémunération", "Valeur comptable", "ps"),
     ] },
   ];
