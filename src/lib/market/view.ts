@@ -162,16 +162,3 @@ function buildViewFr(view: "resultat" | "bilan" | "flux", st: Statements, o: { t
   add({ key: "etr", label: "Taux d'imposition effectif", values: tax.map((t, i) => (t != null && t >= 0 && pre[i] != null && pre[i]! > 0 ? t / pre[i]! : null)), kind: "pct" });
   return { cols, main, extra: rows };
 }
-
-/**
- * Séries des graphiques au-dessus des tableaux : du plus ancien au plus récent, puis TTM (ou « Dernier » pour le bilan),
- * avec la même règle que la colonne TTM du tableau. `keep` : nombre de périodes envoyées (compte gratuit).
- */
-export function chartData(view: "resultat" | "bilan" | "flux", st: Statements, o: { ttm?: Statements | null; keep?: number }) {
-  const n = st.labels.length, lastEnd = st.ends?.[n - 1] ?? "", ttmEnd = o.ttm?.ends?.[0] ?? "";
-  const useTtm = !!o.ttm && ttmEnd > lastEnd && (!o.ttm.currency || !st.currency || o.ttm.currency === st.currency);
-  const from = o.keep != null && n > o.keep ? n - o.keep : 0;
-  const labels = [...st.labels.slice(from), ...(useTtm ? [view === "bilan" ? "Latest" : "TTM"] : [])];
-  const ser = (key: string): S => [...line(st, key).slice(from).map((v) => v ?? null), ...(useTtm ? [line(o.ttm, key)[0] ?? null] : [])];
-  return { labels, ser };
-}
