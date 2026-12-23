@@ -90,7 +90,7 @@ export const calls = pgTable(
     source: text("source").notNull().default("manual"),
     /** Instantané de l'analyse financière au moment du pick (croissance, marges, FCF, dilution, critères validés). */
     analysis: jsonb("analysis"),
-    /** Rédaction du conseiller pour l'onglet « Notre analyse » (sinon texte tiré des données). */
+    /** Rédaction du conseiller pour la note du stock pick (sinon texte tiré des données). */
     opinion: text("opinion"),
     risks: text("risks"),
     opportunities: text("opportunities"),

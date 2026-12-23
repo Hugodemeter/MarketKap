@@ -6,7 +6,7 @@ import { z } from "zod";
 import { market } from "@/lib/market";
 import { evaluate, STRATEGY } from "@/lib/strategy";
 
-/** Texte rédigé par l'IA pour l'onglet « Notre analyse ». */
+/** Texte rédigé par l'IA pour la note du stock pick. */
 export const AiAnalysis = z.object({
   conviction: z.enum(["forte", "moderee", "faible"]).describe("Niveau de conviction de Scale Investor sur le dossier."),
   verdict: z.string().describe("Notre conviction en une phrase tranchée et chiffrée (ex. : « Conviction forte : … »), 200 caractères maximum."),

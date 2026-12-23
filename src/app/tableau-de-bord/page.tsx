@@ -104,7 +104,7 @@ async function DayPick() {
   const [t] = (await allPicks()).filter((r) => r.fresh);
   if (!t) return <p className="mute">Le premier stock pick est en préparation.</p>;
   return (
-    <Link className="toppick" href={`/actions/${encodeURIComponent(t.symbol)}?onglet=analyse`}>
+    <Link className="toppick" href={`/actions/${encodeURIComponent(t.symbol)}`}>
       <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={market.logo(t.symbol)} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
       <p>{t.title}</p>
       <span className="tpk-f">
@@ -122,7 +122,7 @@ async function WeekPicks() {
   return (
     <div className="list">
       {week.map((c) => (
-        <Link className="li" key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`}>
+        <Link className="li" key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}`}>
           <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>Annoncé le {c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })} à {money(c.entryPrice, c.currency)}</small></span></span>
           <span />
           {c.targetPrice && c.entryPrice ? <span className="r"><b>{pct(c.targetPrice / c.entryPrice - 1)}</b><small>objectif · {money(c.targetPrice, c.currency)}</small></span> : <span className="r"><b>—</b><small>pas d&apos;objectif</small></span>}
