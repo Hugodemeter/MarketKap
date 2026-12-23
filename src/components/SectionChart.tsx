@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { niceStep, useSize } from "./chartTools";
+import { useSize } from "./chartTools";
 
 /**
  * Graphique au-dessus d'un tableau (façon Stock Analysis) : légende cliquable, courbe ou barres, 5 ans / 10 ans / Max.
@@ -20,15 +20,6 @@ function fmt(v: number, unit: "money" | "pct") {
   if (a >= 1e6) return `${fr(v / 1e6, a >= 1e8 ? 0 : 1)} M`;
   return fr(v, 0);
 }
-/** Graduations « rondes » couvrant [lo, hi]. */
-function ticks(lo: number, hi: number) {
-  const step = niceStep(hi - lo || Math.abs(hi) || 1);
-  const a = Math.floor(lo / step) * step, out: number[] = [];
-  for (let v = a; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(10));
-  if (out.at(-1)! < hi) out.push(out.at(-1)! + step);
-  return out;
-}
-
 /** Barre au bout arrondi (en haut si positive, en bas si négative). */
 function bar(x: number, w: number, y0: number, y1: number) {
   const r = Math.min(w / 2, 9, Math.abs(y1 - y0)), d = y1 <= y0 ? 1 : -1;
@@ -52,14 +43,13 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
   const S = series.map((s, i) => ({ ...s, values: s.values.slice(from), on: on[i] })).filter((s) => s.on && s.values.some((v) => v != null));
 
   const vals = S.flatMap((s) => s.values.filter((v): v is number => v != null));
-  const tk = vals.length ? ticks(Math.min(0, ...vals), Math.max(0, ...vals)) : [0, 1];
-  const lo = tk[0], hi = tk.at(-1)!;
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
   // Dessin en pixels écran, sans grille ni axe : les montants sont écrits sur le graphique ou lus au doigt.
   const isBar = type === "bars", pt = 30, pb = 34, pl = isBar ? 0 : 30, pr = pl;
   const n = L.length, bw = (W - pl - pr) / Math.max(n, 1);
   const X = (i: number) => (isBar || n === 1 ? pl + bw * i + bw / 2 : pl + (i * (W - pl - pr)) / (n - 1));
   const Y = (v: number) => pt + ((hi - v) / (hi - lo || 1)) * (H - pt - pb);
-  const every = Math.max(1, Math.ceil(60 / Math.max(bw, 1))); // un libellé tous les 60 px au plus serré
+  const every = Math.max(1, Math.ceil(78 / Math.max(bw, 1))); // un libellé tous les 78 px au plus serré
   const showVals = bw >= 54, wide = W >= 640;
   // Période lue : celle du doigt ou de la souris, sinon la plus récente.
   const cur = hov ?? n - 1;

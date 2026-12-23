@@ -15,9 +15,3 @@ export function useSize<T extends HTMLElement>() {
   }, []);
   return [ref, size] as const;
 }
-
-/** Pas « rond » (1, 2, 2,5, 5 × 10^n) pour couvrir un écart en n intervalles environ. */
-export function niceStep(span: number, n = 4) {
-  const raw = span / n, p = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw * 0.999) ?? raw;
-}
