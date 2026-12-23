@@ -137,11 +137,11 @@ export default async function Home() {
         <FeatureShots items={FEATURES} />
       </section>
 
-      <section id="offres" className="lh-w lh-sec">
+      <section className="lh-w lh-sec">
         <div className="lh-pr">
           <h2>Ne passe plus à côté des prochaines <em>pépites boursières</em>.</h2>
           <p className="lh-lead c">Investis sur les meilleures opportunités en avance et suis les investissements de nos experts en temps réel.</p>
-          <Pricing />
+          <div className="lh-offres"><span id="offres" className="lh-offres-at" /><Pricing /></div>
           <p className="lh-swipe">Glisse pour comparer les offres</p>
           <div className="lh-guar"><span>🔒 Paiement sécurisé</span><span>↺ Résiliable en 1 clic</span><span>✉ Support par e-mail</span></div>
         </div>
