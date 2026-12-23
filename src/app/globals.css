@@ -2822,19 +2822,18 @@ dialog:focus-visible{outline:none}
 .sc-zero{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
 .sc-dim{opacity:.3}.sc g{transition:opacity .15s}
 /* Grande courbe épaisse, sans grille, qui part du bord de la carte (modèle envoyé par Hugo). */
-.mpc.is-up{--c:var(--up)}.mpc.is-dn{--c:var(--dn)}
 .mpc-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
 .mpc-top .mpc-px b{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
 .mpc-px .up,.mpc-px .dn{font-size:19px;font-weight:600;font-feature-settings:"tnum"}
 .mpc-px small{font-size:14px;color:#5B6178}
 .mpc-per{display:flex;gap:4px}
 .mpc-per button{min-height:40px;padding:0 13px;border:0;border-radius:11px;background:none;box-shadow:none;color:#8A90A3;font-size:16px;font-weight:600}
-.mpc-per button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c)}
+.mpc-per button[aria-pressed=true]{background:#EDEEF2;color:#080B18}
 .mpc-plot{margin:0 -20px -18px}
-.mpc-line{fill:none;stroke:var(--c);stroke-width:3.25;stroke-linejoin:round;stroke-linecap:round}
+.mpc-line{fill:none;stroke:#080B18;stroke-width:3.25;stroke-linejoin:round;stroke-linecap:round}
 .mpc-ref{stroke:#D3D7E0;stroke-width:3;stroke-linecap:round;stroke-dasharray:0 6.5}
 .mpc-cur{stroke:#C3C8D4;stroke-width:1.5}
-.mpc-dot{fill:var(--c);stroke:#fff;stroke-width:3}
+.mpc-dot{fill:#080B18;stroke:#fff;stroke-width:3}
 .sc{display:flex;flex-direction:column}
 .sc-plot{margin:8px 16px 0}
 .sc-hd h3{font-size:17px}
@@ -2855,7 +2854,7 @@ dialog:focus-visible{outline:none}
   .sc-hd{padding:14px 14px 0;border-bottom:0;gap:4px}
   .sc-hd h3{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-size:19px}
   .sc-per{display:inline;color:#0E2EFF;font-size:15px}
-  .sc-ctl{width:100%;justify-content:space-between}
+  .sc-ctl{gap:14px;margin-left:-6px}
   .sc-ctl button,.sc-ctl a{min-height:44px;padding:0 6px;font-size:15px}
   /* Les chiffres de la période touchée se lisent au-dessus du graphique, jamais sous le doigt. */
   .sc-tip{display:none}

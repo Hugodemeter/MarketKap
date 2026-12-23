@@ -7,8 +7,8 @@ import { useSize } from "./chartTools";
 const PERIODS: [string, number][] = [["1M", 21], ["6M", 126], ["YTD", -1], ["1A", 252], ["5A", 1260], ["Max", 0]];
 
 /**
- * Grande courbe de cours sur le modèle choisi par Hugo (23/12) : trait épais, sans grille ni axe, verte si l'action monte
- * sur la période, rouge si elle baisse ; pointillés au niveau du cours de départ. Le doigt ou la souris donne prix et date.
+ * Grande courbe de cours sur le modèle choisi par Hugo (23/12) : trait épais, noir, sans grille ni axe ;
+ * pointillés au niveau du cours de départ. Le doigt ou la souris donne prix et date.
  */
 export function MiniPriceChart({ bars, currency }: { bars: Bar[]; currency: string }) {
   const [p, setP] = useState(252);
@@ -29,7 +29,6 @@ export function MiniPriceChart({ bars, currency }: { bars: Bar[]; currency: stri
   const x = (k: number) => (k / Math.max(1, pts.length - 1)) * (W - R);
   const y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
   const line = pts.map((b, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(b.close).toFixed(1)}`).join("");
-  const up = data.at(-1)!.close >= first;
   // Prix lu : celui du doigt ou de la souris, sinon le dernier ; l'écart est toujours calculé depuis le début de la période.
   const cur = hov != null ? pts[Math.min(hov, pts.length - 1)] : null, shown = cur ?? data.at(-1)!, ch = shown.close / first - 1;
   const track = (e: React.PointerEvent) => {
@@ -38,7 +37,7 @@ export function MiniPriceChart({ bars, currency }: { bars: Bar[]; currency: stri
   };
 
   return (
-    <div className={`mpc ${up ? "is-up" : "is-dn"}`}>
+    <div className="mpc">
       <div className="mpc-top">
         <div className="mpc-px">
           <b>{money(shown.close, currency)}</b>
