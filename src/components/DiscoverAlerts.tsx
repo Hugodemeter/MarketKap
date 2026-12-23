@@ -7,7 +7,7 @@ import { pct, tone } from "@/lib/format";
 
 const TZ = "Asia/Dubai";
 const goal = (entry?: number | null, target?: number | null) => (entry && target ? target / entry - 1 : null);
-const analyse = (s: string) => `/actions/${encodeURIComponent(s)}?onglet=analyse`;
+const analyse = (s: string) => `/actions/${encodeURIComponent(s)}`;
 
 function when(d: Date) {
   const day = (x: Date) => x.toLocaleDateString("fr-FR", { timeZone: TZ });

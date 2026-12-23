@@ -85,9 +85,7 @@ export function usdFin(fin: AnnualFinancials[], r: UsdRates | null, months = 12)
   if (!r || r.from === COMPANY_CURRENCY) return fin;
   return fin.map((f) => { const e = finEnd(f); return scaleFin(f, rateAvg(r, e, months) ?? NaN, rateAt(r, e) ?? NaN); });
 }
-/** Exercices pour les calculs : un seul taux partout, donc des croissances identiques à celles de la devise d'origine. */
-export const usdFinFlat = (fin: AnnualFinancials[], r: UsdRates | null) => (!r || r.from === COMPANY_CURRENCY ? fin : fin.map((f) => scaleFin(f, r.now, r.now)));
-/** Idem pour des états complets. */
+/** États complets au taux du jour (calcul des ratios actuels, jamais affichés tels quels). */
 export const usdStatementsFlat = (st: Statements | null, r: UsdRates) => convertStatements(st, r.now, COMPANY_CURRENCY);
 
 /** Taux de chaque colonne d'un état : clôture pour le bilan, moyenne pour le reste. */

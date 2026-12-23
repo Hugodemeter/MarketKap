@@ -25,7 +25,7 @@ export const metadata = { title: "Alertes" };
  * « Notre portefeuille » (achats et ventes réels, avec leur P&L). Sur mobile, un sélecteur collé en haut affiche
  * l'une ou l'autre colonne (?vue=portefeuille ; l'ancien ?vue=alertes des notifications y mène aussi).
  */
-const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"]] as const;
+const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"], ["toutes", "Toutes"]] as const;
 type Tab = (typeof TABS)[number][0];
 type Row = {
   key: string; symbol: string; name: string; usd: PickRow["usd"]; currency: string; sub: string; day?: boolean; old?: boolean;
@@ -49,7 +49,7 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
   const advisor = isAdvisor(user), premium = isPremium(user);
   const { onglet, vue } = await searchParams;
   // Anciennes adresses : ?onglet=anciens, ?onglet=portefeuille (ex-Notre portefeuille), ?vue=alertes (notifications).
-  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : "encours";
+  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : onglet === "toutes" ? "toutes" : "encours";
   const pfView = vue === "portefeuille" || vue === "alertes" || onglet === "portefeuille";
 
   const [picks, live] = await Promise.all([allPicks(), livePortfolio()]);
@@ -67,8 +67,12 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
     entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
     locked: !premium && !isOld,
   });
-  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true)) : fresh.map((c, i) => toRow(c, false, i === 0));
-  const counts: Record<Tab, number> = { encours: fresh.length, anciennes: old.length };
+  const current = fresh.map((c, i) => toRow(c, false, i === 0));
+  // « Voir tout » (Hugo 23/12) : les alertes en cours, puis toutes les anciennes, de la plus récente à la plus ancienne.
+  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true))
+    : tab === "toutes" ? [...current, ...[...old].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map((c) => toRow(c, true))]
+    : current;
+  const counts: Record<Tab, number> = { encours: fresh.length, anciennes: old.length, toutes: picks.length };
 
   const href = (o: { onglet?: Tab; pf?: boolean }) => {
     const q = new URLSearchParams();
@@ -86,6 +90,13 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
     <div className="wrap sa" data-m={pfView ? "pf" : "al"}>
       {premium && <AutoRefresh seconds={30} />}
 
+      <div className="sa-hd">
+        <h1 id="sa-h1">Alertes <em className="sx-em">d&apos;achat</em></h1>
+        <p>Une par jour à 9 h{avg != null && <> · <b className={tone(avg)}>{pct(avg)}</b> en moyenne depuis leur publication</>}</p>
+      </div>
+      <nav className="sa-chips" aria-label="Liste">
+        {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}<em>{counts[k]}</em></Link>)}
+      </nav>
       <nav className="sa-seg" aria-label="Afficher">
         <Link href={href({ pf: false })} scroll={false} aria-current={!pfView ? "page" : undefined}>Alertes d&apos;achat <em>{fresh.length}</em></Link>
         <Link href={href({ pf: true })} scroll={false} aria-current={pfView ? "page" : undefined}><i className="sa-dot" />Notre portefeuille{premium && recent > 0 && <b className="sa-badge">{recent}</b>}</Link>
@@ -93,17 +104,13 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
 
       <div className="sa-cols">
         <section className="sa-colA" aria-labelledby="sa-h1">
-          <div className="sa-hd">
-            <h1 id="sa-h1">Alertes <em className="sx-em">d&apos;achat</em></h1>
-            <p>Une par jour à 9 h{avg != null && <> · <b className={tone(avg)}>{pct(avg)}</b> en moyenne depuis leur publication</>}</p>
-          </div>
-          <nav className="sa-chips" aria-label="Liste">
-            {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}<em>{counts[k]}</em></Link>)}
-          </nav>
           {rows.length ? (
             <div className="sa-list">{rows.map((r) => <Card key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />)}</div>
           ) : <p className="sa-empty">{tab === "anciennes" ? "Chaque nouvelle alerte fait sortir la plus ancienne des 7 alertes en cours, qui rejoint alors cette liste." : "La prochaine alerte sera publiée demain à 9 h."}</p>}
-          {!premium && tab === "encours" && rows.length > 0 && (
+          {tab !== "toutes" && picks.length > rows.length && (
+            <Link className="sa-all" href={href({ onglet: "toutes" })} scroll={false}>Voir tout <em>{picks.length}</em><i aria-hidden="true">→</i></Link>
+          )}
+          {!premium && tab !== "anciennes" && rows.length > 0 && (
             <div className="sa-lock"><PremiumLock compact title="Découvre quelles actions se cachent derrière" text="Chaque alerte dès sa publication, son analyse, son objectif, et nos achats et ventes en direct, avec une notification sur ton téléphone." /></div>
           )}
         </section>
@@ -149,7 +156,7 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
 function EditNumbers({ r }: { r: Row }) {
   const fmt = (v?: number | null) => (v == null ? "" : String(Math.round(v * 100) / 100));
   return <EditNumbersForm action={editPickNumbers.bind(null, r.id)} name={r.name} pf={false} currency={r.currency}
-    price={fmt(r.entry)} target={fmt(r.target)} more={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse#modifier`} />;
+    price={fmt(r.entry)} target={fmt(r.target)} more={`/actions/${encodeURIComponent(r.symbol)}?onglet=modifier#modifier`} />;
 }
 
 /** Jauge prix d'entrée → objectif, avec le « % du chemin ». Compte gratuit : les prix ne sont pas envoyés. */
@@ -180,7 +187,7 @@ function Card({ r, held, advisor }: { r: Row; held: boolean; advisor: boolean })
   const who = r.locked ? (
     <span className="sa-who"><img src="/brand/mk-logo.png" alt="" width={42} height={42} className="sa-mk" /><span><b className="lv-blur" aria-hidden>Réservé</b><span className="dx-sr">Alerte réservée aux membres Premium</span>{sub}</span></span>
   ) : (
-    <Link href={`/actions/${encodeURIComponent(r.symbol)}?onglet=analyse`} className="sa-who">
+    <Link href={`/actions/${encodeURIComponent(r.symbol)}`} className="sa-who">
       <Logo symbol={r.symbol} name={r.name} src={market.logo(r.symbol)} size={42} />
       <span><b>{r.name}</b>{sub}</span>
     </Link>

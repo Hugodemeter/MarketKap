@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { communityDiscordUrl } from "@/lib/whop";
 import { requireMember, isPremium, isVip } from "@/lib/billing";
 import { Icon } from "@/components/Icon";
 import { PREMIUM, euro } from "@/lib/offers";
@@ -7,7 +8,6 @@ export const metadata = { title: "Communauté" };
 export const dynamic = "force-dynamic";
 
 /** Lien d'accès au Discord (page Whop du produit, qui relie le compte Discord et donne le rôle). Telegram : facultatif. */
-const DISCORD_URL = process.env.COMMUNITY_DISCORD_URL || "";
 const TELEGRAM_URL = process.env.COMMUNITY_TELEGRAM_URL || "";
 
 function DiscordLogo({ size = 18 }: { size?: number }) {
@@ -63,6 +63,7 @@ export default async function Communaute() {
   const user = await requireMember();
   const member = isPremium(user);
   const vip = isVip(user);
+  const DISCORD_URL = member ? await communityDiscordUrl() : "";
   return (
     <div className="wrap cm-wrap">
       <section className="cm-hero">

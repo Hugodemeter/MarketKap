@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { requireMember } from "@/lib/billing";
 import { getDb, schema } from "@/db";
 
-/** Anciennes adresses de fiche : l'analyse vit désormais dans l'onglet « Notre analyse » de la fiche action. */
+/** Anciennes adresses de fiche : elles mènent à l'Aperçu de la fiche action. */
 export default async function PickRedirect({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireMember();
@@ -11,5 +11,5 @@ export default async function PickRedirect({ params }: { params: Promise<{ id: s
   const db = await getDb();
   const [c] = await db.select({ symbol: schema.calls.symbol }).from(schema.calls).where(eq(schema.calls.id, id));
   if (!c) notFound();
-  redirect(`/actions/${encodeURIComponent(c.symbol)}?onglet=analyse`);
+  redirect(`/actions/${encodeURIComponent(c.symbol)}`);
 }

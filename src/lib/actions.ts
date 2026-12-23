@@ -18,7 +18,7 @@ import { liveAnalysis } from "./picks";
 import { generateReport, isReportTitle, reportTitle, restoreReport, saveReport } from "./report";
 import { normalizePhone } from "./phone";
 import { cookies } from "next/headers";
-import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef, normalizeCode, saveProgrammeCode } from "./whop";
+import { WHOP_REF_COOKIE, claimWhopByEmail, claimWhopRef, normalizeCode, saveCommunityDiscordUrl, saveProgrammeCode } from "./whop";
 
 export type FormState = { error?: string; ok?: boolean; needPrice?: boolean } | undefined;
 
@@ -234,7 +234,7 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
     pickYear: fd.get("pickYear") ? PICK_YEAR : null,
     source: "manual", analysis: await liveAnalysis(p.data.symbol).catch(() => null),
   }).returning({ id: schema.calls.id });
-  // Rédaction de la note après la réponse : recherche web + rédaction (2 à 4 min), visible dans « Notre analyse ».
+  // Rédaction de la note après la réponse : recherche web + rédaction (2 à 4 min).
   after(async () => {
     await generateReport(row.id, p.data.thesis || undefined).catch(() => "error");
     revalidatePath(`/actions/${encodeURIComponent(p.data.symbol)}`);
@@ -258,7 +258,7 @@ export async function setPickTarget(id: string, fd: FormData) {
   revalidatePath("/stock-picks", "layout");
 }
 
-/** Rédaction de l'onglet « Notre analyse » par le conseiller : thèse, avis, risques, opportunités, objectif de cours. */
+/** Modification d'un stock pick par le conseiller : thèse, avis, risques, opportunités, objectif de cours. */
 export async function savePickAnalysis(id: string, fd: FormData) {
   await requireAdvisor();
   const t = (k: string) => { const v = String(fd.get(k) ?? "").trim(); return v ? v.slice(0, 6000) : null; };
@@ -454,6 +454,17 @@ export async function setProgrammeCode(_: FormState, fd: FormData): Promise<Form
   if (code && !/^[A-Z0-9-]{6,30}$/.test(code)) return { error: "6 à 30 lettres, chiffres ou tirets, sans espace ni accent." };
   await saveProgrammeCode(code);
   revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Lien du bouton « Rejoindre sur Discord » de la page Communauté ; vide = bouton remplacé par « bientôt ». */
+export async function setDiscordUrl(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdvisor();
+  const url = String(fd.get("url") ?? "").trim();
+  if (url && !/^https:\/\/[^\s]+$/.test(url)) return { error: "Colle un lien complet qui commence par https://" };
+  await saveCommunityDiscordUrl(url);
+  revalidatePath("/admin");
+  revalidatePath("/communaute");
   return { ok: true };
 }
 
