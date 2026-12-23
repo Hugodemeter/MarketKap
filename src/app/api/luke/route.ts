@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
+import { LUKE_HIDDEN } from "@/lib/features";
 import { isVip } from "@/lib/billing";
 import { askLuke, type LukeMsg } from "@/lib/luke";
 
@@ -7,6 +8,7 @@ export const maxDuration = 60;
 
 /** Ask Luke : réponse de l'assistant IA, réservée aux membres VIP. */
 export async function POST(req: NextRequest) {
+  if (LUKE_HIDDEN) return NextResponse.json({ error: "Ask Luke n'est pas disponible pour le moment." }, { status: 404 });
   const u = await getUser();
   if (!u) return NextResponse.json({ error: "Connecte-toi pour parler à Luke." }, { status: 401 });
   if (!isVip(u)) return NextResponse.json({ error: "Ask Luke est réservé aux membres VIP." }, { status: 403 });

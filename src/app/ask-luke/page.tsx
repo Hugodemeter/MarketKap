@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { LUKE_HIDDEN } from "@/lib/features";
 import { requireMember, isVip } from "@/lib/billing";
 import { lukeEnabled, lukeUsage } from "@/lib/luke";
 import { LukeChat } from "@/components/LukeChat";
@@ -8,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** Ask Luke : l'assistant IA nourri par la méthode Scale Investor, pour les membres VIP. */
 export default async function AskLuke() {
+  if (LUKE_HIDDEN) redirect("/tableau-de-bord");
   const user = await requireMember();
   const vip = isVip(user);
   const usage = vip && lukeEnabled() ? await lukeUsage(user) : null;

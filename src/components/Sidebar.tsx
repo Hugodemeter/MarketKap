@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LUKE_HIDDEN } from "@/lib/features";
 import { Icon, IconFull } from "./Icon";
 
 // Sur téléphone : ces entrées puis Profil, icônes seules (Hugo, 22/12). Admin s'ouvre depuis Profil.
@@ -13,11 +14,11 @@ const LINKS: [string, string, string, boolean][] = [
   ["/ask-luke", "Ask Luke", "chat", true],
 ];
 
-/** Masqués du menu pour le moment, partout (Hugo, 22/12). La page reste accessible par son adresse : vider la liste pour remettre l'entrée. */
-const HIDDEN = ["/ask-luke"];
+/** Masqués du menu partout : Ask Luke suit le réglage de src/lib/features.ts. */
+const HIDDEN = LUKE_HIDDEN ? ["/ask-luke"] : [];
 
-/** Absents du menu sur téléphone, toujours visibles sur ordinateur : Portefeuilles y est réuni avec l'accueil. */
-const DESKTOP_ONLY = ["/portefeuilles"];
+/** Absents du menu sur téléphone, visibles sur ordinateur : Portefeuilles y est réuni avec l'accueil, Ask Luke n'y a pas de place. */
+const DESKTOP_ONLY = ["/portefeuilles", "/ask-luke"];
 
 export function Sidebar({ loggedIn, initials, admin, liveNew = 0 }: { loggedIn: boolean; initials?: string; admin?: boolean; liveNew?: number }) {
   const path = usePathname();
