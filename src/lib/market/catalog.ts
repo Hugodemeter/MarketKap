@@ -57,6 +57,8 @@ export function yahoo(symbol: string) {
 }
 
 type Chart = { meta: Record<string, number | string | undefined>; bars: Bar[]; divisor: number };
+/** Cours en pence, cents ou agorot : à diviser par 100. */
+const subunit = (currency: unknown) => (["GBp", "GBX", "ZAc", "ILA"].includes(String(currency)) ? 100 : 1);
 async function chart(symbol: string, range: string, interval: string, revalidate: number): Promise<Chart | null> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo(symbol))}?range=${range}&interval=${interval}&includePrePost=false`;
   try {
@@ -65,7 +67,7 @@ async function chart(symbol: string, range: string, interval: string, revalidate
     const j = await res.json();
     const r = j?.chart?.result?.[0];
     if (!r?.meta) return null;
-    const divisor = ["GBp", "GBX", "ZAc", "ILA"].includes(String(r.meta.currency)) ? 100 : 1; // cours en pence, cents ou agorot
+    const divisor = subunit(r.meta.currency);
     const q = r.indicators?.quote?.[0] ?? {};
     const ts: number[] = r.timestamp ?? [];
     const bars: Bar[] = [];
@@ -390,17 +392,43 @@ export type PerfQuote = LightQuote & { w1: number; m1: number; ytd: number; y1: 
 /** Variations sur 1 semaine, 1 mois, depuis le 1er janvier et 1 an, d'après les clôtures journalières. */
 export async function perfQuotes(symbols: string[]): Promise<PerfQuote[]> {
   const out = await Promise.all(symbols.map(async (s): Promise<PerfQuote | null> => {
-    const r = BY_SYM.get(s), c = r ? await chart(s, "1y", "1d", 900) : null;
-    const price = Number(c?.meta.regularMarketPrice) / (c?.divisor ?? 1);
-    if (!r || !c || !Number.isFinite(price)) return null;
-    const last = c.bars.at(-1)?.time ?? new Date().toISOString().slice(0, 10);
-    const since = (d: string, strict = false) => { const b = c.bars.filter((x) => (strict ? x.time < d : x.time <= d)).at(-1); return b && b.close > 0 ? price / b.close - 1 : NaN; };
-    const ago = (days: number) => new Date(Date.parse(last) - days * 86400_000).toISOString().slice(0, 10);
-    const prev = prevClose(c.bars.map((b) => [b.time, b.close] as [string, number]), Number(c.meta.regularMarketTime));
-    const open = c.bars[0];
-    // La plage d'un an commence à un ou deux jours près ; une société cotée depuis moins longtemps n'a pas de perf 1 an.
-    const y1 = open && Date.parse(open.time) <= Date.parse(ago(355)) && open.close > 0 ? price / open.close - 1 : NaN;
-    return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: r[3], w1: since(ago(7)), m1: since(ago(30)), ytd: since(last.slice(0, 4) + "-01-01", true), y1 };
+    const c = BY_SYM.has(s) ? await chart(s, "1y", "1d", 900) : null;
+    return c && perfOf(s, c.meta, c.bars, c.divisor);
   }));
   return out.filter((x): x is PerfQuote => !!x);
+}
+
+function perfOf(s: string, meta: Chart["meta"], bars: { time: string; close: number }[], divisor: number): PerfQuote | null {
+  const r = BY_SYM.get(s), c = { meta, bars };
+  const price = Number(meta.regularMarketPrice) / divisor;
+  if (!r || !Number.isFinite(price)) return null;
+  const last = c.bars.at(-1)?.time ?? new Date().toISOString().slice(0, 10);
+  const since = (d: string, strict = false) => { const b = c.bars.filter((x) => (strict ? x.time < d : x.time <= d)).at(-1); return b && b.close > 0 ? price / b.close - 1 : NaN; };
+  const ago = (days: number) => new Date(Date.parse(last) - days * 86400_000).toISOString().slice(0, 10);
+  const prev = prevClose(c.bars.map((b) => [b.time, b.close] as [string, number]), Number(c.meta.regularMarketTime));
+  const open = c.bars[0];
+  // La plage d'un an commence à un ou deux jours près ; une société cotée depuis moins longtemps n'a pas de perf 1 an.
+  const y1 = open && Date.parse(open.time) <= Date.parse(ago(355)) && open.close > 0 ? price / open.close - 1 : NaN;
+  return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: r[3], w1: since(ago(7)), m1: since(ago(30)), ytd: since(last.slice(0, 4) + "-01-01", true), y1 };
+}
+
+/** Mêmes chiffres pour des centaines d'actions : Yahoo répond par lots de 20 symboles au plus. Un lot en échec est ignoré. */
+export async function bulkPerf(symbols: string[]): Promise<PerfQuote[]> {
+  const lots = Array.from({ length: Math.ceil(symbols.length / 20) }, (_, i) => symbols.slice(i * 20, (i + 1) * 20));
+  const out = await Promise.all(lots.map(async (lot): Promise<(PerfQuote | null)[]> => {
+    const by = new Map(lot.map((s) => [yahoo(s), s]));
+    try {
+      const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${encodeURIComponent([...by.keys()].join(","))}&range=1y&interval=1d`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MarketKap/1.0)", Accept: "application/json" }, next: { revalidate: 300 }, signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return [];
+      const j: { spark?: { result?: { symbol: string; response?: { meta: Chart["meta"]; timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] }[] } } = await res.json();
+      return (j.spark?.result ?? []).map((x) => {
+        const s = by.get(x.symbol), r = x.response?.[0];
+        if (!s || !r?.meta) return null;
+        const divisor = subunit(r.meta.currency), close = r.indicators?.quote?.[0]?.close ?? [];
+        const bars = (r.timestamp ?? []).flatMap((t, i) => { const c = close[i]; return c == null ? [] : [{ time: new Date(t * 1000).toISOString().slice(0, 10), close: c / divisor }]; });
+        return perfOf(s, r.meta, bars, divisor);
+      });
+    } catch { return []; }
+  }));
+  return out.flat().filter((x): x is PerfQuote => !!x);
 }
