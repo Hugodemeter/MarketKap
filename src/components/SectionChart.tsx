@@ -74,7 +74,7 @@ export function SectionChart({ title, labels, series, unit, nested, step, full, 
         <line x1={0} x2={W} y1={Y(0)} y2={Y(0)} className="sc-zero" />
         {L.map((l, i) => (n - 1 - i) % every === 0 && <text key={i} x={Math.max(26, Math.min(W - 26, X(i)))} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}
         {L.map((_, i) => {
-          const k = nested ? 1 : S.length, w = Math.min((bw * (nested ? 0.68 : 0.76)) / k, nested ? 60 : 48), gap = nested ? 0 : Math.min(4, bw * 0.05), x0 = X(i) - (w * k) / 2;
+          const k = nested ? 1 : S.length, w = Math.min((bw * (nested ? 0.68 : 0.76)) / k, nested ? 96 : 60), gap = nested ? 0 : Math.min(4, bw * 0.05), x0 = X(i) - (w * k) / 2;
           const bars = S.map((s, j) => ({ s, v: s.values[i], x: x0 + (nested ? 0 : j * w) + gap / 2 })).filter((b): b is typeof b & { v: number } => b.v != null);
           // Barres emboîtées : la plus grande derrière, pour qu'aucune part ne soit cachée.
           if (nested) bars.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));

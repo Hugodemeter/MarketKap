@@ -1,0 +1,97 @@
+import { ratioHistory, type RatioTable } from "@/lib/analysis";
+import { line } from "./statements";
+import type { Bar, StatementLine, Statements } from "./types";
+
+/**
+ * Page « Graphiques » de Finances : un petit graphique par chiffre ou par ratio, du plus ancien au plus récent.
+ * Tout vient des comptes publiés et du cours de bourse ; une donnée absente ne donne pas de case.
+ */
+export type TileKind = "money" | "ps" | "shares" | "pct" | "x";
+export type Tile = { title: string; kind: TileKind; currency: string; note?: string; series: { name: string; color: string; values: (number | null)[] }[] };
+export type TileGroup = { title: string; tiles: Tile[] };
+
+type S = (number | null)[];
+// Montants en bleu électrique, ratios en bleu clair (charte).
+const AMOUNT = "#0E2EFF", RATIO = "#8093FF", SECOND = "#C3CCFF";
+const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
+
+/** États « 12 derniers mois » à la fin de chaque trimestre : flux des 4 derniers trimestres, bilan du trimestre. */
+function rolling(q: Statements): Statements {
+  const flow = (l: StatementLine): StatementLine => (l.kind === "shares" ? l : {
+    ...l, values: l.values.map((_, i) => { const w = l.values.slice(Math.max(0, i - 3), i + 1); return w.length === 4 && w.every(isNum) ? w.reduce<number>((a, b) => a + b!, 0) : null; }),
+  });
+  return { ...q, income: q.income.map(flow), cashflow: q.cashflow.map(flow) };
+}
+
+export function buildTiles(o: {
+  annual: Statements | null; q: Statements | null; ttm: Statements | null; quarterly: boolean;
+  /** Mêmes états, convertis dans la devise de cotation : seuls les ratios de valorisation en dépendent. Null si le taux est introuvable. */
+  conv: { annual: Statements | null; q: Statements | null } | null;
+  pricesAt: (st: Statements) => S; price: number; currency: string; /** Compte gratuit : nombre de périodes envoyées. */ keep?: number;
+}): { labels: string[]; groups: TileGroup[] } {
+  const st = o.quarterly ? o.q : o.annual;
+  if (!st) return { labels: [], groups: [] };
+  const n = st.labels.length, cur = st.currency ?? o.currency;
+  const ttmEnd = o.ttm?.ends?.[0] ?? "", useTtm = !o.quarterly && !!o.ttm && ttmEnd > (st.ends?.[n - 1] ?? "") && (!o.ttm.currency || !st.currency || o.ttm.currency === st.currency);
+  const from = o.keep != null && n > o.keep ? n - o.keep : 0;
+  const labels = [...st.labels.slice(from), ...(useTtm ? ["TTM"] : [])];
+
+  const get = (key: string, abs = false): S => [...line(st, key).slice(from), ...(useTtm ? [line(o.ttm, key)[0] ?? null] : [])].map((v) => (isNum(v) ? (abs ? Math.abs(v) : v) : null));
+  // Ratios : comptes convertis si possible ; sinon les valorisations sont écartées plutôt que fausses.
+  const base = o.quarterly ? o.conv?.q ?? st : o.conv?.annual ?? st;
+  const own = ratioHistory(base, o.conv ? o.pricesAt(base) : base.labels.map(() => null), o.quarterly ? 4 : 1);
+  const q = o.conv ? o.conv.q : o.q, roll = q && q.labels.length >= 4 ? rolling(q) : null;
+  const year = roll ? ratioHistory(roll, o.conv ? (o.quarterly ? o.pricesAt(roll) : [...o.pricesAt(roll).slice(0, -1), o.price]) : roll.labels.map(() => null), 4) : [];
+  const row = (t: RatioTable[], table: string, label: string): S | null => t.find((x) => x.title.startsWith(table))?.rows.find((r) => r.label.startsWith(label))?.values ?? null;
+  /** `y` : en trimestriel, valeur prise sur les 12 derniers mois (un PER sur un seul trimestre n'a pas de sens). */
+  const ratio = (table: string, label: string, y: boolean): S => {
+    const last = row(year, table, label);
+    if (o.quarterly) return ((y ? last : row(own, table, label)) ?? st.labels.map(() => null)).slice(from);
+    return [...(row(own, table, label) ?? st.labels.map(() => null)).slice(from), ...(useTtm ? [last?.at(-1) ?? null] : [])];
+  };
+
+  const amt = (title: string, key: string, kind: TileKind = "money", abs = false): Tile => ({ title, kind, currency: cur, series: [{ name: title, color: AMOUNT, values: get(key, abs) }] });
+  const rat = (title: string, table: string, label: string, kind: TileKind = "pct", y = true): Tile => ({ title, kind, currency: o.currency, note: o.quarterly && y ? "12 mois" : undefined, series: [{ name: title, color: RATIO, values: ratio(table, label, y) }] });
+  const cash = get("cash").map((c, i) => (c == null ? null : c + (get("shortInvest")[i] ?? 0)));
+  const shares = ["sharesDiluted", "sharesBasic", "sharesOut"].find((k) => line(st, k).some(isNum)) ?? "sharesOut";
+
+  // BPA non publié pour une période (souvent TTM) : résultat net / nombre moyen d'actions, comme dans les tableaux.
+  const ni = get("netIncome"), sh = get(shares).map((v, i) => v ?? get("sharesOut")[i]), epsB = get("epsBasic");
+  const eps = get("epsDiluted").map((v, i) => v ?? epsB[i] ?? (ni[i] != null && sh[i] ? ni[i]! / sh[i]! : null));
+
+  const groups: TileGroup[] = [
+    { title: "Croissance et bénéfices", tiles: [
+      amt("Revenue", "revenue"), rat("Revenue Growth", "Croissance", "Chiffre d'affaires", "pct", false), amt("Gross Profit", "grossProfit"), amt("EBITDA", "ebitda"),
+      amt("Operating Income", "operatingIncome"), amt("Net Income", "netIncome"), { title: "EPS", kind: "ps", currency: cur, series: [{ name: "EPS", color: AMOUNT, values: eps }] },
+    ] },
+    { title: "Trésorerie", tiles: [
+      amt("Operating Cash Flow", "ocf"), amt("Free Cash Flow", "fcf"), rat("FCF Per Share", "Rémunération", "FCF par action", "ps"), amt("Capital Expenditures", "capex", "money", true),
+      amt("Research & Development", "rnd"), amt("Stock-Based Compensation", "sbc"),
+    ] },
+    { title: "Marges et rentabilité", tiles: [
+      rat("Gross Margin", "Rentabilité", "Marge brute", "pct", false), rat("EBITDA Margin", "Rentabilité", "Marge EBITDA", "pct", false), rat("Operating Margin", "Rentabilité", "Marge opérationnelle", "pct", false), rat("Profit Margin", "Rentabilité", "Marge nette", "pct", false),
+      rat("Free Cash Flow Margin", "Rentabilité", "Marge FCF", "pct", false), rat("ROE", "Rentabilité", "ROE"), rat("ROIC", "Rentabilité", "ROIC"), rat("ROA", "Rentabilité", "ROA"),
+    ] },
+    { title: "Valorisation", tiles: [
+      rat("Market Cap", "Valorisation", "Capitalisation", "money"), rat("PE Ratio", "Valorisation", "PER", "x"), rat("Price / Sales", "Valorisation", "Cours / ventes", "x"), rat("Price / Free Cash Flow", "Valorisation", "Cours / FCF", "x"),
+      rat("EV / EBITDA", "Valorisation", "VE / EBITDA", "x"), rat("EV / Sales", "Valorisation", "VE / CA", "x"), rat("Price / Book", "Valorisation", "Cours / valeur comptable", "x"), rat("FCF Yield", "Valorisation", "Rendement FCF"),
+    ] },
+    { title: "Bilan", tiles: [
+      { title: "Cash & Debt", kind: "money", currency: cur, series: [{ name: "Cash", color: AMOUNT, values: cash }, { name: "Debt", color: SECOND, values: get("totalDebt") }] },
+      amt("Net Debt", "netDebt"), amt("Total Assets", "totalAssets"), amt("Shareholders' Equity", "equity"),
+      rat("Debt / Equity", "Solidité", "Dette / capitaux propres", "x"), rat("Net Debt / EBITDA", "Solidité", "Dette nette / EBITDA", "x"), rat("Current Ratio", "Solidité", "Liquidité générale", "x"), rat("Debt / Assets", "Solidité", "Dette / actif"),
+    ] },
+    { title: "Actionnaires", tiles: [
+      rat("Dividend Per Share", "Rémunération", "Dividende par action", "ps"), rat("Dividend Yield", "Valorisation", "Rendement du dividende"), rat("Payout Ratio", "Rémunération", "Taux de distribution"), amt("Dividends Paid", "dividends", "money", true),
+      amt("Share Buybacks", "buybacks", "money", true), rat("Shareholder Yield", "Rémunération", "Rendement actionnaire"), amt("Shares Outstanding", shares, "shares"), rat("Book Value Per Share", "Rémunération", "Valeur comptable", "ps"),
+    ] },
+  ];
+  const full = (t: Tile) => ({ ...t, series: t.series.map((s) => ({ ...s, values: s.values.map((v) => (isNum(v) ? v : null)) })).filter((s) => s.values.some((v) => v)) });
+  return { labels, groups: groups.map((g) => ({ ...g, tiles: g.tiles.map(full).filter((t) => t.series.some((s) => s.values.filter(isNum).length > 1)) })).filter((g) => g.tiles.length) };
+}
+
+/** Cours allégé pour la case « Price » : la dernière séance de chaque semaine. */
+export const priceSeries = (bars: Bar[]): [string, number][] => {
+  const week = (t: string) => Math.floor((Date.parse(t) / 86400_000 + 3) / 7); // semaine du lundi au dimanche
+  return bars.filter((b, i) => i === bars.length - 1 || week(b.time) !== week(bars[i + 1].time)).map((b) => [b.time, b.close]);
+};

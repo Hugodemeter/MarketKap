@@ -111,8 +111,10 @@ function derive(get: Get): Get {
       else if (k === "fcf") s = combine(get("ocf"), get("capex"), (a, b) => a - Math.abs(b));
       else if (k === "leases") {
         // Total publié de chaque type de loyer, sinon somme de ses parts courante et non courante.
-        const op = has(get("leaseOp")) ? get("leaseOp") : sum([get("leaseCur"), get("leaseLong")]);
-        const fi = has(get("leaseFin")) ? get("leaseFin") : sum([get("finLeaseCur"), get("finLeaseLong")]);
+        // Période par période : le total n'est souvent publié qu'en fin d'exercice, ses parts tous les trimestres.
+        const fill = (a?: Series, b?: Series) => (has(a) ? a!.map((v, i) => v ?? b?.[i] ?? null) : b);
+        const op = fill(get("leaseOp"), sum([get("leaseCur"), get("leaseLong")]));
+        const fi = fill(get("leaseFin"), sum([get("finLeaseCur"), get("finLeaseLong")]));
         s = sum([op, fi]);
       }
       else if (k === "totalDebt") s = sum([g("shortDebt"), g("longDebt"), g("leases")]);
