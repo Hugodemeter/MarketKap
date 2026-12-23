@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { niceStep, useSize } from "./chartTools";
 
 /**
  * Graphique au-dessus d'un tableau (façon Stock Analysis) : légende cliquable, courbe ou barres, 5 ans / 10 ans / Max.
@@ -19,10 +20,9 @@ function fmt(v: number, unit: "money" | "pct") {
   if (a >= 1e6) return `${fr(v / 1e6, a >= 1e8 ? 0 : 1)} M`;
   return fr(v, 0);
 }
-/** Graduations « rondes » (1, 2, 5 × 10^n). */
+/** Graduations « rondes » couvrant [lo, hi]. */
 function ticks(lo: number, hi: number) {
-  const span = hi - lo || Math.abs(hi) || 1, raw = span / 4, p = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw)!;
+  const step = niceStep(hi - lo || Math.abs(hi) || 1);
   const a = Math.floor(lo / step) * step, out: number[] = [];
   for (let v = a; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(10));
   if (out.at(-1)! < hi) out.push(out.at(-1)! + step);
@@ -37,7 +37,7 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
   const [type, setType] = useState<Kind>(kind);
   const [on, setOn] = useState(series.map((s) => s.on !== false));
   const [hov, setHov] = useState<number | null>(null);
-  const box = useRef<HTMLDivElement>(null);
+  const [box, { w: W, h: H }] = useSize<HTMLDivElement>();
   const hasTtm = labels.at(-1) === "TTM" || labels.at(-1) === "Latest";
   const periods = labels.length - (hasTtm ? 1 : 0);
   const keep = range ? Math.min(periods, range * step) : periods;
@@ -45,30 +45,34 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
   const L = labels.slice(from);
   const S = series.map((s, i) => ({ ...s, values: s.values.slice(from), on: on[i] })).filter((s) => s.on && s.values.some((v) => v != null));
 
-  const W = 1000, H = 290, pl = 36, pr = 74, pt = 26, pb = 34;
   const vals = S.flatMap((s) => s.values.filter((v): v is number => v != null));
   const tk = vals.length ? ticks(Math.min(0, ...vals), Math.max(0, ...vals)) : [0, 1];
   const lo = tk[0], hi = tk.at(-1)!;
+  // Dessin en pixels écran ; marges au plus juste pour laisser la place aux données.
+  const isBar = type === "bars", pt = 24, pb = 32;
+  const side = isBar ? 0 : 26, axis = Math.max(...tk.map((v) => fmt(v, unit).length)) * 7 + 10, pl = side, pr = axis + side;
   const n = L.length, bw = (W - pl - pr) / Math.max(n, 1);
-  const isBar = type === "bars";
   const X = (i: number) => (isBar || n === 1 ? pl + bw * i + bw / 2 : pl + (i * (W - pl - pr)) / (n - 1));
   const Y = (v: number) => pt + ((hi - v) / (hi - lo || 1)) * (H - pt - pb);
-  const every = Math.ceil(n / 12); // pas plus de 12 libellés en bas
-  const showVals = n <= 12;
+  const every = Math.max(1, Math.ceil(60 / Math.max(bw, 1))); // un libellé tous les 60 px au plus serré
+  const showVals = W >= 640 && bw >= 60;
+  // Période lue : celle du doigt ou de la souris, sinon la plus récente.
+  const cur = hov ?? n - 1;
 
   // Souris ou doigt qui glisse : la valeur suit (touch-action: pan-y laisse le défilement vertical de la page).
-  const track = (cx: number) => {
-        const r = box.current!.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W;
-        let best = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i;
-        setHov(n ? best : null);
-      };
+  // Au doigt, la période touchée reste sélectionnée ; un défilement de la page l'annule.
+  const track = (e: React.PointerEvent) => {
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    let best = 0; for (let i = 1; i < n; i++) if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i;
+    setHov(n ? best : null);
+  };
   return (
     <div className="sc">
       <div className="sc-hd">
-        <h3>{title}</h3>
+        <h3>{title}<span className="sc-per">{L[cur]}</span></h3>
         <div className="sc-ctl">
           {([5, 10, 0] as const).map((r) => full
-            ? <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}>{r ? `${r} ans` : "Max"}</button>
+            ? <button key={r} type="button" aria-pressed={range === r} onClick={() => { setRange(r); setHov(null); }}>{r ? `${r} ans` : "Max"}</button>
             : r === 5 ? <button key={r} type="button" aria-pressed>5 ans</button>
             : <Link key={r} href="/abonnement/choix?offre=premium" title="Réservé aux membres Premium">{r ? `${r} ans` : "Max"} 🔒</Link>)}
           <span className="sc-sep" />
@@ -76,10 +80,11 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
           <button type="button" aria-pressed={isBar} onClick={() => setType("bars")}>Barres</button>
         </div>
       </div>
-      <div className="sc-plot" ref={box} onMouseLeave={() => setHov(null)} onPointerUp={(e) => { if (e.pointerType !== "mouse") setHov(null); }} onPointerCancel={() => setHov(null)} onPointerDown={(e) => track(e.clientX)} onPointerMove={(e) => track(e.clientX)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}, en ${unit === "pct" ? "pourcentage" : currency}`}>
-        {tk.map((v) => <g key={v}><line x1={pl} x2={W - pr} y1={Y(v)} y2={Y(v)} stroke={v === 0 && lo < 0 ? "#d4d4d4" : "#f0f0f0"} /><text x={W - pr + 8} y={Y(v) + 4} className="sc-ax">{fmt(v, unit)}</text></g>)}
-        {L.map((l, i) => (i % every === 0 || i === n - 1) && <text key={i} x={X(i)} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}
+      <div className="sc-plot" ref={box} onPointerDown={track} onPointerMove={track} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHov(null); }} onPointerCancel={() => setHov(null)}>
+      {W > 0 && <svg width={W} height={H} role="img" aria-label={`${title}, en ${unit === "pct" ? "pourcentage" : currency}`}>
+        {isBar && hov != null && <rect x={pl + bw * hov} width={bw} y={pt} height={H - pt - pb} fill="#F3F5FA" />}
+        {tk.map((v) => <g key={v}><line x1={0} x2={W - axis} y1={Y(v)} y2={Y(v)} stroke={v === 0 && lo < 0 ? "#d4d4d4" : "#f0f0f0"} /><text x={W - axis + 8} y={Y(v) + 4} className="sc-ax">{fmt(v, unit)}</text></g>)}
+        {L.map((l, i) => (n - 1 - i) % every === 0 && <text key={i} x={X(i)} y={H - 10} className="sc-x" textAnchor="middle">{l}</text>)}
         {isBar
           ? L.map((_, i) => S.map((s, j) => {
               const v = s.values[i]; if (v == null) return null;
@@ -95,16 +100,16 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
               return (
                 <g key={s.name}>
                   {type === "area" && <polygon points={`${seg[0][0]},${Y(0)} ${d} ${last[0]},${Y(0)}`} fill={s.color} opacity={0.06} />}
-                  <polyline points={d} fill="none" stroke={s.color} strokeWidth={1.25} />
+                  <polyline points={d} fill="none" stroke={s.color} strokeWidth={1.75} />
                   <circle cx={last[0]} cy={last[1]} r={2.5} fill={s.color} />
                   {showVals && j < 2 && s.values.map((v, i) => v != null && <text key={i} x={X(i)} y={Y(v) - 8} className="sc-v" textAnchor="middle">{fmt(v, unit)}</text>)}
                   {s.values.map((v, i) => v != null && <circle key={`h${i}`} cx={X(i)} cy={Y(v)} r={8} fill="transparent"><title>{`${s.name} ${L[i]} : ${fmt(v, unit)}`}</title></circle>)}
                 </g>
               );
             })}
-        {hov != null && <line x1={X(hov)} x2={X(hov)} y1={pt} y2={H - pb} stroke="#d4d4d4" strokeDasharray="3 3" />}
-        {hov != null && !isBar && S.map((s) => s.values[hov] != null && <circle key={s.name} cx={X(hov)} cy={Y(s.values[hov]!)} r={3.5} fill="#fff" stroke={s.color} strokeWidth={1.5} />)}
-      </svg>
+        {hov != null && !isBar && <line x1={X(hov)} x2={X(hov)} y1={pt} y2={H - pb} stroke="#d4d4d4" strokeDasharray="3 3" />}
+        {hov != null && !isBar && S.map((s) => s.values[hov] != null && <circle key={s.name} cx={X(hov)} cy={Y(s.values[hov]!)} r={5} fill="#fff" stroke={s.color} strokeWidth={2} />)}
+      </svg>}
       {hov != null && S.length > 0 && (
         <div className="sc-tip" style={{ left: `${(X(hov) / W) * 100}%`, transform: `translateX(${X(hov) > W * 0.6 ? "calc(-100% - 10px)" : X(hov) < W * 0.25 ? "10px" : "-50%"})` }}>
           <b>{L[hov]}</b>
@@ -115,7 +120,7 @@ export function SectionChart({ title, labels, series, unit, kind = "line", step,
       <div className="sc-lg">
         {series.map((s, i) => (
           <button key={s.name} type="button" className={on[i] ? "" : "off"} aria-pressed={on[i]} onClick={() => setOn((o) => o.map((x, k) => (k === i ? !x : x)))}>
-            <i style={{ background: s.color }} />{s.name}
+            <i style={{ background: s.color }} />{s.name}<em>{s.values[from + cur] == null ? "—" : fmt(s.values[from + cur]!, unit)}</em>
           </button>
         ))}
       </div>

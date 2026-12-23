@@ -2810,3 +2810,39 @@ dialog:focus-visible{outline:none}
   .tn-code input:not([type=hidden]){height:48px;background:#fff}
   .paying .tn-sum{display:block;background:none;border:0;padding:0}
 }
+
+/* Graphiques des fiches entreprise (Hugo, 23/12) : plus hauts, textes en vraie taille, boutons faciles à toucher. */
+.ov-chart{display:flex}
+.mpc{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+.mpc-plot,.sc-plot{position:relative;height:420px;min-width:0}
+.mpc-plot{flex:1 0 420px}
+.mpc-plot svg,.sc-plot svg{position:absolute;inset:0;width:100%;height:100%;padding:0;touch-action:pan-y}
+.mpc .tick,.sc .sc-ax,.sc .sc-x,.sc .sc-v{font-size:12px;fill:#5B6178}
+.mpc-top b{font-size:24px}
+.mpc-top .up,.mpc-top .dn,.mpc-top .fg-tl{font-size:14px}
+.mpc .fw-seg.sm button{min-height:36px;padding:0 14px;font-size:13.5px}
+.sc{display:flex;flex-direction:column}
+.sc-plot{margin:8px 16px 0}
+.sc-hd h3{font-size:17px}
+.sc-ctl button,.sc-ctl a{min-height:36px;padding:0 11px;font-size:13.5px}
+.sc-lg{gap:4px 20px}.sc-lg button{min-height:36px;padding:0 4px;font-size:13.5px}
+.sc-per,.sc-lg em{display:none}
+@media (max-width:760px){
+  .mpc-plot,.sc-plot{height:340px}
+  .mpc-plot{flex-basis:340px}
+  .mpc .fw-seg.sm button{flex:1;min-height:44px;padding:0;font-size:15px}
+  /* Finances : le graphique prend toute la largeur de la carte. */
+  .finwhite .sc{margin:0 -14px 18px;border-width:1px 0 0;border-radius:0}
+  .sc-hd{padding:14px 14px 0;border-bottom:0;gap:4px}
+  .sc-hd h3{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-size:19px}
+  .sc-per{display:inline;color:#0E2EFF;font-size:15px}
+  .sc-ctl{width:100%;justify-content:space-between}
+  .sc-ctl button,.sc-ctl a{min-height:44px;padding:0 6px;font-size:15px}
+  /* Les chiffres de la période touchée se lisent au-dessus du graphique, jamais sous le doigt. */
+  .sc-tip{display:none}
+  .sc-lg{order:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 14px 0}
+  .sc-lg button{display:grid;grid-template-columns:9px 1fr;gap:1px 8px;align-items:center;justify-items:start;min-height:56px;padding:7px 12px;border:1px solid #D6D9E0;border-radius:14px;font-size:13px;line-height:1.25;text-align:left}
+  .sc-lg button.off{border-style:dashed;color:#8A90A3}
+  .sc-lg em{display:block;grid-column:2;font-style:normal;font-size:17px;font-weight:500;font-feature-settings:"tnum"}
+  .sc-plot{order:2;margin:6px 14px 6px}
+}
