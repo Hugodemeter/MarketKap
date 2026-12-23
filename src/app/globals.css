@@ -2761,7 +2761,9 @@ dialog:focus-visible{outline:none}
   .sa>*,.sa-colA>*,.sa-feed>*{order:3}
   .sa .sa-cols{display:contents}
   .sa[data-m=al] .sa-colA,.sa[data-m=pf] .sa-feed{display:contents}
-  .sa .sa-colA>.sa-hd,.sa .sa-feed>.sa-fhd{order:1}
+  .sa>.sa-hd,.sa .sa-feed>.sa-fhd{order:1}
+  .sa>.sa-chips{order:3}
+  .sa[data-m=pf]>.sa-hd,.sa[data-m=pf]>.sa-chips{display:none}
   .sa .sa-chips{margin-top:0}
   .sa>.sa-seg{order:2;position:sticky;top:0;z-index:20;margin:8px 0 8px;padding:calc(env(safe-area-inset-top) + 8px) 0 10px;background:#fff;box-shadow:-24px 0 0 #fff,24px 0 0 #fff}
 }
@@ -2891,3 +2893,5 @@ dialog:focus-visible{outline:none}
 .sa-all em{font-style:normal;color:var(--mute);font-weight:400}
 .sa-all i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--sa-ink);color:#fff;display:grid;place-items:center}
 .sa-all:hover{border-color:#0E2EFF}
+/* Alertes, ordinateur (Hugo 23/12) : « Notre portefeuille » commence à la hauteur de la première carte d'alerte */
+.sa>.sa-chips{margin-bottom:16px}

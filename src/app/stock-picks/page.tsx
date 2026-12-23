@@ -90,6 +90,13 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
     <div className="wrap sa" data-m={pfView ? "pf" : "al"}>
       {premium && <AutoRefresh seconds={30} />}
 
+      <div className="sa-hd">
+        <h1 id="sa-h1">Alertes <em className="sx-em">d&apos;achat</em></h1>
+        <p>Une par jour à 9 h{avg != null && <> · <b className={tone(avg)}>{pct(avg)}</b> en moyenne depuis leur publication</>}</p>
+      </div>
+      <nav className="sa-chips" aria-label="Liste">
+        {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}<em>{counts[k]}</em></Link>)}
+      </nav>
       <nav className="sa-seg" aria-label="Afficher">
         <Link href={href({ pf: false })} scroll={false} aria-current={!pfView ? "page" : undefined}>Alertes d&apos;achat <em>{fresh.length}</em></Link>
         <Link href={href({ pf: true })} scroll={false} aria-current={pfView ? "page" : undefined}><i className="sa-dot" />Notre portefeuille{premium && recent > 0 && <b className="sa-badge">{recent}</b>}</Link>
@@ -97,18 +104,11 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
 
       <div className="sa-cols">
         <section className="sa-colA" aria-labelledby="sa-h1">
-          <div className="sa-hd">
-            <h1 id="sa-h1">Alertes <em className="sx-em">d&apos;achat</em></h1>
-            <p>Une par jour à 9 h{avg != null && <> · <b className={tone(avg)}>{pct(avg)}</b> en moyenne depuis leur publication</>}</p>
-          </div>
-          <nav className="sa-chips" aria-label="Liste">
-            {TABS.map(([k, l]) => <Link key={k} href={href({ onglet: k })} scroll={false} aria-current={k === tab ? "page" : undefined}>{l}<em>{counts[k]}</em></Link>)}
-          </nav>
           {rows.length ? (
             <div className="sa-list">{rows.map((r) => <Card key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />)}</div>
           ) : <p className="sa-empty">{tab === "anciennes" ? "Chaque nouvelle alerte fait sortir la plus ancienne des 7 alertes en cours, qui rejoint alors cette liste." : "La prochaine alerte sera publiée demain à 9 h."}</p>}
           {tab !== "toutes" && picks.length > rows.length && (
-            <Link className="sa-all" href={href({ onglet: "toutes" })} scroll={false}>Voir toutes les alertes <em>{picks.length}</em><i aria-hidden="true">→</i></Link>
+            <Link className="sa-all" href={href({ onglet: "toutes" })} scroll={false}>Voir tout <em>{picks.length}</em><i aria-hidden="true">→</i></Link>
           )}
           {!premium && tab !== "anciennes" && rows.length > 0 && (
             <div className="sa-lock"><PremiumLock compact title="Découvre quelles actions se cachent derrière" text="Chaque alerte dès sa publication, son analyse, son objectif, et nos achats et ventes en direct, avec une notification sur ton téléphone." /></div>
