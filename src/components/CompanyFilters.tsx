@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-type Opt = { value: string; label: string };
+export type Opt = { value: string; label: string };
 type Values = Partial<Record<"theme" | "secteur" | "pays" | "taille" | "tri" | "q" | "vue", string>>;
 
 /** Adresse de la liste avec un filtre changé (vide = retiré). */
@@ -46,7 +46,7 @@ function Pill({ label, value, options, groups, onChange }: { label: string; valu
 }
 
 const TRI: Opt[] = [{ value: "", label: "Les plus grandes" }, { value: "hausses", label: "Hausses du jour" }, { value: "baisses", label: "Baisses du jour" }, { value: "nom", label: "De A à Z" }];
-const TAILLE: Opt[] = [{ value: "5", label: "Géantes" }, { value: "4", label: "Grandes" }, { value: "3", label: "Moyennes" }, { value: "2", label: "Petites" }, { value: "1", label: "Très petites" }];
+export const TAILLE: Opt[] = [{ value: "5", label: "Géantes" }, { value: "4", label: "Grandes" }, { value: "3", label: "Moyennes" }, { value: "2", label: "Petites" }, { value: "1", label: "Très petites" }];
 
 export function CompanyFilters({ values, themes, sectors, regions, countries }: { values: Values; themes: Opt[]; sectors: string[]; regions: Opt[]; countries: Opt[] }) {
   const router = useRouter(), path = usePathname();

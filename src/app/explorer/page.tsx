@@ -4,13 +4,14 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { market } from "@/lib/market";
 import { money, pct, tone } from "@/lib/format";
-import { SearchBox } from "@/components/SearchBox";
+import { DiscoverSearch } from "@/components/DiscoverSearch";
 import { Logo } from "@/components/Logo";
 import { DiscoverAlerts } from "@/components/DiscoverAlerts";
 import { isAdvisor } from "@/lib/roles";
 import { Trending } from "@/components/Trending";
-import { indexQuotes, lightQuotes, type LightQuote } from "@/lib/market/catalog";
+import { countryOptions, indexQuotes, lightQuotes, sectorOptions, type LightQuote } from "@/lib/market/catalog";
 import { usdPrices } from "@/lib/market/rates";
+import { REGIONS } from "@/lib/market/labels";
 import { POPULAR, THEMES } from "@/lib/discover";
 
 function QCard({ q }: { q: LightQuote }) {
@@ -54,7 +55,7 @@ export default async function Explorer({ searchParams }: P) {
         <div className="dx-alerts"><Suspense fallback={<div className="dx-wait" aria-busy="true" />}><DiscoverAlerts premium={premium} advisor={isAdvisor(me)} /></Suspense></div>
       </header>
 
-      <div className="dx-find dx-mid"><SearchBox id="search-explorer" placeholder="Rechercher une action ou un ETF" /></div>
+      <DiscoverSearch themes={THEMES.map((t) => ({ value: t.key, label: t.name }))} sectors={sectorOptions()} regions={REGIONS.map((r) => ({ value: `r-${r.key}`, label: r.name }))} countries={countryOptions()} />
 
       {lq.length > 0 && <Trending items={lq} />}
 
