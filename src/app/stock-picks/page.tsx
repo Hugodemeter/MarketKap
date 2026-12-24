@@ -25,7 +25,9 @@ export const metadata = { title: "Alertes" };
  * « Notre portefeuille » (achats et ventes réels, avec leur P&L). Sur mobile, un sélecteur collé en haut affiche
  * l'une ou l'autre colonne (?vue=portefeuille ; l'ancien ?vue=alertes des notifications y mène aussi).
  */
-const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"], ["toutes", "Toutes"]] as const;
+const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"]] as const;
+/** Au départ : 5 alertes en cours (la grande carte + 4) et 3 mouvements du portefeuille ; « Voir tout » montre le reste (Hugo 23/12). */
+const FIRST_ALERTS = 5, FIRST_MOVES = 3;
 type Tab = (typeof TABS)[number][0];
 type Row = {
   key: string; symbol: string; name: string; usd: PickRow["usd"]; currency: string; sub: string; day?: boolean; old?: boolean;
@@ -44,12 +46,13 @@ const at = (d: Date) => {
   return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} · ${h}`;
 };
 
-export default async function AlertesPage({ searchParams }: { searchParams: Promise<{ onglet?: string; vue?: string }> }) {
+export default async function AlertesPage({ searchParams }: { searchParams: Promise<{ onglet?: string; vue?: string; tout?: string; mvts?: string }> }) {
   const user = await requireMember();
   const advisor = isAdvisor(user), premium = isPremium(user);
-  const { onglet, vue } = await searchParams;
+  const { onglet, vue, tout, mvts } = await searchParams;
   // Anciennes adresses : ?onglet=anciens, ?onglet=portefeuille (ex-Notre portefeuille), ?vue=alertes (notifications).
-  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : onglet === "toutes" ? "toutes" : "encours";
+  const tab: Tab = onglet === "anciennes" || onglet === "anciens" ? "anciennes" : "encours";
+  const allAlerts = tout === "1" || onglet === "toutes", allMoves = mvts === "tout";
   const pfView = vue === "portefeuille" || vue === "alertes" || onglet === "portefeuille";
 
   const [picks, live] = await Promise.all([allPicks(), livePortfolio()]);
@@ -67,23 +70,26 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
     entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
     locked: !premium && !isOld,
   });
-  const current = fresh.map((c, i) => toRow(c, false, i === 0));
-  // « Voir tout » (Hugo 23/12) : les alertes en cours, puis toutes les anciennes, de la plus récente à la plus ancienne.
-  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true))
-    : tab === "toutes" ? [...current, ...[...old].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map((c) => toRow(c, true))]
-    : current;
-  const counts: Record<Tab, number> = { encours: fresh.length, anciennes: old.length, toutes: picks.length };
+  // Toutes les alertes en cours : les 7 du moment, puis les autres picks encore ouverts (hors anciens picks historiques).
+  const open = [...fresh, ...picks.filter((c) => !c.fresh && c.status === "open" && c.source !== "legacy")];
+  const current = open.map((c, i) => toRow(c, false, i === 0));
+  const rows = tab === "anciennes" ? old.map((c) => toRow(c, true)) : allAlerts ? current : current.slice(0, FIRST_ALERTS);
+  const hiddenAlerts = tab === "encours" && !allAlerts ? current.length - rows.length : 0;
+  const counts: Record<Tab, number> = { encours: open.length, anciennes: old.length };
 
-  const href = (o: { onglet?: Tab; pf?: boolean }) => {
+  const href = (o: { onglet?: Tab; pf?: boolean; tout?: boolean; mvts?: boolean }) => {
     const q = new URLSearchParams();
     const t = o.onglet ?? tab, v = o.pf ?? pfView;
     if (t !== "encours") q.set("onglet", t);
     if (v) q.set("vue", "portefeuille");
+    if (o.tout ?? (o.onglet ? false : allAlerts)) q.set("tout", "1");
+    if (o.mvts ?? allMoves) q.set("mvts", "tout");
     const s = q.toString();
     return s ? `?${s}` : "/stock-picks";
   };
   const recent = live.moves.filter((m) => Date.now() - m.createdAt.getTime() < 48 * 3600_000).length;
-  const moves = premium ? live.moves.slice(0, 30) : live.moves.slice(0, 5);
+  const pool = premium ? live.moves.slice(0, 30) : live.moves.slice(0, 5);
+  const moves = allMoves ? pool : pool.slice(0, FIRST_MOVES);
   const week = (d: Date) => Date.now() - d.getTime() < 7 * 86400_000;
 
   return (
@@ -107,10 +113,10 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
           {rows.length ? (
             <div className="sa-list">{rows.map((r) => <Card key={r.key} r={r} held={held.has(r.symbol)} advisor={advisor} />)}</div>
           ) : <p className="sa-empty">{tab === "anciennes" ? "Chaque nouvelle alerte fait sortir la plus ancienne des 7 alertes en cours, qui rejoint alors cette liste." : "La prochaine alerte sera publiée demain à 9 h."}</p>}
-          {tab !== "toutes" && picks.length > rows.length && (
-            <Link className="sa-all" href={href({ onglet: "toutes" })} scroll={false}>Voir tout <em>{picks.length}</em><i aria-hidden="true">→</i></Link>
+          {hiddenAlerts > 0 && (
+            <Link className="sa-all" href={href({ tout: true })} scroll={false}>Voir tout <em>{current.length}</em><i aria-hidden="true">→</i></Link>
           )}
-          {!premium && tab !== "anciennes" && rows.length > 0 && (
+          {!premium && tab === "encours" && rows.length > 0 && (
             <div className="sa-lock"><PremiumLock compact title="Découvre quelles actions se cachent derrière" text="Chaque alerte dès sa publication, son analyse, son objectif, et nos achats et ventes en direct, avec une notification sur ton téléphone." /></div>
           )}
         </section>
@@ -128,6 +134,7 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
               ))}
             </ol>
           ) : <p className="sa-empty">Nos achats et ventes s&apos;afficheront ici, au moment où nous les passons.</p>}
+          {pool.length > moves.length && <Link className="sa-allsm" href={href({ mvts: true })} scroll={false}>Voir tout <em>{pool.length}</em> →</Link>}
           {premium && <div className="sa-push"><span><b>Alertes sur mon téléphone</b><small>Une notification à chaque achat ou vente</small></span><NotifyBell /></div>}
           {advisor && <div className="sa-more"><Link href="/admin/notre-portefeuille">Gérer comme un portefeuille →</Link></div>}
         </section>

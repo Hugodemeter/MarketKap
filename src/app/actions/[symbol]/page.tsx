@@ -379,33 +379,38 @@ async function Recap({ symbol, quote: native, fx, profile, fin, news, position, 
     ["Salariés", ks?.employees ? num(ks.employees, 0) : undefined], ["Introduction en bourse", ks?.ipo ? ks.ipo.slice(0, 4) : undefined], ["Place", profile.exchange],
   ] as [string, string | undefined][]).filter(([, v]) => v);
 
+  // Sans « Ce qu'on vise », le profil remplit la colonne de droite, à côté des actualités.
+  const about = (
+    <div className="rw-card rw-prof">
+      <h3>Profil</h3>
+      {desc && <p>{desc}</p>}
+      <dl>
+        {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        {profile.website && <div><dt>Site</dt><dd><a href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></dd></div>}
+      </dl>
+    </div>
+  );
   return (
     <div className="ov">
       <div className="ov-1">
-        <div className="rw-card ov-chart"><MiniPriceChart bars={bars} currency={currency} /></div>
+        <div className="ov-main">
+          <div className="rw-card ov-chart"><MiniPriceChart bars={bars} currency={currency} /></div>
+          {position}
+          <div className="rw-card ov-news">
+            <div className="rw-hd"><h3>Dernières actualités</h3><Link href="?onglet=actualites" scroll={false}>Tout voir</Link></div>
+            <NewsList items={news} max={5} />
+          </div>
+        </div>
         <div className="ov-side">
           {aim}
           <div className="rw-card ov-stats">
             {stats.map(([k, v]) => <div key={k} className="ks"><span>{k}</span><b>{v}</b></div>)}
             <div className="ks"><span>Résultats (earnings)</span><b><EarningsDialog symbol={symbol} earnings={earnings} currency={currency}>{nextLabel} ›</EarningsDialog></b></div>
           </div>
+          {!aim && about}
         </div>
       </div>
-      {position}
-      <div className="ov-2">
-        <div className="rw-card">
-          <div className="rw-hd"><h3>Dernières actualités</h3><Link href="?onglet=actualites" scroll={false}>Tout voir</Link></div>
-          <NewsList items={news} max={5} />
-        </div>
-        <div className="rw-card rw-prof">
-          <h3>Profil</h3>
-          {desc && <p>{desc}</p>}
-          <dl>
-            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            {profile.website && <div><dt>Site</dt><dd><a href={profile.website} target="_blank" rel="noreferrer">{profile.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></dd></div>}
-          </dl>
-        </div>
-      </div>
+      {aim && about}
     </div>
   );
 }

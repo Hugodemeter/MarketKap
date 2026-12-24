@@ -4,6 +4,7 @@ import { requireMember } from "@/lib/billing";
 import { CompanyFilters, CompanySearch } from "@/components/CompanyFilters";
 import { CompanyTable } from "@/components/CompanyTable";
 import { companyPage, PAGE, RANKED, selectCompanies, type CompanyQuery } from "@/lib/companies";
+import { isText, parseSort } from "@/lib/company-sort";
 import { THEMES } from "@/lib/discover";
 import { countryOptions, sectorOptions, type Company } from "@/lib/market/catalog";
 import { REGIONS } from "@/lib/market/labels";
@@ -18,7 +19,8 @@ export default async function Entreprises({ searchParams }: { searchParams: Prom
   const theme = THEMES.find((t) => t.key === f.theme);
   const list = selectCompanies(f);
   const query = new URLSearchParams(f as Record<string, string>).toString();
-  const ranked = f.tri === "hausses" || f.tri === "baisses";
+  const perf = f.vue === "perf", sort = parseSort(f.tri, perf);
+  const ranked = !!sort && !isText(sort.col);
   const total = ranked ? Math.min(list.length, RANKED) : list.length;
   const n = list.length.toLocaleString("fr-FR");
   const [a, b] = theme?.title ?? ["Toutes les", "entreprises"];
@@ -31,9 +33,9 @@ export default async function Entreprises({ searchParams }: { searchParams: Prom
         <div className="dx-find"><CompanySearch key={f.theme ?? ""} values={f} placeholder={theme ? "Rechercher dans ce thème" : "Nom ou symbole"} /></div>
       </header>
       <CompanyFilters values={f} themes={THEMES.map((t) => ({ value: t.key, label: t.name }))} sectors={sectorOptions()} regions={REGIONS.map((r) => ({ value: `r-${r.key}`, label: r.name }))} countries={countryOptions()} />
-      {ranked && list.length > RANKED && <p className="mute sm dx-note">Classement des {RANKED} plus grandes entreprises de la sélection.</p>}
+      {ranked && list.length > RANKED && <p className="mute sm dx-note">Classement des {RANKED.toLocaleString("fr-FR")} plus grandes entreprises de la sélection.</p>}
       {list.length === 0 ? <p className="dx-none">Aucune entreprise ne correspond. <Link href={theme ? `/explorer/entreprises?theme=${theme.key}` : "/explorer/entreprises"}>Effacer les filtres</Link></p> : (
-        <Suspense key={query} fallback={ranked ? <p className="dx-none" aria-busy="true">Classement en cours…</p> : <CompanyTable rows={f.tri === "nom" ? [] : list.slice(0, PAGE)} total={total} size={PAGE} query={query} perf={f.vue === "perf"} loading />}>
+        <Suspense key={query} fallback={<CompanyTable rows={sort ? [] : list.slice(0, PAGE)} total={total} size={PAGE} query={query} perf={perf} loading />}>
           <Rows f={f} list={list} total={total} query={query} />
         </Suspense>
       )}
