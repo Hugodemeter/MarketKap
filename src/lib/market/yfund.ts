@@ -140,7 +140,7 @@ async function load(ysym: string, period: "annual" | "quarter" | "ttm"): Promise
     const rev = v("revenue", i), ni = v("netIncome", i), ocf = v("ocf", i), capex = -Math.abs(v("capex", i));
     const shares = v("sharesDiluted", i) || v("sharesOut", i) || v("sharesBasic", i);
     return {
-      year: Number(d.slice(0, 4)), label: period === "quarter" ? labels[i] : undefined,
+      year: Number(d.slice(0, 4)), label: period === "quarter" ? labels[i] : undefined, end: d,
       revenue: rev, grossProfit: v("grossProfit", i), operatingIncome: v("operatingIncome", i), netIncome: ni,
       eps: v("epsDiluted", i) || v("epsBasic", i) || (shares ? ni / shares : 0), sharesOut: shares,
       operatingCashFlow: ocf, capex, freeCashFlow: v("fcf", i) || ocf + capex,

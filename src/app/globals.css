@@ -2420,7 +2420,7 @@ h3{font-weight:500;letter-spacing:-.022em}
 .sa-tk b{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#080B18,#0B1A8C 55%,#0E2EFF)}
 .sa-tk b.neg{background:var(--sa-dn)}
 .sa-tk i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--sa-blue);transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(14,46,255,.12)}
-.sa-gl{display:flex;justify-content:space-between;gap:8px;margin-top:9px;font-size:12px;color:#8A90A2;white-space:nowrap;font-feature-settings:"tnum"}
+.sa-gl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 6px;letter-spacing:-.02em;margin-top:9px;font-size:12px;color:#8A90A2;white-space:nowrap;font-feature-settings:"tnum"}
 .sa-gl b{color:var(--sa-ink);font-weight:500}.sa-pth{color:var(--sa-blue);font-weight:500}
 .sa-ft{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);border-top:1px solid #F0F1F4;padding-top:12px;margin-top:14px}
 .sa-ft b{color:var(--sa-ink);font-weight:500;font-feature-settings:"tnum"}

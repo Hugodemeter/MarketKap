@@ -30,7 +30,7 @@ const TABS = [["encours", "En cours"], ["anciennes", "Anciennes"]] as const;
 const FIRST_ALERTS = 5, FIRST_MOVES = 3;
 type Tab = (typeof TABS)[number][0];
 type Row = {
-  key: string; symbol: string; name: string; currency: string; sub: string; day?: boolean; old?: boolean;
+  key: string; symbol: string; name: string; usd: PickRow["usd"]; currency: string; sub: string; day?: boolean; old?: boolean;
   entry: number; now: number; perf: number | null; target: number | null; closed?: boolean;
   /** compte gratuit : nom, logo et prix ne partent pas vers le navigateur */
   locked?: boolean; id: string; kind: "pick"; created: Date;
@@ -65,7 +65,7 @@ export default async function AlertesPage({ searchParams }: { searchParams: Prom
   const avg = perfs.length ? perfs.reduce((a, b) => a + b, 0) / perfs.length : null;
 
   const toRow = (c: PickRow, isOld: boolean, day = false): Row => ({
-    key: c.id, id: c.id, kind: "pick", created: c.createdAt, symbol: c.symbol, name: c.name, currency: c.currency, day, old: isOld,
+    key: c.id, id: c.id, kind: "pick", created: c.createdAt, symbol: c.symbol, name: c.name, usd: c.usd, currency: c.currency, day, old: isOld,
     sub: c.status === "closed" ? `Clôturée · publiée en ${dMonth(c.createdAt)}` : isOld ? `Publiée en ${dMonth(c.createdAt)}` : day ? "" : `Alerte d'achat · ${dShort(c.createdAt)}`,
     entry: c.entryPrice, perf: c.perf, now: c.now, target: c.targetPrice ?? null, closed: c.status === "closed",
     locked: !premium && !isOld,
@@ -168,7 +168,7 @@ function EditNumbers({ r }: { r: Row }) {
 
 /** Jauge prix d'entrée → objectif, avec le « % du chemin ». Compte gratuit : les prix ne sont pas envoyés. */
 function Gauge({ r }: { r: Row }) {
-  const cur = (v: number) => (r.locked ? <b className="lv-blur" aria-hidden>000,00</b> : <b>{money(v, r.currency)}</b>);
+  const cur = (v: number) => (r.locked ? <b className="lv-blur" aria-hidden>000,00</b> : <b>{money(v, r.usd.currency)}</b>);
   const ok = r.target != null && r.target > r.entry && Number.isFinite(r.now);
   const g = ok ? Math.max(0, Math.min(1, (r.now - r.entry) / (r.target! - r.entry))) : 0;
   const below = ok && r.now < r.entry;
@@ -179,9 +179,9 @@ function Gauge({ r }: { r: Row }) {
         {ok && <><b className={below ? "neg" : undefined} style={{ width: below ? "3%" : pos }} /><i style={{ left: pos }} /></>}
       </div>
       <div className="sa-gl">
-        <span>Entrée {cur(r.entry)}</span>
+        <span>Entrée {cur(r.usd.entry)}</span>
         {ok && <span className="sa-pth">{below ? "sous l'entrée" : g >= 1 ? "objectif atteint" : `${Math.round(g * 100)} % du chemin`}</span>}
-        <span className="sa-gobj">Objectif {r.target != null ? cur(r.target) : <b>bientôt</b>}</span>
+        <span className="sa-gobj">Objectif {r.usd.target != null ? cur(r.usd.target) : <b>bientôt</b>}</span>
       </div>
     </div>
   );
@@ -224,7 +224,7 @@ function Move({ m, advisor, locked, label }: { m: LiveMove; advisor: boolean; lo
           : <Link href={`/actions/${encodeURIComponent(m.symbol)}`} aria-label={m.name} className="sa-ml"><Logo symbol={m.symbol} name={m.name} src={market.logo(m.symbol)} size={30} /></Link>}
         <div className="sa-mb">
           <div className="sa-mh"><span className={buy ? "buy" : "sell"}>{buy ? "Achat" : "Vente"}</span><time dateTime={m.createdAt.toISOString()}>{at(m.createdAt)}</time></div>
-          {locked ? <b className="lv-blur" aria-hidden>Action Premium</b> : <><b>{m.name}</b> <span className="mute">à {money(m.price, m.currency)}</span></>}
+          {locked ? <b className="lv-blur" aria-hidden>Action Premium</b> : <><b>{m.name}</b> <span className="mute">à {money(m.usd.price, m.usd.currency)}</span></>}
           <p>{locked ? m.kind : detail}{advisor ? ` · ${num(m.quantity, m.quantity % 1 ? 2 : 0)} titres` : ""}{!locked && m.note ? ` · ${m.note}` : ""}</p>
         </div>
         <div className="sa-mr">

@@ -51,8 +51,8 @@ export default async function GererNotrePortefeuille() {
                     <tr key={r.symbol}>
                       <td><Link className="withlogo" href={`/actions/${encodeURIComponent(r.symbol)}`} style={{ textDecoration: "none" }}><Logo symbol={r.symbol} name={r.name} src={logo} size={32} /><span><b>{r.symbol}</b><span className="mute sm">{r.name}</span></span></Link></td>
                       <td>{num(r.quantity, r.quantity % 1 ? 4 : 0)}</td>
-                      <td>{money(r.avgCost, r.currency)}</td>
-                      <td>{money(r.now, r.currency)}</td>
+                      <td>{money(r.usd.avgCost, r.usd.currency)}</td>
+                      <td>{money(r.usd.now, r.usd.currency)}</td>
                       <td>{money(r.valueEur, "EUR", 0)}</td>
                       <td className={tone(r.perf)}>{pct(r.perf)}</td>
                       <td>{pct(r.weight, 1, false)}</td>
@@ -80,7 +80,7 @@ export default async function GererNotrePortefeuille() {
                     <td>{m.kind}</td>
                     <td><Link href={`/actions/${encodeURIComponent(m.symbol)}`}>{m.symbol}</Link></td>
                     <td>{num(m.quantity, m.quantity % 1 ? 4 : 0)}</td>
-                    <td>{money(m.price, m.currency)}</td>
+                    <td>{money(m.usd.price, m.usd.currency)}</td>
                     <td className="mute sm">{m.note ?? ""}</td>
                     <td><form action={deleteLiveTrade.bind(null, m.id)}><button className="x" aria-label={`Supprimer le mouvement ${m.symbol}`}>Supprimer</button></form></td>
                   </tr>

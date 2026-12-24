@@ -4,15 +4,20 @@ import { getDb, schema } from "@/db";
 import type { LiveTrade } from "@/db/schema";
 import { market } from "@/lib/market";
 import type { User } from "@/lib/auth";
+import { usdConverter, usdPrices } from "@/lib/market/rates";
 
 export type LivePosition = {
   symbol: string; name: string; currency: string;
   quantity: number; avgCost: number; now: number; perf: number; weight: number; valueEur: number; since: Date;
+  /** PRU et cours en dollars, au taux du jour, pour l'affichage. */
+  usd: { avgCost: number; now: number; currency: string };
 };
 export type LiveMove = LiveTrade & {
   kind: "Nouvelle ligne" | "Renforcement" | "Allègement" | "Vente totale" | "Vente"; weightAfter: number | null;
   /** P&L depuis l'achat : achat = cours actuel / prix d'achat (ligne encore détenue) ; vente = prix de vente / PRU au moment de la vente (réalisé). */
   pnl: number | null; realized: boolean;
+  /** Prix du mouvement en dollars, au taux du jour. */
+  usd: { price: number; currency: string };
 };
 
 /** Tous les mouvements, du plus ancien au plus récent. */
@@ -64,12 +69,13 @@ export async function livePortfolio() {
   const qOf = new Map(quotes.map((q) => [q.symbol, q]));
   const curs = [...new Set(open.map(([, b]) => b.currency))];
   const fx = new Map(await Promise.all(curs.map(async (c) => [c, c === "EUR" ? 1 : await market.fx(c, "EUR").catch(() => NaN)] as const)));
+  const u = await usdConverter(trades.map((t) => t.currency));
   const positions: LivePosition[] = open.map(([symbol, b]) => {
     const px = qOf.get(symbol)?.price;
     const now = Number.isFinite(px) ? (px as number) : b.last;
     const avgCost = b.cost / b.q;
     const r = fx.get(b.currency);
-    return { symbol, name: b.name, currency: b.currency, quantity: b.q, avgCost, now, perf: avgCost ? now / avgCost - 1 : 0, weight: 0, valueEur: b.q * now * (Number.isFinite(r) ? (r as number) : 1), since: b.since };
+    return { symbol, name: b.name, currency: b.currency, quantity: b.q, avgCost, now, perf: avgCost ? now / avgCost - 1 : 0, weight: 0, valueEur: b.q * now * (Number.isFinite(r) ? (r as number) : 1), since: b.since, usd: { avgCost: u.value(avgCost, b.currency), now: u.value(now, b.currency), currency: u.currency(b.currency) } };
   });
   const total = positions.reduce((s, p) => s + p.valueEur, 0);
   positions.forEach((p) => (p.weight = total ? p.valueEur / total : 0));
@@ -80,7 +86,7 @@ export async function livePortfolio() {
     const sold = t.side === "sell";
     const now = nowOf.get(t.symbol);
     const pnl = sold ? sellPnl.get(t.id) ?? null : now != null && t.price > 0 ? now / t.price - 1 : null;
-    return { ...t, kind: kinds.get(t.id)!, weightAfter: after.get(t.id) ?? null, pnl, realized: sold };
+    return { ...t, kind: kinds.get(t.id)!, weightAfter: after.get(t.id) ?? null, pnl, realized: sold, usd: { price: u.value(t.price, t.currency), currency: u.currency(t.currency) } };
   }).reverse();
   return { positions, moves, perf: costEur ? total / costEur - 1 : null };
 }
@@ -101,11 +107,12 @@ export async function markLiveSeen(userId: string) {
   await db.update(schema.users).set({ liveSeenAt: new Date() }).where(eqId(userId)).catch(() => {});
 }
 
-/** Derniers mouvements après une date (pour les alertes en direct dans l'app). */
+/** Derniers mouvements après une date (pour les alertes en direct dans l'app), prix en dollars. */
 export async function liveSince(since: Date) {
   const db = await getDb();
-  return db.select({ id: schema.liveTrades.id, symbol: schema.liveTrades.symbol, name: schema.liveTrades.name, side: schema.liveTrades.side, price: schema.liveTrades.price, currency: schema.liveTrades.currency, createdAt: schema.liveTrades.createdAt })
+  const rows = await db.select({ id: schema.liveTrades.id, symbol: schema.liveTrades.symbol, name: schema.liveTrades.name, side: schema.liveTrades.side, price: schema.liveTrades.price, currency: schema.liveTrades.currency, createdAt: schema.liveTrades.createdAt })
     .from(schema.liveTrades).where(and(gt(schema.liveTrades.createdAt, since))).orderBy(desc(schema.liveTrades.createdAt)).limit(5).catch(() => []);
+  return usdPrices(rows);
 }
 
 const eqId = (id: string) => eq(schema.users.id, id);

@@ -7,6 +7,8 @@ import { positionsFrom, quantityAt } from "./portfolio";
 export type Row = {
   symbol: string; name: string; sector: string; currency: string; quantity: number; avgCost: number;
   price: number; value: number; cost: number; gain: number; gainPct: number; day: number; dividends: number; spark: number[]; logo?: string;
+  /** Taux du jour vers la devise du portefeuille : cours et PRU s'affichent en euros, la saisie reste dans la devise de cotation. */
+  rate: number;
 };
 
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -41,7 +43,7 @@ export async function portfolioStats(txs: Transaction[]) {
     const spark = h.filter((b) => b.time >= yearAgo).filter((_, k) => k % 5 === 0 || k === h.length - 1).slice(-52).map((b) => b.close);
     return {
       ...p, name: q?.name ?? p.symbol, sector: profiles[i]?.sector || "Autre", price, value, cost, gain: value - cost,
-      gainPct: price / p.avgCost - 1, day: q && isFinite(q.changePct) ? q.changePct : 0, dividends: p.quantity * dps * rate, spark, logo: profiles[i]?.logo ?? market.logo(p.symbol),
+      gainPct: price / p.avgCost - 1, day: q && isFinite(q.changePct) ? q.changePct : 0, dividends: p.quantity * dps * rate, rate, spark, logo: profiles[i]?.logo ?? market.logo(p.symbol),
     };
   }).sort((a, b) => b.value - a.value);
 
@@ -96,7 +98,7 @@ export async function portfolioStats(txs: Transaction[]) {
   return {
     curves, perfs,
     holdings: hold,
-    base, rows, total, cost, day, divs, realized, sectors, series, positions, currencies,
+    base, fx: fx as Record<string, number>, rows, total, cost, day, divs, realized, sectors, series, positions, currencies,
     month: monthAgo ? total / monthAgo - 1 : null,
   };
 }
@@ -106,7 +108,7 @@ export type MyPosition = {
   day: number; dayPct: number; gain: number; gainPct: number; realized: number; weight: number | null;
 };
 
-/** Position du client sur une valeur (toutes ses transactions), en devise de la valeur, et son poids dans tout le portefeuille. */
+/** Position du client sur une valeur (toutes ses transactions), en euros au taux du jour, et son poids dans tout le portefeuille. */
 export async function positionOf(txs: Transaction[], symbol: string, quote: Quote | null): Promise<MyPosition | null> {
   const positions = positionsFrom(txs);
   const p = positions.find((x) => x.symbol === symbol);
@@ -129,9 +131,11 @@ export async function positionOf(txs: Transaction[], symbol: string, quote: Quot
   const dayPct = quote && isFinite(quote.changePct) ? quote.changePct : 0;
   const total = open.reduce((s, x) => s + x.quantity * lastPrice(x.symbol) * (fx[x.currency] ?? NaN), 0);
   const mine = value * (fx[p.currency] ?? NaN);
+  // Taux introuvable : la position garde la devise de cotation.
+  const r = fx[p.currency], ok = Number.isFinite(r), k = ok ? r : 1;
   return {
-    currency: p.currency, quantity: p.quantity, avgCost: p.avgCost, price, cost, value,
-    day: (value * dayPct) / (1 + dayPct), dayPct, gain: value - cost, gainPct: price / p.avgCost - 1, realized: p.realized,
+    currency: ok ? BASE_CURRENCY : p.currency, quantity: p.quantity, avgCost: p.avgCost * k, price: price * k, cost: cost * k, value: value * k,
+    day: (k * value * dayPct) / (1 + dayPct), dayPct, gain: (value - cost) * k, gainPct: price / p.avgCost - 1, realized: p.realized * k,
     weight: isFinite(total) && total > 0 && isFinite(mine) ? mine / total : null,
   };
 }

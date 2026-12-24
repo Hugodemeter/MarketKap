@@ -87,6 +87,10 @@ async function chart(symbol: string, range: string, interval: string, revalidate
   }
 }
 
+/** Devise réelle du cours, en unité entière (GBp → GBP) ; elle diffère parfois de celle du référentiel (lignes en dollars à Londres). */
+const CENTS: Record<string, string> = { GBp: "GBP", GBX: "GBP", ZAc: "ZAR", ILA: "ILS" };
+const quoted = (meta: Chart["meta"], r: Entry) => { const x = String(meta.currency ?? ""); return CENTS[x] ?? (/^[A-Z]{3}$/.test(x) ? x : r[3]); };
+
 /** Divisions d'actions passées (même source publique que les cours) ; liste vide si elle ne répond pas. */
 async function splitsOf(symbol: string): Promise<Split[]> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo(symbol))}?range=max&interval=1mo&events=split`;
@@ -165,7 +169,7 @@ async function realQuote(r: Entry): Promise<Quote> {
   return {
     symbol: r[0], name: r[1], price, change: price - prev, changePct: prev ? price / prev - 1 : 0, marketCap: sec?.shares ? sec.shares * price : ysh ? ysh * price : NaN,
     yearHigh: Number(m.fiftyTwoWeekHigh) / d || Math.max(...closes), yearLow: Number(m.fiftyTwoWeekLow) / d || Math.min(...closes),
-    currency: r[3],
+    currency: quoted(c.meta, r),
   };
 }
 
@@ -315,12 +319,12 @@ export async function lightQuotes(symbols: string[]): Promise<LightQuote[]> {
     if (!r || !c || !Number.isFinite(price)) return null;
     // Variation du jour : dernier cours vs clôture de la séance précédente (pas le début de la plage de 5 jours).
     const prev = prevClose(c.bars.map((b) => [b.time, b.close] as [string, number]), Number(c.meta.regularMarketTime));
-    return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: r[3], logo: catalogProvider.logo(s) };
+    return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: quoted(c.meta, r), logo: catalogProvider.logo(s) };
   }));
   return out.filter((x): x is LightQuote => !!x);
 }
 
-const INDICES: [string, string][] = [["^FCHI", "CAC 40"], ["^STOXX50E", "Euro Stoxx 50"], ["^GDAXI", "DAX"], ["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["BTC-EUR", "Bitcoin"]];
+const INDICES: [string, string][] = [["^FCHI", "CAC 40"], ["^STOXX50E", "Euro Stoxx 50"], ["^GDAXI", "DAX"], ["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["BTC-USD", "Bitcoin"]];
 
 /** Grands indices (cours public Yahoo). */
 export async function indexQuotes() {
@@ -409,7 +413,7 @@ function perfOf(s: string, meta: Chart["meta"], bars: { time: string; close: num
   const open = c.bars[0];
   // La plage d'un an commence à un ou deux jours près ; une société cotée depuis moins longtemps n'a pas de perf 1 an.
   const y1 = open && Date.parse(open.time) <= Date.parse(ago(355)) && open.close > 0 ? price / open.close - 1 : NaN;
-  return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: r[3], w1: since(ago(7)), m1: since(ago(30)), ytd: since(last.slice(0, 4) + "-01-01", true), y1 };
+  return { symbol: s, name: r[1], price, changePct: prev > 0 ? price / prev - 1 : 0, currency: quoted(meta, r), w1: since(ago(7)), m1: since(ago(30)), ytd: since(last.slice(0, 4) + "-01-01", true), y1 };
 }
 
 /** Mêmes chiffres pour des centaines d'actions : Yahoo répond par lots de 20 symboles au plus. Un lot en échec est ignoré. */

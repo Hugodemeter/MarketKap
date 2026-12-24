@@ -161,7 +161,8 @@ export function finCharts(f: AnnualFinancials[], prices: (number | null)[], quar
 }
 
 /** Ratios historiques, exercice par exercice, calculés sur les états complets et le cours de fin d'exercice. `step` : périodes par an (4 en trimestriel). */
-export type RatioRow = { label: string; kind: "x" | "pct" | "days" | "money"; values: (number | null)[] };
+/** `flow` : montant de la période (converti au taux moyen), sinon montant à la date de clôture. */
+export type RatioRow = { label: string; kind: "x" | "pct" | "days" | "money"; flow?: boolean; values: (number | null)[] };
 export type RatioTable = { title: string; rows: RatioRow[] };
 
 export function ratioHistory(st: Statements, prices: (number | null)[], step = 1): RatioTable[] {
@@ -256,8 +257,8 @@ export function ratioHistory(st: Statements, prices: (number | null)[], step = 1
       { label: "Dividendes / FCF", kind: "pct", values: S((i) => (divs[i] ? pos(Math.abs(divs[i]!), v(fcf, i)) : null)) },
       { label: "Rachats d'actions / FCF", kind: "pct", values: S((i) => (bb[i] ? pos(Math.abs(bb[i]!), v(fcf, i)) : null)) },
       { label: "Rendement actionnaire (dividendes + rachats)", kind: "pct", values: S((i) => (divs[i] || bb[i] ? pos(Math.abs(divs[i] ?? 0) + Math.abs(bb[i] ?? 0), mcap(i)) : null)) },
-      { label: "Dividende par action", kind: "money", values: S(dps) },
-      { label: "FCF par action", kind: "money", values: S(fcfps) },
+      { label: "Dividende par action", kind: "money", flow: true, values: S(dps) },
+      { label: "FCF par action", kind: "money", flow: true, values: S(fcfps) },
       { label: "Valeur comptable par action", kind: "money", values: S((i) => (eq[i] != null && shares(i) ? eq[i]! / shares(i)! : null)) },
     ] },
   ];

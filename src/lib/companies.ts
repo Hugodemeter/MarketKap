@@ -1,7 +1,9 @@
 import "server-only";
 import { THEMES } from "./discover";
 import { isText, parseSort, type Sort, type SortCol } from "./company-sort";
-import { bulkPerf, catalogProvider, lightQuotes, listCompanies, perfQuotes, type Company } from "./market/catalog";
+import { usdPrices } from "./market/rates";
+import { COMPANY_CURRENCY } from "./market/usd";
+import { bulkPerf, lightQuotes, listCompanies, perfQuotes, type Company } from "./market/catalog";
 
 /** Filtres de la page « Toutes les entreprises », tels qu'ils figurent dans l'adresse. */
 export type CompanyQuery = { theme?: string; secteur?: string; pays?: string; taille?: string; tri?: string; q?: string; vue?: string };
@@ -20,8 +22,8 @@ export function selectCompanies(f: CompanyQuery): Company[] {
 }
 
 const withLight = async (list: Company[]): Promise<CompanyRow[]> => {
-  const m = new Map((await lightQuotes(list.map((c) => c.symbol)).catch(() => [])).map((q) => [q.symbol, q]));
-  return list.map((c) => ({ ...c, price: m.get(c.symbol)?.price, changePct: m.get(c.symbol)?.changePct }));
+  const m = new Map((await lightQuotes(list.map((c) => c.symbol)).then(usdPrices).catch(() => [])).map((q) => [q.symbol, q]));
+  return list.map((c) => ({ ...c, price: m.get(c.symbol)?.price, currency: m.get(c.symbol)?.currency ?? c.currency, changePct: m.get(c.symbol)?.changePct }));
 };
 
 const TEXTS: Partial<Record<SortCol, (c: Company) => string>> = { nom: (c) => c.name, secteur: (c) => c.sector, activite: (c) => c.activity, pays: (c) => c.country };
@@ -36,11 +38,10 @@ function byText(list: Company[], { col, reverse }: Sort) {
 
 /** Classement d'après les cours. Les actions sans donnée ferment toujours la liste. */
 async function byFigure(list: Company[], { col, reverse }: Sort): Promise<CompanyRow[]> {
-  const m = new Map((await bulkPerf(list.map((c) => c.symbol))).map((q) => [q.symbol, q]));
-  const rows = list.map((c): CompanyRow => { const q = m.get(c.symbol); return q ? { ...c, price: q.price, changePct: q.changePct, w1: q.w1, m1: q.m1, ytd: q.ytd, y1: q.y1 } : c; });
-  // Les cours sont dans la monnaie de chaque Bourse : on les compare en dollars.
-  const fx = col === "cours" ? new Map(await Promise.all([...new Set(rows.map((r) => r.currency))].map(async (c) => [c, await catalogProvider.fx(c, "USD")] as const))) : null;
-  const v = (r: CompanyRow) => { const x = fx ? (r.price ?? NaN) * (fx.get(r.currency) ?? NaN) : FIGURES[col]!(r); return x != null && Number.isFinite(x) ? x : null; };
+  const m = new Map((await bulkPerf(list.map((c) => c.symbol)).then(usdPrices)).map((q) => [q.symbol, q]));
+  const rows = list.map((c): CompanyRow => { const q = m.get(c.symbol); return q ? { ...c, price: q.price, currency: q.currency, changePct: q.changePct, w1: q.w1, m1: q.m1, ytd: q.ytd, y1: q.y1 } : c; });
+  // Un cours resté dans sa devise d'origine (taux introuvable) ne se compare pas aux autres : il ferme la liste.
+  const v = (r: CompanyRow) => { const x = col === "cours" ? (r.currency === COMPANY_CURRENCY ? r.price : undefined) : FIGURES[col]!(r); return x != null && Number.isFinite(x) ? x : null; };
   const s = reverse ? 1 : -1;
   return rows.map((r) => ({ r, x: v(r) })).sort((a, b) => (a.x == null || b.x == null ? Number(a.x == null) - Number(b.x == null) : s * (a.x - b.x))).map(({ r }) => r);
 }
@@ -52,6 +53,6 @@ export async function companyPage(f: CompanyQuery, page: number, all = selectCom
   if (sort && !isText(sort.col)) return slice(await byFigure(all.slice(0, RANKED), sort));
   const rows = slice(sort ? byText(all, sort) : all);
   if (!perf) return withLight(rows);
-  const m = new Map((await perfQuotes(rows.map((r) => r.symbol)).catch(() => [])).map((q) => [q.symbol, q]));
-  return rows.map((r) => { const q = m.get(r.symbol); return q ? { ...r, price: q.price, changePct: q.changePct, w1: q.w1, m1: q.m1, ytd: q.ytd, y1: q.y1 } : r; });
+  const m = new Map((await perfQuotes(rows.map((r) => r.symbol)).then(usdPrices).catch(() => [])).map((q) => [q.symbol, q]));
+  return rows.map((r) => { const q = m.get(r.symbol); return q ? { ...r, price: q.price, currency: q.currency, changePct: q.changePct, w1: q.w1, m1: q.m1, ytd: q.ytd, y1: q.y1 } : r; });
 }

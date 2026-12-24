@@ -2,6 +2,7 @@ import "server-only";
 import webpush from "web-push";
 import { eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { usdPrices } from "@/lib/market/rates";
 import type { LiveTrade } from "@/db/schema";
 import { isPremium } from "@/lib/billing";
 import type { User } from "@/lib/auth";
@@ -43,7 +44,8 @@ async function recipients(authorId: string | null) {
   return rows.filter((u) => u.id !== authorId && isPremium(u as User));
 }
 
-export async function notifyLiveTrade(t: LiveTrade, base: string) {
+export async function notifyLiveTrade(trade: LiveTrade, base: string) {
+  const [t] = await usdPrices([trade]); // prix de l'action en dollars, comme dans l'app
   const users = await recipients(t.authorId).catch(() => []);
   if (!users.length) return { push: 0, email: 0 };
   const verb = t.side === "buy" ? "Achat" : "Vente";

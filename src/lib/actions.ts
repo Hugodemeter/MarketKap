@@ -222,7 +222,7 @@ export async function createCall(_: FormState, fd: FormData): Promise<FormState>
   if (!(price > 0)) return { error: `Cours de « ${p.data.symbol} » indisponible pour l'instant : saisissez le cours d'entrée, puis publiez.`, needPrice: true };
   const profile = mq ? null : await market.profile(p.data.symbol).catch(() => null);
   const q = { name: mq?.name ?? profile?.name ?? p.data.symbol, price, currency: mq?.currency ?? profile?.currency ?? "EUR" };
-  if (p.data.targetPrice <= q.price) return { error: `L'objectif doit être au-dessus du cours actuel (${q.price.toFixed(2)}).` };
+  if (p.data.targetPrice <= q.price) return { error: `L'objectif doit être au-dessus du cours actuel (${q.price.toFixed(2)} ${q.currency}).` };
   const db = await getDb();
   if (fd.get("pickYear")) await db.update(schema.calls).set({ pickYear: null }).where(eq(schema.calls.pickYear, PICK_YEAR));
   const [row] = await db.insert(schema.calls).values({

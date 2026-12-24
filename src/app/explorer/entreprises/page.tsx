@@ -33,7 +33,7 @@ export default async function Entreprises({ searchParams }: { searchParams: Prom
         <div className="dx-find"><CompanySearch key={f.theme ?? ""} values={f} placeholder={theme ? "Rechercher dans ce thème" : "Nom ou symbole"} /></div>
       </header>
       <CompanyFilters values={f} themes={THEMES.map((t) => ({ value: t.key, label: t.name }))} sectors={sectorOptions()} regions={REGIONS.map((r) => ({ value: `r-${r.key}`, label: r.name }))} countries={countryOptions()} />
-      {ranked && list.length > RANKED && <p className="mute sm dx-note">Classement des {RANKED.toLocaleString("fr-FR")} plus grandes entreprises de la sélection.{sort.col === "cours" ? " Cours comparés en dollars." : ""}</p>}
+      {ranked && list.length > RANKED && <p className="mute sm dx-note">Classement des {RANKED.toLocaleString("fr-FR")} plus grandes entreprises de la sélection.</p>}
       {list.length === 0 ? <p className="dx-none">Aucune entreprise ne correspond. <Link href={theme ? `/explorer/entreprises?theme=${theme.key}` : "/explorer/entreprises"}>Effacer les filtres</Link></p> : (
         <Suspense key={query} fallback={<CompanyTable rows={sort ? [] : list.slice(0, PAGE)} total={total} size={PAGE} query={query} perf={perf} loading />}>
           <Rows f={f} list={list} total={total} query={query} />

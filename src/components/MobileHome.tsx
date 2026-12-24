@@ -55,7 +55,7 @@ export function MobileHome({ portfolios, total: all, current, txs, stats: s, pre
   const books = portfolios.map((p) => ({ ...p, pos: positionsFrom(txs.filter((t) => t.portfolioId === p.id)) }));
   const weight = (v: number) => (total ? v / total : 0);
   const mrows = rows.map((r) => ({
-    symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, value: r.value, gain: r.gain, gainPct: r.cost ? r.value / r.cost - 1 : null, weight: weight(r.value),
+    symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, rate: r.rate, value: r.value, gain: r.gain, gainPct: r.cost ? r.value / r.cost - 1 : null, weight: weight(r.value),
     holders: books.flatMap((b) => { const p = b.pos.find((x) => x.symbol === r.symbol); return p && p.quantity > 0 ? [{ id: b.id, name: b.name, quantity: p.quantity, avgCost: p.avgCost }] : []; }),
   }));
   const moving = rows.filter((r) => tone(r.day)).sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 3);
@@ -76,7 +76,7 @@ export function MobileHome({ portfolios, total: all, current, txs, stats: s, pre
         today={<>
           <BalanceCard curves={s.curves} perfs={s.perfs} total={total} currency={base} dayEur={s.day} />
           {moving.length > 0 && <>
-            <div className="mh-h"><h2>Ça bouge aujourd&apos;hui</h2><ResumeDialog base={base} rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: weight(r.value), dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: null, totEur: r.gain }))} /></div>
+            <div className="mh-h"><h2>Ça bouge aujourd&apos;hui</h2><ResumeDialog base={base} rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price * r.rate, currency: base, weight: weight(r.value), dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: null, totEur: r.gain }))} /></div>
             <div className="mh-list">
               {moving.map((r) => (
                 <Link className="mh-ps" key={r.symbol} href={`/actions/${encodeURIComponent(r.symbol)}`}>
@@ -100,7 +100,7 @@ export function MobileHome({ portfolios, total: all, current, txs, stats: s, pre
             <div><small>Dividendes par an</small><b>{money(s.divs, base, 0)}</b></div>
             <div><small>Rendement</small><b>{total ? pct(s.divs / total, 1, false) : "—"}</b></div>
           </div>
-          <MobileTxs txs={[...txs].sort((a, b) => b.tradeDate.localeCompare(a.tradeDate) || +b.createdAt - +a.createdAt).map((t) => ({ id: t.id, pf: t.portfolioId, type: t.type, symbol: t.symbol, name: names.get(t.symbol) ?? t.symbol.split(".")[0], date: t.tradeDate, quantity: t.quantity, price: t.price, currency: t.currency }))} />
+          <MobileTxs txs={[...txs].sort((a, b) => b.tradeDate.localeCompare(a.tradeDate) || +b.createdAt - +a.createdAt).map((t) => ({ id: t.id, pf: t.portfolioId, type: t.type, symbol: t.symbol, name: names.get(t.symbol) ?? t.symbol.split(".")[0], date: t.tradeDate, quantity: t.quantity, price: t.price, currency: t.currency, eur: money(t.price * (s.fx[t.currency] ?? NaN), base) }))} />
         </>}
       />
     </div>

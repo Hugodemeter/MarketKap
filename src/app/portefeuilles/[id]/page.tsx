@@ -55,7 +55,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
       <div className="dash">
         <Positions base={base} more={false}
           rowExtra={Object.fromEntries(rows.map((r) => [r.symbol, <div className="rowact" key={r.symbol}><EditPositionDialog portfolioId={P.id} symbol={r.symbol} name={r.name} logo={r.logo} quantity={r.quantity} avgCost={r.avgCost} currency={r.currency} /><form action={deletePosition.bind(null, P.id, r.symbol)}><button className="x" title="Retirer l'action et ses transactions" aria-label={`Retirer ${r.symbol} du portefeuille`}>Retirer</button></form></div>]))}
-          rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
+          rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price * r.rate, currency: base, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
         <div className="panel">
           <div className="phd"><h2>Répartition</h2><span className="mute sm">par secteur</span></div>
           {rows.length ? (
@@ -84,7 +84,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
                     <td>{t.type === "buy" ? "Achat" : "Vente"}</td>
                     <td><Link href={`/actions/${encodeURIComponent(t.symbol)}`}>{t.symbol}</Link></td>
                     <td>{num(t.quantity, t.quantity % 1 ? 4 : 0)}</td>
-                    <td>{money(t.price, t.currency)}</td>
+                    <td>{Number.isFinite(s.fx[t.currency]) ? <>{money(t.price * s.fx[t.currency], base)}{t.currency !== base && <small className="mute"> ({money(t.price, t.currency)})</small>}</> : money(t.price, t.currency)}</td>
                     <td><form action={deleteTransaction.bind(null, P.id, t.id)}><button className="x" aria-label={`Supprimer la transaction ${t.symbol} du ${t.tradeDate}`}>Supprimer</button></form></td>
                   </tr>
                 ))}

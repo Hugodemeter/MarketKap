@@ -33,6 +33,8 @@ export type AnnualFinancials = {
   year: number;
   /** Libellé de la période : « 2024 » ou « T3 2025 » en trimestriel. */
   label?: string;
+  /** Date de clôture (AAAA-MM-JJ) quand la source la donne : choisit le bon taux de change. */
+  end?: string;
   revenue: number;
   grossProfit: number;
   operatingIncome: number;
@@ -53,7 +55,7 @@ export type AnnualFinancials = {
 export type NewsItem = { title: string; date: string; summary: string; url?: string; source?: string; image?: string; time?: number };
 
 /** Une publication de résultats trimestriels : estimations du consensus et chiffres réels (null si à venir). */
-export type Earning = { period: string; date: string; when?: string; epsEst: number | null; epsAct: number | null; revEst: number | null; revAct: number | null };
+export type Earning = { period: string; date: string; when?: string; epsEst: number | null; epsAct: number | null; revEst: number | null; revAct: number | null; /** Taux de change appliqué, pour comparer deux trimestres sans l'effet du change. */ fx?: number };
 
 /** Chiffres clés de marché et d'analystes (hors comptes). */
 export type KeyStats = {

@@ -46,7 +46,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <BalanceCard curves={s.curves} perfs={s.perfs} total={total} currency={base} dayEur={s.day} />
         <Positions base={base} limit={3}
           actions={pfs.length ? <AddStockDialog portfolios={pfs} className="hold-add">+ Ajouter</AddStockDialog> : <Link className="hold-add" href="/portefeuilles">+ Créer un portefeuille</Link>}
-          rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price, currency: r.currency, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
+          rows={rows.map((r) => ({ symbol: r.symbol, name: r.name, logo: r.logo, price: r.price * r.rate, currency: base, weight: total ? r.value / total : 0, dayPct: r.day, dayEur: (r.value * r.day) / (1 + r.day) || 0, totPct: r.cost ? r.value / r.cost - 1 : null, totEur: r.gain }))} />
       </div>
 
       <div className="dc-two">
@@ -106,10 +106,10 @@ async function DayPick() {
   return (
     <Link className="toppick" href={`/actions/${encodeURIComponent(t.symbol)}`}>
       <span className="withlogo"><Logo symbol={t.symbol} name={t.name} src={market.logo(t.symbol)} size={40} /><span><b>{t.name}</b><small>{t.symbol}</small></span></span>
-      <p>{t.title}</p>
+      <p>{t.usd.title}</p>
       <span className="tpk-f">
-        <span><b>{money(t.now, t.currency)}</b> <em className={tone(t.perf)}>{pct(t.perf)} depuis l&apos;annonce</em></span>
-        {t.targetPrice && <small>Objectif {money(t.targetPrice, t.currency)}</small>}
+        <span><b>{money(t.usd.now, t.usd.currency)}</b> <em className={tone(t.perf)}>{pct(t.perf)} depuis l&apos;annonce</em></span>
+        {t.usd.target && <small>Objectif {money(t.usd.target, t.usd.currency)}</small>}
       </span>
     </Link>
   );
@@ -123,9 +123,9 @@ async function WeekPicks() {
     <div className="list">
       {week.map((c) => (
         <Link className="li" key={c.id} href={`/actions/${encodeURIComponent(c.symbol)}`}>
-          <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>Annoncé le {c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })} à {money(c.entryPrice, c.currency)}</small></span></span>
+          <span className="withlogo"><Logo symbol={c.symbol} name={c.name} src={market.logo(c.symbol)} /><span><b>{c.name}</b><small>Annoncé le {c.createdAt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Dubai" })} à {money(c.usd.entry, c.usd.currency)}</small></span></span>
           <span />
-          {c.targetPrice && c.entryPrice ? <span className="r"><b>{pct(c.targetPrice / c.entryPrice - 1)}</b><small>objectif · {money(c.targetPrice, c.currency)}</small></span> : <span className="r"><b>—</b><small>pas d&apos;objectif</small></span>}
+          {c.targetPrice && c.entryPrice ? <span className="r"><b>{pct(c.targetPrice / c.entryPrice - 1)}</b><small>objectif · {money(c.usd.target, c.usd.currency)}</small></span> : <span className="r"><b>—</b><small>pas d&apos;objectif</small></span>}
         </Link>
       ))}
     </div>
@@ -141,7 +141,7 @@ async function OurPortfolio() {
     {m && (
       <Link className="dp-move" href="/stock-picks?vue=alertes">
         <span className={`lv-side ${m.side}`}>{m.side === "buy" ? "Achat" : "Vente"}</span>
-        <span><b>{m.name}</b><small>{m.kind} · {m.createdAt.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })} · à {money(m.price, m.currency)}</small></span>
+        <span><b>{m.name}</b><small>{m.kind} · {m.createdAt.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })} · à {money(m.usd.price, m.usd.currency)}</small></span>
       </Link>
     )}
     <span className="mp-lab">Nos lignes</span>
